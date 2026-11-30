@@ -30,6 +30,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.0.25] - 2026-11-30
+### Fixed
+- **A table's header sits on its panel's header band.** The table iframe began with 2px of top padding, a
+  guard from before the panel header drew its own rule; it showed the panel's surface as a white strip
+  between the grey header band and the grey column-header row of every table (plain on a phone: Vyāpti's
+  Daily Breadth). The padding is gone and the iframe's height arithmetic follows it; the band's rule is the one line between them.
+
+---
+
 ## [13.0.24] - 2026-11-25
 ### Fixed
 - **Text keeps its size on an iPhone.** iOS Safari enlarges the text of a block it judges too wide to read
