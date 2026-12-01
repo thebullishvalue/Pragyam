@@ -30,6 +30,16 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.0.26] - 2026-12-01
+### Fixed
+- **A panel title keeps its words.** A short title beside a long context shrank with it, so on a phone and an
+  iPad the title broke mid-phrase (Sanket's *Sell · 3* read *Sell* above *· 3*; here and in Samhita, Swing and
+  Arthagati too) while the context took the row. The title keeps its natural width; the context fills the rest of
+  the row, or drops under the title when too little room is left. An empty right-hand slot no longer wraps onto a
+  row of its own, which added 16px of empty band under the header. The shared fidelity block, in every member.
+
+---
+
 ## [13.0.25] - 2026-11-30
 ### Fixed
 - **A table's header sits on its panel's header band.** The table iframe began with 2px of top padding, a

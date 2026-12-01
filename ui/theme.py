@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.0.25"
+VERSION = "v13.0.26"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 

@@ -3597,3 +3597,15 @@ input, textarea { caret-color: var(--ink) !important; }
    on an iPhone, and their headers with them. The family's type scale is already set
    for a phone, so the browser keeps it as written. */
 html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
+
+/* ── A panel title keeps its words ────────────────────────────────────────────────
+   A short title beside a long context shrank with it, so on a phone and an iPad the
+   title broke mid-phrase ("Sell" above "· 3") while the context took the rest of the
+   row. The title keeps its natural width; the context fills what is left beside it,
+   or drops under the title when less than ~14 characters' room would be left. The
+   title wraps only when it alone is wider than the panel. An empty right-hand slot
+   wrapped onto a row of its own and added 16px of empty band under the header. */
+.panel-hdr .ph-left { flex: 1 1 auto; flex-wrap: wrap; row-gap: var(--s1); }
+.panel-hdr .ph-title { flex: 0 1 auto; min-width: 0; }
+.panel-hdr .ph-context { flex: 1 1 14rem; min-width: 0; }
+.panel-hdr .ph-right:empty { display: none; }
