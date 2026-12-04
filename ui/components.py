@@ -788,18 +788,23 @@ def _fmt_cell(value, precision: int) -> str:
         except (TypeError, ValueError):
             pass
         return value.strftime("%Y-%m-%d")
+    # Signed figures carry the typographic minus (U+2212), as every family table writes them;
+    # a hyphen between digits (a date, a range) is not a sign and stays.
     if isinstance(value, float):
         if value != value:            # NaN
             return "—"
-        return f"{value:,.{precision}f}"
+        return f"{value:,.{precision}f}".replace("-", "\u2212")
     if isinstance(value, (int,)) and not isinstance(value, bool):
-        return f"{value:,}"
+        return f"{value:,}".replace("-", "\u2212")
     try:
         if pd.isna(value):
             return "—"
     except (TypeError, ValueError):
         pass
-    return html_mod.escape(str(value))
+    return _SIGNED.sub("\u2212", html_mod.escape(str(value)))
+
+
+_SIGNED = _re.compile(r"(?<![\w.])-(?=\d)")     # a hyphen-minus that signs a number
 
 
 # A number written as text: optional sign or ≈/±, optional currency, digits with

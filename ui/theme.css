@@ -2732,7 +2732,8 @@
 /* What the run hands back. Four statements, not four cards — this is the
    close of an argument, and boxing it would make it a feature list. */
 @media (max-width: 900px) {
-    .lede-claim { font-size: 1.25rem; }
+    /* 19px, the scale's step below 24: 1.25rem (20px) was the one off-scale size on a phone. */
+    .lede-claim { font-size: var(--fs-xl); }
 }
 
 /* The cold-start run breakdown: a numbered list of phases with a duration

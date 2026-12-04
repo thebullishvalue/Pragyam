@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.0.26"
+VERSION = "v13.0.27"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -597,7 +597,7 @@ def apply_default_hover(fig, precision: int = 2) -> None:
                 if v is None or (isinstance(v, float) and v != v):
                     cd.append("—")
                 else:
-                    cd.append(f"{float(v):.{precision}f}")
+                    cd.append(f"{float(v):.{precision}f}".replace("-", "\u2212"))   # the typographic minus
             except (TypeError, ValueError):
                 cd.append("—")           # non-numeric (category/text) → dash
         try:
@@ -787,7 +787,7 @@ def _fmt_d3(v, spec: str):
         s += tail
     if sym == "$":
         s = s[0] + "$" + s[1:] if s[:1] in "+- " else "$" + s
-    return s
+    return s.replace("-", "\u2212")       # the typographic minus, as every family number
 
 
 def _is_2d(vals) -> bool:
@@ -831,15 +831,31 @@ def _numeric_floats(vals) -> bool:
     return seen
 
 
+def _has_negative(vals) -> bool:
+    """Does a field's per-point data hold a negative number (flat or one level deep)?"""
+    import numbers
+    for v in (vals or [])[:5000]:
+        for x in (v if _is_2d([v]) else [v]):
+            if isinstance(x, numbers.Real) and not isinstance(x, bool) and x < 0:
+                return True
+    return False
+
+
 def fix_hover_formats(fig) -> None:
-    """Pre-format every signed number a hover or text template would print raw."""
+    """Pre-format every number a hover or text template would print raw or with a hyphen.
+
+    A signed spec (``+.2f``) Plotly rejects outright. A plain one (``.1f``) it applies, but
+    with the ASCII hyphen-minus; where the field can be negative it is formatted here too,
+    so the hover carries the typographic minus every family number does."""
+    _minus_chart_text(fig)
     for tr in fig.data:
         tpls = {a: getattr(tr, a, None) for a in ("hovertemplate", "texttemplate")}
         tpls = {a: t for a, t in tpls.items() if isinstance(t, str)}
         fields = []
         for a, t in tpls.items():
             for m in _TPL_FIELD.finditer(t):
-                if m.group(2) and "+" in m.group(2) and m.group(0) not in [f[0] for f in fields]:
+                if (m.group(2) and m.group(0) not in [f[0] for f in fields]
+                        and ("+" in m.group(2) or _has_negative(_field_values(tr, m.group(1))))):
                     fields.append((m.group(0), m.group(1), m.group(2)))
         if not fields:
             continue
@@ -913,3 +929,90 @@ def fix_hover_formats(fig) -> None:
                     vals.extend(list(v)[:200])
         if vals and _numeric_floats(vals):
             ax.hoverformat = ",.3~f"
+
+
+# ── The typographic minus, at the render layer ───────────────────────────────
+# Every family number is signed with U+2212, never the hyphen-minus: −0.97, not
+# -0.97. Formatting at each source cannot hold that across hundreds of f-strings,
+# and a sentence whose number is only sometimes negative passes every test on the
+# day it is positive. So the two layers every number reaches the screen through
+# apply it: Streamlit's markdown (st.markdown, st.write, columns, the rail), and
+# the chart panel's text (fix_hover_formats, below render_chart_panel).
+# HTML-aware: only text and title="…" tooltips change; <style> and <script> are
+# left alone, and so is a hyphen after a word character or a dot (2026-12-04,
+# T-2, NIFTY-50, a-1). The family pins Streamlit exactly, which is what makes
+# wrapping DeltaGenerator.markdown safe; a Streamlit upgrade re-checks it.
+import re as _mre
+
+_SIGN_RX = _mre.compile(r"(?<![\w.\-])-(?=\d)")
+_TAG_RX = _mre.compile(r"(<[^<>]*>)")
+_TITLE_RX = _mre.compile(r'(\btitle=")([^"]*)(")')
+_RAW_RX = _mre.compile(r"<(style|script)\b", _mre.I)
+
+
+def typographic_minus(text: str) -> str:
+    """``text`` (markdown or HTML) with every hyphen-minus that signs a number made U+2212."""
+    if "-" not in text:
+        return text
+    out, raw = [], None
+    for part in _TAG_RX.split(text):
+        if part.startswith("<") and part.endswith(">"):
+            if raw is None:
+                m = _RAW_RX.match(part)
+                if m and not part.endswith("/>"):
+                    raw = m.group(1).lower()
+                elif 'title="' in part:
+                    part = _TITLE_RX.sub(lambda t: t.group(1) + _SIGN_RX.sub("−", t.group(2)) + t.group(3), part)
+            elif part.lower().startswith(f"</{raw}"):
+                raw = None
+            out.append(part)
+        else:
+            out.append(part if raw else _SIGN_RX.sub("−", part))
+    return "".join(out)
+
+
+def _install_typographic_minus() -> None:
+    """Route every markdown call through typographic_minus (once per process)."""
+    from streamlit.delta_generator import DeltaGenerator
+    md = DeltaGenerator.markdown
+    if getattr(md, "_typographic_minus", False):
+        return
+
+    def markdown(self, body, *args, **kwargs):
+        return md(self, typographic_minus(body) if isinstance(body, str) else body, *args, **kwargs)
+
+    markdown.__doc__, markdown.__name__ = md.__doc__, md.__name__
+    markdown._typographic_minus = True
+    DeltaGenerator.markdown = markdown
+    st.markdown = st._main.markdown          # the module-level alias is a bound method: rebind it
+
+
+def _minus_chart_text(fig) -> None:
+    """Trace text labels and annotations carry the typographic minus too."""
+    def conv(v):
+        if isinstance(v, str):
+            return typographic_minus(v)
+        if isinstance(v, (list, tuple)):                 # a heatmap's text is a grid
+            return [conv(x) for x in v]
+        return v
+
+    for tr in fig.data:
+        if isinstance(getattr(tr, "name", None), str) and "-" in tr.name:
+            tr.name = typographic_minus(tr.name)        # the legend reads the trace's name
+        txt = getattr(tr, "text", None)
+        if isinstance(txt, str):
+            tr.text = typographic_minus(txt)
+        elif txt is not None:
+            try:
+                vals = [list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v for v in txt]
+            except TypeError:
+                continue
+            new = conv(vals)
+            if new != vals:
+                tr.text = new
+    for ann in (fig.layout.annotations or ()):
+        if isinstance(ann.text, str) and "-" in ann.text:
+            ann.text = typographic_minus(ann.text)
+
+
+_install_typographic_minus()

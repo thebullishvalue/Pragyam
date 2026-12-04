@@ -455,11 +455,12 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
     _lab = max((len(str(s)) for s in syms), default=8)
     fig.update_layout(**chart_layout(
         height=size, show_legend=False,
-        margin=dict(t=12, l=104, r=24, b=min(150, 38 + int(_lab * 5.5))),
+        margin=dict(t=12, l=112, r=24, b=min(160, 38 + int(_lab * 6.2))),
     ))
     style_axes(fig)
-    fig.update_xaxes(tickangle=-60, tickfont=dict(size=8))
-    fig.update_yaxes(tickfont=dict(size=8), autorange="reversed")
+    # 9px: the family scale's smallest step (8px was below it). The margins follow the wider glyphs.
+    fig.update_xaxes(tickangle=-60, tickfont=dict(size=9))
+    fig.update_yaxes(tickfont=dict(size=9), autorange="reversed")
     return fig
 
 

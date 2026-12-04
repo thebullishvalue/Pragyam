@@ -30,6 +30,20 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.0.27] - 2026-12-04
+### Fixed
+- **Every signed number carries the typographic minus** (−0.97, not -0.97), as the family writes them. It
+  is applied where numbers reach the screen rather than at each f-string that makes one: Streamlit's
+  markdown (`ui.theme.typographic_minus`, installed once; HTML-aware: only text and title tooltips change,
+  never a style or script, never a hyphen after a digit or letter, so dates and tickers keep theirs),
+  the shared table's cell formatter, and the chart panel (hover values, bar and heatmap text, legend names,
+  annotations; a hover field Plotly would print with a hyphen is formatted in Python instead).
+- **The landing's claim is on the type scale on a phone:** 19px (`--fs-xl`), not 1.25rem (20px).
+- **Streamlit's Deploy button and ⋮ menu are gone** (`toolbarMode = "minimal"`), as across the family.
+- **The cluster correlation map's labels are on the type scale:** 9px, not 8px; its margins follow.
+
+---
+
 ## [13.0.26] - 2026-12-01
 ### Fixed
 - **A panel title keeps its words.** A short title beside a long context shrank with it, so on a phone and an

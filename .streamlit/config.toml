@@ -51,3 +51,8 @@ primaryColor = "#4C7DF0"
 backgroundColor = "#0A0C10"
 secondaryBackgroundColor = "#0F1217"
 textColor = "#E6EAF1"
+
+[client]
+# Streamlit's own toolbar (Deploy, the ⋮ menu) is not part of the product: "minimal" keeps
+# only what the host adds, as in Nishkarsh, Sanket, Nivesa and Arthagati.
+toolbarMode = "minimal"
