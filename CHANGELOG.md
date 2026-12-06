@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the daily count and composite-proportional weights, not shipped
+No change to the app. The record is in `research/daily_count.py`.
+- **The daily count.** Without rungs: each of the four tapes casts one vote a day by the colour it is drawn
+  (ladder green or red, trend up, flat or down, risk calm, normal or stressed, risk momentum falling,
+  steady or rising), summing to −4..+4, and the same count tallied over the last 21 sessions. Its rank IC
+  with next month's return is −0.03 to +0.03 in every era: the same nothing as the rung count.
+- **Composite-proportional weights.** Each of the top N names weighted by its composite over the N's
+  total, as the app would build it, at 15 and 30 positions, on the rung count, the daily count and the
+  tally. None cleared all six cells, against the same-N styles or the full universe. Two faults are
+  structural: at 10 positions or fewer the 10 % cap makes every weight 1/N, so the composite only
+  selects; and names with a composite at or below zero are dropped, so the book shrank to under five
+  names (once to a single stock) in sell-offs, 2008 above all.
+- Eight configurations, pre-registered, the v14 bar with t ≥ 2.498; all rejected.
+
 ### 🔬 Research — the rung count: Anumaan's four tapes counted, timed by the histogram, not shipped
 No change to the app. The record is in `research/count_pulse.py`; `research/anumaan_axes.py` now keeps
 the trend tape's three horizons.

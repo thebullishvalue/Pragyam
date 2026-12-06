@@ -93,6 +93,36 @@ DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
     exactly when breadth collapses.
     All eight go to the holdout, as pre-registered.
 
+HOLDOUT, 2020-26, the point-in-time Dow and the 27-ETF book (run once, 2026-12-06) — ALL EIGHT REJECTED
+    PART A, 2020+, rank IC:  daily count D  Nifty −0.018 (t −1.0), Dow +0.007 (+0.3); tally Σ −0.027 (−1.2),
+    +0.006 (+0.2); rung count C −0.026 (−1.2), +0.018 (+0.6). On Nifty a daily count of +2 or more trailed by
+    1.10%/month (t −2.3) — the most-green names lagged again, as the rung count's ≥ +4 did (count_pulse.py).
+
+    PART B, net CAGR margin over the best of EW/ERC/HRP at the same N, %/yr:
+                         Nifty E1/E2/E3          Dow E1/E2/E3          PIT Dow E3  full t   ETF
+        D1 tilt · D      −2.26 / −0.15 / −0.75   −0.51 / +0.89 / −0.26    −0.37    −0.20   −1.89
+        D2 tilt · Σ      −0.91 / −0.48 / −1.00   −0.16 / +0.90 / +0.27    −0.34    +0.07   −0.50
+        P·C·15           −6.20 / −5.72 / −13.34  +0.34 / +1.75 / +0.95    −4.49    −1.53   −8.92
+        P·C·30           −3.12 / −1.60 / −5.38   −0.82 / −0.18 / +1.82    −1.26    −0.73   −4.29
+        P·D·15           −4.99 / −4.83 / −6.63   +2.84 / +2.10 / −2.05    −2.71    +0.02   −7.92
+        P·D·30           −3.37 / −2.93 / −0.09   +1.99 / −0.88 / −0.28    +0.53    +0.65   −2.64
+        P·Σ·15           −2.00 / −7.98 / −8.28   −1.38 / +2.54 / −0.95    −3.37    −0.80  −15.28
+        P·Σ·30           −0.43 / −3.31 / −3.13   +0.04 / −0.50 / +0.18    −0.46    +0.07  −10.75
+    Against the FULL-universe best instead (shown, as pre-registered, since the app's Equal Weight at N is a
+    lucky first-N on Nifty), per cell Nifty E1/E2/E3, Dow E1/E2/E3 and the full-span t:
+        P·C·15  −2.15 −0.90 −6.28 +0.45 −0.55 +2.39 (t −0.55)    P·C·30  −3.11 −0.11 −5.26 −0.82 −0.18 +1.82 (−0.79)
+        P·D·15  −0.94 −0.01 +0.43 +2.95 −0.20 −0.62 (t +0.96)    P·D·30  −3.36 −1.44 +0.03 +1.99 −0.88 −0.28 (+0.62)
+        P·Σ·15  +2.05 −3.16 −1.22 −1.27 +0.24 +0.49 (t +0.32)    P·Σ·30  −0.42 −1.82 −3.01 +0.04 −0.50 +0.18 (+0.03)
+    No book clears all six cells against either baseline; the best, P·D·15, is positive in two of six (t 0.96).
+    On the ETF book (19 months) every proportional book trails by 2.6-15.3%/yr.
+
+VERDICT. One vote per tape per day is the rung count with its rungs merged, and it carries the same nothing:
+rank IC −0.03 to +0.03 in every era, the most-green names lagging on Nifty since 2020. Weighting by the
+composite over the user's N positions concentrates on a signal that holds no information, and it adds two
+structural faults of its own: at N ≤ 10 the 10% cap makes it equal weight (the composite only selects), and
+because names with a composite ≤ 0 are dropped, the book shrinks — to a single stock at worst — in exactly the
+months breadth collapses. Nothing ships.
+
 Run:   python research/daily_count.py check | mechanism <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations
