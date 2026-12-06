@@ -66,6 +66,49 @@ anywhere it is likeliest at h = 1-5 sessions, where daily costs then take it.
 
 RESULT — recorded below after the runs, never before.
 
+DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
+    Sanity: the midline runs reproduce Anumaan's guide (median 4 bars; 8% last 20+ bars, the guide says one in
+    eleven). On Nifty, 2007-19, names spend 32% of days UP, 44% DOWN and 9% NEUTRAL; the rest are before a
+    name's first cross.
+
+    PART A, relative to the universe's equal-weighted return (% over h sessions, Newey-West t):
+                                     Nifty 50                              Dow 30
+                          h=1          h=5          h=21         h=1          h=5          h=21
+      up-cross, green    +0.03 (1.0)  −0.02 (−0.3) −0.11 (−0.9)  −0.00 (−0.1) −0.04 (−0.8) −0.13 (−1.2)
+      up-cross, red      +0.03 (0.6)  −0.11 (−1.1) −0.25 (−1.1)  +0.04 (1.0)  +0.06 (0.7)  −0.18 (−0.8)
+      down-cross, any    −0.04 (−1.6) −0.04 (−0.8) −0.01 (−0.1)  −0.01 (−0.4) −0.01 (−0.3) −0.01 (−0.1)
+      down-cross, red    −0.08 (−2.5) −0.14 (−1.9) −0.29 (−2.0)  −0.04 (−1.2) −0.08 (−1.2) −0.08 (−0.6)
+    A1  Up-crosses do not continue. With the ladder green the next 21 sessions are −0.11% (Nifty) and −0.13%
+        (Dow) against the universe — flat to slightly behind; clearly green (one rung above) and solid (three)
+        are no better (solid: 48 and 43 events, −1.18% t −2.0 at h=5 on Nifty, +1.17% t 2.5 at h=21 on the
+        Dow; opposite signs on too few events to read).
+    A3  The ladder does separate up-crosses a little: green-ladder up-crosses trail red-ladder ones by less
+        (Nifty h=10: +0.02 against −0.25), but the green ones still do not beat the universe.
+        The one leg with continuation is the SYMMETRIC down-cross — below the midline with the ladder red —
+        on Nifty: −0.08% next session (t −2.5), −0.29% over 21 (t −2.0). On the Dow the same leg is −0.04 to
+        −0.08% with |t| ≤ 1.2.
+    A2  The regime, held day to day, runs the other way: names in UP trail names in DOWN over the next session
+        by 5.7 bp/day on Nifty (−14%/yr, t −3.3) and 1.2 bp/day on the Dow (−3%/yr, t −0.9); symmetric
+        −11%/yr (t −2.3) and −5%/yr (t −1.3). Short-term reversal, as M3 of research/anumaan_hrp.py found
+        across months. (Part of a close-to-close one-session spread is bid-ask bounce; it is not a return a
+        book trading at the close keeps after costs.)
+
+    PART B, net CAGR margin over the best of EW/ERC/HRP, %/yr (E1 to 2014, E2 2014-19):
+                                       Nifty E1  Nifty E2  Dow E1  Dow E2   vs own style, t (full 2007-19)
+      standalone(literal)               −6.40     −7.44    −1.51   −2.39       —
+      standalone(symmetric)             −6.76     −2.71    −2.42   −0.48       —
+      layer_monthly(EW / ERC / HRP)     −3.2/−2.8/−1.3  −2.1/−2.6/−3.4  −0.8/−1.9/−2.5  −1.2/−2.6/−3.7   −2.1 / −2.3 / −2.2
+      layer_daily(EW / ERC / HRP)       −6.8/−6.2/−4.8  −3.9/−4.7/−5.4  −1.2/−2.2/−2.9  −1.0/−2.4/−3.2   −6.1 / −6.7 / −6.2
+      (shown) daily rebalanced, m ≡ 1   −1.4/−0.9/+0.2  +0.2/−0.1/−0.8  +0.4/−0.7/−1.6  +0.1/−1.4/−2.7   +3.7 / +3.9 / +3.6
+    All eight configurations trail the shipped styles in all four discovery cells, and every layer trails its
+    own style in every cell. It is the signal, not the costs: on Nifty the monthly layer is 1.5%/yr behind its
+    own style before costs (EW 17.39% gross against 18.87%) and the daily layer 2.4%/yr behind the same book
+    rebalanced daily without it (16.92% against 19.28%), before the 2.6%/yr its turnover (1.9 a month against
+    0.14) then costs. Dow: −0.9%/yr and −0.6%/yr gross, −0.8%/yr more in costs for the daily form.
+    Rebalancing daily to the style's own target (m ≡ 1, not ruled on) adds 0.2-0.4%/yr net over monthly —
+    the same short-term reversal, harvested by trimming whatever rose and topping up whatever fell.
+    All eight go to the holdout, as pre-registered.
+
 Run:   python research/midline_layer.py check | events <disc|hold> | portfolio <disc|hold>
 """
 from __future__ import annotations
