@@ -56,6 +56,43 @@ concentrated reshuffle of Equal Weight: no edge is expected. The bar is the same
 
 RESULT — recorded below after the runs, never before.
 
+DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
+    PART A — rank IC with next month's return against the universe (mean, t):
+                          Nifty E1        Nifty E2        Dow E1          Dow E2
+        ladder hue vL     −0.008 (−0.3)   −0.033 (−1.4)   −0.011 (−0.5)   +0.008 (+0.3)
+        trend vT          +0.016 (+0.6)   +0.027 (+0.9)   −0.024 (−0.8)   +0.004 (+0.1)
+        risk vR           −0.002 (−0.1)   −0.007 (−0.3)   +0.001 (+0.0)   +0.033 (+1.4)
+        risk momentum vM  +0.011 (+0.6)   −0.003 (−0.2)   −0.014 (−0.6)   −0.010 (−0.4)
+        daily count D     +0.002 (+0.1)   +0.001 (+0.0)   −0.021 (−0.8)   +0.021 (+0.8)
+        month tally Σ     +0.015 (+0.5)   +0.003 (+0.1)   +0.006 (+0.2)   +0.029 (+1.0)
+        rung count C      −0.004 (−0.1)   +0.009 (+0.3)   −0.027 (−0.9)   −0.005 (−0.2)
+    Removing the rungs changes nothing: the daily count's IC is −0.02 to +0.02, the tally's 0.00 to +0.03, the
+    rung count's −0.03 to +0.01. By daily count (≤−2 / −1 / 0 / +1 / ≥+2, %/month): Nifty E1 +0.37 / −0.26 /
+    −1.40 / −0.31 / −0.25, E2 +0.37 / +0.03 / −0.59 / +0.02 / −0.50; Dow E1 +0.30 / −0.75 / +0.06 / −0.30 / +0.17,
+    E2 +0.27 / −0.22 / +0.20 / −0.14 / +0.12 — not monotone; the most negative counts did best in every cell
+    (+0.27 to +0.37, |t| ≤ 0.8). Σ's top fifth minus its bottom fifth: −0.15, +0.02, −0.14, +0.30 %/month.
+
+    PART B — net CAGR margin, %/yr, over the best of EW/ERC/HRP at the same N; and full-span CAGR (2007-19)
+    against the FULL-universe best (Nifty HRP / EW, Dow EW):
+                                 Nifty E1  Nifty E2  Dow E1  Dow E2   t      vs full: Nifty  Dow    held (Nifty/Dow)
+        D1 tilt · D                −2.26     −0.15    −0.51   +0.89  −0.56        —          —      all
+        D2 tilt · Σ                −0.91     −0.48    −0.16   +0.90  −0.34        —          —      all
+        P·C·15                     −6.20     −5.72    +0.34   +1.75  −0.94     −1.08      −0.01    13.7 / 13.5
+        P·C·30                     −3.12     −1.60    −0.82   −0.18  −0.73     −1.24      −0.53    23.2 / 19.3
+        P·D·15                     −4.99     −4.83    +2.84   +2.10  +0.09     −0.02      +1.50    13.3 / 12.4
+        P·D·30                     −3.37     −2.93    +1.99   −0.88  +0.17     −1.98      +0.68    21.5 / 16.8
+        P·Σ·15                     −2.00     −7.98    −1.38   +2.54  −0.71     +0.07      −0.59    13.9 / 13.4
+        P·Σ·30                     −0.43     −3.31    +0.04   −0.50  −0.19     −0.59      −0.20    24.1 / 20.5
+    No configuration clears all four discovery cells. On Nifty every proportional book trails its own-N
+    baseline by 0.4-8.0%/yr: the app's Equal Weight at 15 and 30 names is the first names in the universe's
+    order, which on Nifty include Bajaj Finance and Bajaj Finserv, and beat the full universe. Against the full
+    universe the proportional books are −2.0 to +0.1 (Nifty) and −0.6 to +1.5 (Dow) %/yr.
+    THE BOOK CAN COLLAPSE. Names with a composite ≤ 0 are not held, so when the tapes turn red together the book
+    shrinks: under five names in 5-7 of 155 months on Nifty and 8-13 on the Dow — sell-offs across the period,
+    2008 most of all — down to a single stock (the cap relaxes to 1/N). Composite-proportional weighting holds the fewest names
+    exactly when breadth collapses.
+    All eight go to the holdout, as pre-registered.
+
 Run:   python research/daily_count.py check | mechanism <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations
