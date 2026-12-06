@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the v15 style search: five dynamical ideas, none shipped
+No change to the app. The record is in `research/candidates/h_dynamics.py` and
+`research/style_search_v15.py`.
+- **Five ideas, pre-registered before any run.** A moving-frame oscillator on Anumaan's axes (an
+  Ornstein-Uhlenbeck pull back toward a frame drifting with the trend tape); fractal memory (each name's
+  Hurst exponent, and the fractional-Brownian increment correlation 2^(2H−1) − 1, deciding continuation
+  or reversal); Koopman modes (dynamic mode decomposition of the cross-section); a topological fragility
+  switch (persistent homology of the correlation network, switching between a growth-harvesting book and
+  HRP); and Kuramoto synchronisation on the owner's trend phase plane. Twelve configurations, the v14 bar
+  with t ≥ 2.638.
+- **The near-miss that failed on survivorship.** The topological switch, at its declared default, beat
+  the best existing style in all six cells on today's constituents (Nifty 50 26.3 %/yr over 2007-26
+  against Equal Weight's 20.1) and was significant (t 3.09). On the Dow's actual members since 2020 it
+  trailed Equal Weight by 4.07 %/yr: its growth book bets on high-volatility names, which on today's index
+  are the survivors and on the members of the day included Nike, Boeing and Intel. Its fragility signal
+  also flagged stress after the 2020 crash rather than before it. Rejected; no point-in-time Nifty exists
+  to clear its Nifty figures of the same bias.
+- **The rest.** The moving-frame oscillator was positive in five of six cells and on the point-in-time Dow
+  but missed one cell and significance (t 1.36); fractal memory missed three cells; Koopman and Kuramoto
+  failed throughout. The trend-phase coupling between stocks is negative: they disperse from the crowd's
+  phase rather than synchronise.
+
 ### 🔬 Research — Anumaan-HRP: a multi-dimensional HRP on Anumaan's six axes, not shipped
 No change to the app. The record is in `research/anumaan_hrp.py` and `research/anumaan_axes.py`.
 - **The idea, structured.** The owner's axes, read from `anumaan.pine`'s own engine: the outer trend tape

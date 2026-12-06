@@ -123,6 +123,36 @@ The topological switch at its declared default beats the best existing style in 
 — the first configuration in these searches to do so — but on a +0.12 %/yr margin in Nifty E1, the crash
 era it was built for, and with its calm-era margins carried by the growth book, whose 2014-19 wins were
 mostly late index entrants (C2's own attribution). The holdout and the point-in-time Dow decide it.
+
+RESULT — HOLDOUT (run once, 2026-12-06 09:30, on the five finalists). Margin over the best of EW / ERC /
+HRP, %/yr net; bar 3 needs t ≥ 2.638.
+                           Nifty E1   E2     E3    Dow E1   E2     E3   PIT Dow  full-span t  %/yr   ETF   top-30 N / D
+    topological θ=1 H0+H1    +0.12  +7.95  +9.23   +1.39  +3.33  +0.26   -4.07      3.09    +3.37  +5.42  +6.17 / +1.57
+    moving_frame c=0         +0.28  +1.21  +0.35   -0.34  +0.73  +0.13   +0.22      1.36    +0.66  -0.78  +1.21 / +0.14
+    fractal_memory 1008      -0.95  -0.10  +1.87   -0.12  +0.06  +0.36   +0.79      2.32    +0.73  -0.15  +1.09 / +0.10
+    koopman rank 10          -2.07  +1.06  -0.83   -1.07  -1.09  -1.43   -0.74     -1.45    -0.70  +2.11  -1.16 / -1.20
+    kuramoto coupled         -3.30  -1.06  +0.16   -0.50  -0.67  -0.81   -0.41     -1.16    -0.48  +0.96  -2.01 / -0.66
+    Full span 2007-26, CAGR / vol / max DD: topological Nifty 26.26 / 26.5 / −61.9 against EW 20.10 / 22.2 /
+    −56.5; Dow 17.09 / 18.2 / −43.4 against 15.52 / 16.5 / −39.9. Turnover: topological 1.2-1.3x/yr; the four
+    tilts 2.3-3.3x/yr (EW 0.3-0.4).
+
+VERDICT: ALL FIVE REJECTED.
+    * The TOPOLOGICAL SWITCH passes bar 1 (all six cells on today's constituents) and bar 3 (t 3.09) and
+      FAILS bar 2: on the point-in-time Dow, 2020+, it trails Equal Weight by 4.07 %/yr. Post-holdout
+      diagnosis (explanation only; the verdict is the pre-registered rule's): the edge is the growth book's,
+      and the growth book's edge is survivorship. Alone, the growth book beat EW on today's Dow in E3
+      (16.31 % against 14.23) and trailed it on the actual members (8.91 against 11.00); on the members, its
+      high-σ bets included NKE (−10.3 pts summed active contribution), BA (−4.2) and INTC (−3.7), where on
+      today's Dow the high-σ names are the ones that survived. The fragility signal made it worse, not
+      better: it flagged Apr-Jun 2020 on the Dow (Mar-Jul 2020 on Nifty) — after the crash — and sat in HRP
+      for the rebound (6.93 % on the point-in-time Dow, below the growth book's 8.91). No point-in-time Nifty
+      exists here, so its Nifty margins (+7.95, +9.23) cannot be cleared of the same bias and should not be
+      read as an edge.
+    * MOVING-FRAME (c = 0, the restoring force on the stretch ladder) is the most honest near-miss: positive
+      in five of six cells and on the point-in-time Dow (+0.22), at t 1.36 — it fails Dow E1 (−0.34) and
+      bar 3. Its source is the mild one-month reversal M3 found, which survivorship does not manufacture.
+    * FRACTAL MEMORY (L = 1008) fails three cells (t 2.32, point-in-time Dow +0.79); KOOPMAN and KURAMOTO
+      fail on every count. Kuramoto's finding stands on its own: the trend-phase coupling is repulsive.
 """
 from __future__ import annotations
 
