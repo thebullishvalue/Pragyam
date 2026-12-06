@@ -90,6 +90,36 @@ per-regime calibration failed its gate before (app.py, header).
 
 RESULT — recorded below after each part, never before.
 
+THE REGIME SERIES (2026-12-06): no detection failed on any universe. States, months UP / FLAT / DOWN: Nifty 50
+77/84/75 · Dow 30 83/89/64 · the Dow's actual members 26/37/30 · ETF book 62/59/61 · Nifty Next 50 77/94/87 · S&P 60
+82/111/65. THE STATE HOLDS TO THE NEXT MONTH ONLY 30-44% OF THE TIME (chance, three states: 33%): read monthly, the
+ten-day regime is close to noise.
+POOLX (discovery only): 28 of 59 eligible; added, by smallest largest |ρ| with the members over EW —
+koopman_modes(rank=4) 0.04 · fractal_memory(lookback=1008) 0.12 · moving_frame(c=0.0) 0.27 · topological_switch(thr=0.5,
+H0) 0.36.
+
+PART A (discovery 2007-19, recorded before Part B)
+    Relative return by state, %/month (t), POOL3:
+                      Nifty 50                               Dow 30
+                EW            ERC           HRP          EW            ERC           HRP
+        UP     −0.21 (−2.1)  +0.03 (+1.3)  +0.18 (+1.6)   −0.01 (−0.2)  −0.02 (−2.1)  +0.04 (+0.6)
+        FLAT   +0.07 (+0.6)  −0.02 (−1.6)  −0.05 (−0.4)   +0.26 (+3.5)  +0.00 (+0.0)  −0.26 (−3.7)
+        DOWN   +0.21 (+1.4)  −0.04 (−2.0)  −0.17 (−1.2)   +0.04 (+0.3)  +0.01 (+0.5)  −0.05 (−0.3)
+    1. On Nifty the regime points the OTHER WAY from the logic of rule R: after UP months HRP leads and Equal Weight
+       lags; after DOWN months Equal Weight leads — volatile names rebound after falls and stall after rallies. R is
+       built backwards for Nifty before it runs.
+    2. On the Dow the pattern is different again: the spread sits in FLAT (Equal Weight +0.26, HRP −0.26), not in UP
+       or DOWN. The two universes disagree, so one map fitted to both averages two different patterns.
+    3. The eight factors do not forecast out of sample: walk-forward R² −0.11 to +0.05, on the Dow negative for every
+       style.
+    4. The state's F-test is below 0.05 for EW and ERC on Nifty, EW and HRP on the Dow, Tree in POOLX on Nifty — 6 of
+       30 tests, against 1.5 expected by chance; the effects are real in-sample and of the size of 0.2%/month.
+    5. The ceiling is large and out of reach: the oracle makes 28.5%/yr on Nifty (POOL3) against the best fixed
+       19.25, 21.6 against 16.2 on the Dow; 45.8 and 32.0 with POOLX.
+    6. The month's best style repeats 45% (Nifty) and 49% (Dow) of the time, POOL3 — not persistence: with HRP and
+       Equal Weight each best in 40-60% of months, the chance of a repeat is 43% and 48%.
+
+
 Run:   python research/regime_select.py ind | regimes | poolx | partA | partB | partC | sip
 """
 from __future__ import annotations
