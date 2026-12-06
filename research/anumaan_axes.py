@@ -48,7 +48,7 @@ import pragyam_panels as pp                       # noqa: E402
 
 H = 10
 AXES = ("ladX", "T", "rMom", "prk", "zMid", "u")
-KEEP = AXES + ("sig", "pull")
+KEEP = AXES + ("sig", "pull", "ladUp", "ladDn")    # ladUp / ladDn: rungs closed above / below (l. 450-451)
 
 
 def axes_of(d: pd.DataFrame) -> pd.DataFrame:
@@ -64,6 +64,8 @@ def axes_of(d: pd.DataFrame) -> pd.DataFrame:
     out["zMid"] = np.log(d["close"] / mid) / (sig.shift(H) * np.sqrt(H))
     out["u"] = r["u"]
     out["sig"] = sig
+    out["ladUp"] = r["ladUp"]
+    out["ladDn"] = r["ladDn"]
     out["pull"] = ((r["T"] >= 1.0) & (r["u"] < 0.0) & (r["u"].shift(1) >= 0.0)).astype(float)
     out.loc[r["T"].isna() | r["u"].isna() | r["u"].shift(1).isna(), "pull"] = np.nan
     return out
