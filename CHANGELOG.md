@@ -239,6 +239,24 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.0] - 2026-12-06
+### Added
+- **Style Attribution on the Analytics tab.** The Style Comparison says how far apart the three
+  styles' books ended; this table says why. It lists every name any of the books held, with the
+  name's return over the window and, for each book, its weight on the window's first day and the
+  percentage points it added to that book's return (weight × return). The names a book did not
+  hold show a dash. Rows are sorted by the widest gap between this book's points and any other
+  book's, so the names that made the difference come first. Only books the Style Comparison could
+  value appear.
+- **The points are a decomposition, not an estimate.** `analytics.holding_attribution` works from
+  the units each book holds and the first and last prices of the window the book is valued over
+  (`build_return_series` now returns them as a ninth element, `name_prices`), so each book's points
+  add up exactly to its Return in the Style Comparison; the panel's footer prints the totals.
+  Checked on Nifty 50 from 2026-09-01: EQUAL +5.45, ERC +4.05, HRP +4.59, each equal to the
+  valued return within 1e-14, with the weights summing to 100.
+
+---
+
 ## [13.0.27] - 2026-12-04
 ### Fixed
 - **Every signed number carries the typographic minus** (−0.97, not -0.97), as the family writes them. It

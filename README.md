@@ -6,7 +6,7 @@
 
 Portfolio Curation · Equal Weight · ERC · HRP · Live NSE Data
 
-[![Version](https://img.shields.io/badge/version-13.0.27-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-13.1.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -39,7 +39,7 @@ the allocator and nothing else.
 | Tab | Contents |
 |---|---|
 | **Portfolio** | Holdings with weight, risk share, volatility, independence · risk-profile heatmap · **risk-contribution chart** · cluster correlation matrix |
-| **Analytics** | Head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other two styles builds from the same run, and benchmark-relationship statistics, over an indexed performance chart |
+| **Analytics** | Head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other two styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
 | **Regime** | 8-factor composite + history. Context only — nothing is conditioned on it |
 | **Broker Sync** | Writes curated units into broker order-template JSONs |
 | **System** | Configuration, methodology, execution metrics |

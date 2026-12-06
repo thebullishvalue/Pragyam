@@ -444,10 +444,10 @@ def build_return_series(
     alt_quantities: Optional[Dict[str, float]] = None,
     peer_quantities: Optional[Dict[str, Dict[str, float]]] = None,
 ) -> Tuple[pd.Series, pd.Series, Optional[pd.Series], str, list, pd.Series, pd.Series,
-           Dict[str, Dict[str, Any]]]:
+           Dict[str, Dict[str, Any]], pd.DataFrame]:
     """From a curated portfolio, produce
     ``(port_value, port_returns, bench_returns, error, unpriced, alt_value,
-    bench_value, peers)``.
+    bench_value, peers, name_prices)``.
 
     ``bench_value`` is the benchmark PRICE series on the same trimmed calendar as
     ``port_value``. Charts must normalize from it rather than from
@@ -483,10 +483,17 @@ def build_return_series(
     that cannot be valued over that window is reported, never approximated:
     ``peers[label]`` is ``{"value": Series, "unpriced": [...], "reason": str}``,
     with an empty ``value`` and a non-empty ``reason`` when it was left out.
+
+    ``name_prices`` is every downloaded name's price on the first and last day of
+    the book's window (index symbol, columns ``start`` / ``end``), the prices every
+    value series above is built from: ``holding_attribution`` splits any of those
+    books' returns into its names' contributions with it, and they add up exactly.
+    Empty on every error return.
     """
     _empty = pd.Series(dtype=float)
+    _no_names = pd.DataFrame(columns=["start", "end"], dtype=float)
     if portfolio is None or portfolio.empty or "symbol" not in portfolio.columns or "units" not in portfolio.columns:
-        return _empty, _empty, None, "No curated portfolio.", [], _empty, _empty, {}
+        return _empty, _empty, None, "No curated portfolio.", [], _empty, _empty, {}, _no_names
 
     symbols = [str(s) for s in portfolio["symbol"].tolist()]
     quantities = {str(s): float(u or 0) for s, u in zip(portfolio["symbol"], portfolio["units"])}
@@ -507,14 +514,14 @@ def build_return_series(
                                                         benchmark_ticker, benchmark_name)
         peer_reason = "prices for its holdings could not be fetched"
     if port_prices.empty:
-        return _empty, _empty, None, FETCH_FAILED, sorted(held), _empty, _empty, {}
+        return _empty, _empty, None, FETCH_FAILED, sorted(held), _empty, _empty, {}, _no_names
 
     if anchor_date is not None:
         cut = pd.Timestamp(anchor_date)
         port_prices = port_prices[port_prices.index >= cut]
         bench_prices = bench_prices[bench_prices.index >= cut]
         if port_prices.empty:
-            return _empty, _empty, None, "No data from the anchor date.", sorted(held), _empty, _empty, {}
+            return _empty, _empty, None, "No data from the anchor date.", sorted(held), _empty, _empty, {}, _no_names
 
     # Which held symbols never got a price column at all (unmatched / delisted /
     # ticker-suffix mismatch)? Those are genuinely absent from the value series.
@@ -526,7 +533,7 @@ def build_return_series(
         if sym in quantities:
             port_value[sym] = port_prices[sym] * quantities[sym]
     if port_value.empty:
-        return _empty, _empty, None, "No priced holdings.", unpriced, _empty, _empty, {}
+        return _empty, _empty, None, "No priced holdings.", unpriced, _empty, _empty, {}, _no_names
 
     alt_value = pd.DataFrame(index=port_prices.index)
     if alt_quantities:
@@ -604,7 +611,52 @@ def build_return_series(
                     entry["value"] = (px * units_p).sum(axis=1)
         peers[label] = entry
 
-    return port_value, port_returns, bench_returns, "", unpriced, alt_series, bench_value, peers
+    # Every name's price on the window's first and last day, on the book's calendar.
+    if port_value.empty:
+        name_prices = _no_names
+    else:
+        _ends = port_prices.reindex([port_value.index[0], port_value.index[-1]])
+        name_prices = pd.DataFrame({"start": _ends.iloc[0], "end": _ends.iloc[-1]}).astype(float)
+
+    return (port_value, port_returns, bench_returns, "", unpriced, alt_series, bench_value, peers,
+            name_prices)
+
+
+def holding_attribution(units: Dict[str, float], name_prices: pd.DataFrame) -> pd.DataFrame:
+    """A book's return split into its holdings' contributions, over one window.
+
+    ``units`` is the book ({symbol: units}); ``name_prices`` the ``start`` / ``end``
+    prices build_return_series returns. Held unchanged from the window's first day,
+    the book is worth ``V0 = Σ uᵢ·startᵢ`` then and ``Σ uᵢ·endᵢ`` at the end, so
+    each holding contributes ``uᵢ·(endᵢ − startᵢ) / V0`` and the contributions sum
+    exactly to the book's return over the window: the figure its value series gives.
+
+    Returns one row per held name with a starting price (a name never priced is
+    not in the book's value either), index symbol:
+        weight   % of the book's value on the window's first day (sums to 100)
+        ret      the name's own return over the window, %
+        contrib  weight × ret / 100: percentage points of the book's return
+    """
+    cols = ["weight", "ret", "contrib"]
+    if name_prices is None or name_prices.empty:
+        return pd.DataFrame(columns=cols, dtype=float)
+    u = pd.Series({str(s): float(q or 0) for s, q in units.items()}, dtype=float)
+    u = u[u > 0]
+    px = name_prices.reindex(u.index)
+    ok = px["start"].notna() & (px["start"] > 0)
+    u, px = u[ok], px[ok]
+    v0 = float((u * px["start"]).sum())
+    if v0 <= 0:
+        return pd.DataFrame(columns=cols, dtype=float)
+    # An end price the forward-filled panel lacks would leave the name out of the
+    # book's final value (its sum skips NaN); counting it as 0 here keeps the
+    # contributions equal to that series' return rather than quietly different.
+    end = px["end"].fillna(0.0)
+    return pd.DataFrame({
+        "weight": u * px["start"] / v0 * 100.0,
+        "ret": (px["end"] / px["start"] - 1.0) * 100.0,
+        "contrib": u * (end - px["start"]) / v0 * 100.0,
+    })[cols]
 
 
 __all__ = [
@@ -618,4 +670,5 @@ __all__ = [
     "fetch_analysis_data",
     "compute_metrics",
     "build_return_series",
+    "holding_attribution",
 ]

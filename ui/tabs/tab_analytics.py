@@ -79,7 +79,7 @@ def _analytics_series_cached(
     peer_units) tuple so the yfinance fetch runs ONCE per unique window and
     every subsequent render/tab-switch hits cache — no repeated downloads.
     Returns (port_value, port_returns, bench_returns, err, unpriced, alt_value,
-    bench_value, peers). Compute stays in analytics.py; caching lives here (the
+    bench_value, peers, name_prices). Compute stays in analytics.py; caching lives here (the
     Streamlit boundary), mirroring _load_historical_data / _detect_regime_cached.
 
     `alt_units` is the equal-weight shadow book over the SAME symbols. It rides
@@ -110,7 +110,7 @@ def _analytics_series_cached(
             _port, days_back, bench_ticker, bench_name,
             anchor_date=anchor_dt, alt_quantities=_alt, peer_quantities=_peers,
         )
-        _port_value, _, _bench_returns, _err, _unpriced, _, _, _peer_out = result
+        _port_value, _, _bench_returns, _err, _unpriced, _, _, _peer_out, _ = result
         if _err:
             _t.fail(_err)
         else:
@@ -339,6 +339,102 @@ def _render_style_comparison(
     )
 
 
+def _units_of(book: pd.DataFrame) -> Dict[str, float]:
+    """{symbol: units} of a book frame (the curated book or a comparison book)."""
+    return dict(zip(book["symbol"].astype(str),
+                    pd.to_numeric(book["units"], errors="coerce").fillna(0.0).astype(float)))
+
+
+def _render_style_attribution(
+    *, portfolio: pd.DataFrame, style: str, method: str,
+    peer_books: Dict[str, pd.DataFrame], peer_out: Dict[str, Dict[str, Any]],
+    name_prices: pd.DataFrame, anchor_label: str,
+) -> None:
+    """Style Attribution — what each style's book held over the window, and what
+    each name added to its return.
+
+    The Style Comparison says how far apart the books ended; this says why. A
+    name's return over the window is the same in every book, so the books differ
+    only in how much of each they held: each pair of columns is one book's weight
+    on the window's first day and the percentage points that name added to its
+    return. They sum exactly to each book's Return in the Style Comparison
+    (analytics.holding_attribution), so the table is a decomposition of that gap,
+    not an approximation of it. Only books the comparison could value appear.
+    """
+    from analytics import holding_attribution
+
+    if name_prices is None or name_prices.empty:
+        return
+    books: List[Tuple[str, str]] = [(method, style)]
+    units: Dict[str, Dict[str, float]] = {method: _units_of(portfolio)}
+    for code in METHOD_ORDER:
+        if code == method or code not in peer_books:
+            continue
+        v = (peer_out.get(code) or {}).get("value")
+        if v is None or len(v) < 2 or float(v.iloc[0]) == 0:
+            continue
+        books.append((code, str(METHOD_SPECS[code]["label"])))
+        units[code] = _units_of(peer_books[code])
+    if len(books) < 2:
+        return
+    att = {code: holding_attribution(units[code], name_prices) for code, _ in books}
+    if att[method].empty:
+        return
+
+    names: List[str] = []
+    for code, _ in books:
+        names.extend(s for s in att[code].index if s not in names)
+    px = name_prices.reindex(names)
+    table = pd.DataFrame({"Name": names,
+                          "Return": ((px["end"] / px["start"] - 1.0) * 100.0).to_numpy()})
+    for code, _ in books:
+        a = att[code].reindex(names)
+        table[f"{code}_w"] = a["weight"].to_numpy()
+        table[f"{code}_c"] = a["contrib"].to_numpy()
+    # The names that explain the gap first: the widest difference between this
+    # book's points and any other book's, a name not held counting as 0 points.
+    own = table[f"{method}_c"].fillna(0.0)
+    gap = pd.concat([(own - table[f"{c}_c"].fillna(0.0)).abs() for c, _ in books[1:]],
+                    axis=1).max(axis=1)
+    table = (table.assign(_gap=gap).sort_values("_gap", ascending=False, kind="stable")
+             .drop(columns="_gap").reset_index(drop=True))
+
+    short = {code: str(METHOD_SPECS.get(code, {}).get("short") or code) for code, _ in books}
+    labels = {"Return": "Return %"}
+    for code, _ in books:
+        labels[f"{code}_w"] = f"{short[code]} wt %"
+        labels[f"{code}_c"] = f"{short[code]} pts"
+    totals = " · ".join(f"{html_module.escape(short[code])} {float(att[code]['contrib'].sum()):+.2f}"
+                        for code, _ in books)
+
+    render_section_header("Style Attribution",
+                          f"What each style held from {anchor_label}, and what each name added",
+                          icon="grid", accent="violet")
+    render_table_panel(
+        table, "style-attribution",
+        context=f"Held from the anchor · {len(names)} names across {len(books)} books",
+        meta="widest gap first",
+        footer=f"Points add up to each book's return: {totals}",
+        show_index=False,
+        label_col="Name",
+        precision=2,
+        col_precision={f"{code}_w": 1 for code, _ in books},
+        sign_color_cols={"Return"} | {f"{code}_c" for code, _ in books},
+        col_labels=labels,
+        max_height=420,
+    )
+    _style_h = html_module.escape(style)
+    render_note(
+        "A name's return is the same in every book; the books differ only in how much of it "
+        "they held. Each pair of columns is one book: its **weight** on the window's first "
+        "day (a share of the book's value, so it sums to 100) and the **points** that name "
+        "added to the book's return, weight × return. A book's points add up exactly to its "
+        f"Return in the Style Comparison above. Rows are sorted by the widest gap between "
+        f"**{_style_h}**'s points and any other style's, so the names that made the "
+        "difference come first; a dash means that book did not hold the name."
+    )
+
+
 def _render_analytics_tab(portfolio: pd.DataFrame):
     """Tab — Portfolio Analytics: track the curated book vs a universe-matched
     benchmark (adapted from the SWING Analysis engine, re-themed to Obsidian Quant).
@@ -485,7 +581,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     try:
         with st.spinner(f"Loading performance history · {bench_name} benchmark…"):
             (port_value, port_returns, bench_returns, err, unpriced,
-             alt_value, bench_value, peer_out) = _analytics_series_cached(
+             alt_value, bench_value, peer_out, name_prices) = _analytics_series_cached(
                 _symbols, _units, anchor_dt.isoformat(), days_back, bench_ticker, bench_name,
                 alt_units=_alt_units, peer_units=_peer_units,
             )
@@ -736,6 +832,11 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         peer_books=_peer_books, peer_out=peer_out, has_peers_key="peers" in _run_ctx,
         peer_notes=_run_ctx.get("peer_notes") or {}, has_shadow=_has_alt,
         requested=int(_run_ctx.get("num_positions") or len(portfolio)),
+    )
+    _render_style_attribution(
+        portfolio=portfolio, style=_style, method=str(_run_ctx.get("curation") or ""),
+        peer_books=_peer_books, peer_out=peer_out, name_prices=name_prices,
+        anchor_label=anchor_date.strftime("%d %b %Y"),
     )
 
     # ── Relationship to benchmark ─────────────────────────────────────────────
