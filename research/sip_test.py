@@ -31,7 +31,8 @@ PRE-REGISTRATION (written and committed before the ETF run or any SIP figure)
     on the NSE calendar (the US and silver sleeves carried to it), Anumaan readings on each sleeve's own bars, the
     same build otherwise, 10 bp. The Indian sleeves are price indices — no dividends — so this universe's benchmark
     is the Nifty 50 price index ^NSEI (NIFTYBEES, with dividends, shown beside it). Run once, reported as in 2.
-    It is not investable as it stands (it holds indices, not funds); it asks whether the style rotates such a book
+    Data fix before the run: ^NSEMDCP50 opens with two bars at its base value 1000 then jumps to 2804; a series is
+    started after any ≥60% one-day move in its first 20 bars. It is not investable as it stands (it holds indices, not funds); it asks whether the style rotates such a book
     better than holding it equally, over 2012-26 rather than two years.
 
 3 · THE SIP. One unit invested at the close of each rebalance day (the first trading day of the month) into the
@@ -122,6 +123,9 @@ def build_index() -> None:
     axes, closes = {k: {} for k in A.KEEP}, {}
     for name, t in SLEEVES.items():
         d = pp.clean(t, frames[t], hol)
+        jump = d["close"].pct_change().abs().iloc[:20]
+        if (jump >= 0.6).any():                          # a placeholder price at the head of the series (^NSEMDCP50)
+            d = d.loc[jump[jump >= 0.6].index[-1]:]
         if name in IN_USD:
             f = fx.reindex(d.index).ffill(limit=5)
             d = d[f.notna()].copy()
