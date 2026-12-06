@@ -76,6 +76,35 @@ contrarian tilt. HRP beats Equal Weight in one cell of six (Nifty before 2014); 
 
 RESULT — recorded below after the runs, never before.
 
+DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
+    PART A — does each substitute do its role's job? Rank correlation, mean over months (t):
+                                            Nifty E1        Nifty E2        Dow E1          Dow E2
+      VOLATILITY    σ² → next month's var   +0.518 (34.3)   +0.551 (40.1)   +0.744 (62.7)   +0.584 (31.9)
+                    ν(trend) → same         +0.072 (2.1)    +0.045 (1.6)    +0.091 (3.1)    +0.026 (0.7)
+      INDEPENDENCE  ρ → next 63 sessions'   +0.487 (48.7)   +0.441 (35.1)   +0.442 (36.9)   +0.423 (32.8)
+                    ρᵘ (histogram) → same   +0.349 (34.1)   +0.319 (24.0)   +0.311 (27.0)   +0.323 (21.6)
+                    −d (risk tapes) → same  +0.202 (18.4)   +0.121 (12.0)   +0.217 (16.1)   +0.126 (10.4)
+      RISK SHARE    |ladX| → next month var +0.090 (3.7)    +0.052 (2.5)    +0.001 (0.0)    −0.058 (−2.2)
+                    |ladX| → relative ret.  +0.037 (1.8)    −0.020 (−1.1)   +0.014 (0.5)    −0.069 (−2.9)
+    No substitute does its role's job as well as what it replaces. The trend tape barely forecasts risk
+    (+0.03 to +0.09 against σ²'s +0.52 to +0.74). The histogram's correlation is the best substitute — about
+    seven-tenths of return correlation's forecast of future co-movement — and the risk tapes' distance about a
+    third. The ladder's stretch is not a risk measure (−0.06 to +0.09).
+
+    PART B — net CAGR margin over the best of EW/ERC/HRP, and against the shipped HRP, %/yr:
+                                     vs best: Nifty E1 E2   Dow E1 E2    vs HRP: Nifty E1 E2   Dow E1 E2   t vs HRP  t
+      A0 ANUMAAN-HRP (all four)            −0.38  +0.88   −0.29  +2.62        −0.38  +1.91   +1.60  +5.37    +1.76  +0.38
+      A1 structure ← risk tapes            −1.34  −0.96   −1.49  −2.83        −1.34  +0.07   +0.40  −0.07    −0.92  −3.15
+      A2 volatility ← trend tape           +1.71  +1.85   −0.68  +1.78        +1.71  +2.88   +1.21  +4.53    +2.42  +0.84
+      A3 independence ← histogram          −2.00  −1.85   −1.36  −2.71        −2.00  −0.81   +0.53  +0.04    −1.90  −2.93
+      A4 risk share ← ladder               −1.00  −1.44   −1.37  −2.04        −1.00  −0.41   +0.52  +0.71    +0.12  −2.16
+      R0 replica of the shipped HRP        −0.00  −1.03   −1.89  −2.76         0.00   0.00    0.00   0.00      —     −2.37
+    A2 beat the best existing style in three of four cells and HRP in all four (t 2.42 against HRP). It is not
+    a better risk forecast — Part A shows the trend tape is a poor one. It stops HRP's tilt toward low-volatility
+    names (which is why HRP trails Equal Weight in three cells) and tilts toward the strongest trends instead:
+    momentum, on today's constituents, where survivorship flatters it most. A0's gain over HRP is A2's, diluted by
+    A1 and A3, which lose against HRP. The point-in-time Dow is the test that matters. All five go to the holdout.
+
 Run:   python research/anumaan_custom_hrp.py check | roles <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations
