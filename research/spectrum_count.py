@@ -59,7 +59,36 @@ NEGATIVE surprise with an up trend, which this count scores −1 or 0, not +. SP
 × the average for counts of −6 to +6) and will sit near Equal Weight. POS will shrink to a handful of names in
 sell-offs and fail as P·C did. Neither clears the bar.
 
-RESULT — recorded below after the run, never before.
+RESULT (run 2026-12-06 17:33; recorded after it)
+═══════════════════════════════════════════════════
+The histogram count over all name-days: 0 about 61%, +1 23-26%, +2 6%, −1 5-7%, −2 2-3% (every universe alike).
+Margin over the best of EW / ERC / HRP at 30 names, %/yr:
+                   E1      E2      E3      ALL     t      names held
+    SPEC Nifty 50  −2.90   −0.58   −2.37   −1.54   −1.37   30
+         Dow 30    −0.50   −0.13   −0.02   −0.22   −0.72   26-30
+         Dow, actual members 2019-26 −0.29, from 2020 −0.02
+         ETF book  −3.66   −1.15   −1.12   −1.43   −1.51   19-21
+    POS  Nifty 50  −3.57   −1.67   −5.12   −3.04   −1.52   1-30
+         Dow 30    −0.09   −0.72   +1.43   +0.25   +0.15   1-29
+         Dow, actual members 2019-26 −2.16, from 2020 −1.33
+         ETF book  +1.56   −3.96   −4.07   −3.00   −0.91   1-21
+    Stock bar (six cells, the actual Dow, Nifty + Dow t ≥ 1.96): SPEC t −1.47, POS t −1.20 — BOTH FAIL.
+    ETF rule: SPEC t −1.51, ahead in 0 of 3 eras; POS t −0.91, 1 of 3 — BOTH FAIL.
+    (Nifty Next 50 and S&P 60, today's constituents: SPEC −0.92 and −2.23 over the full span; POS +0.34 and −2.98.)
+SIP, XIRR %/yr (EW / SPEC / POS / index fund):
+    Nifty 50 21.37 / 19.89 / 17.75 / 10.86 · Dow 30 16.71 / 16.52 / 17.15 / 11.81 · the Dow's actual members
+    12.87 / 12.22 / 10.47 / 12.16 · Nifty Next 50 26.18 / 27.33 / 30.88 / 13.92 · S&P 60 18.90 / 16.22 / 14.62 / 13.19
+    · ETF book via its indices 14.18 / 13.54 / 10.54 / 9.75 (ERC 14.86).
+    SPEC beats Equal Weight's SIP in 20-55% of 5-year windows; on the ETF book in 20% of 5-year and none of the
+    10-year. On the Dow's actual members POS's SIP trails DIA (10.47 against 12.16; 12% of 5-year windows won).
+    Every SIP that beats its index fund on today's constituents does so by less than Equal Weight's, except
+    Nifty Next 50 (survivorship: research/fresh_test.py) and POS on the Dow 30.
+
+VERDICT. The spectrum count has no edge. Read whole (SPEC), it is a mild tilt toward names whose tapes are green,
+and it trails Equal Weight on every universe — the tapes, as before, carry no cross-sectional information about
+next month, and leaning on them costs. Read on the positive side (POS), it shrinks to a handful of names in
+sell-offs and loses more. The histogram, counted, changed nothing. The series stays closed: no style ships.
+
 
 Run:   python research/spectrum_count.py hist | run | report
 """

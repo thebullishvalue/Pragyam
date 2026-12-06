@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the spectrum count: no edge
+No change to the app. The record is in `research/spectrum_count.py`.
+- **The idea.** Every Anumaan tape gets a count on its own negative-to-positive scale, and they sum to one
+  composite per name from −11 to +11. The tapes are the ladder (−4 to +4), the trend tape (−3 to +3), the
+  histogram (−2 to +2), the risk tape (−1 to +1) and risk momentum (−1 to +1). The histogram's count follows
+  the script's column colours: solid or faint, green or red, and neutral when the trend does not back the
+  move. Each name's weight is its composite over the total. With counts on both sides of zero, two readings
+  were run, both at 30 names:
+  - **Whole spectrum:** weight in proportion to the count plus 11, so every name holds something.
+  - **Positive side only:** names at or below zero hold nothing.
+- **Result: both fail every test.** The whole-spectrum version trailed the best of EW, ERC and HRP on every
+  universe: Nifty −1.54%/yr, Dow −0.22, ETF book −1.43, with Nifty and Dow combined at t −1.47. The positive
+  side shrank to one or two names in sell-offs and lost more: Nifty −3.04, ETF book −3.00.
+- **SIP.** The whole-spectrum version beat Equal Weight's SIP in only 20-55% of 5-year windows. On the Dow's
+  actual members the positive side trailed DIA (10.47 against 12.16).
+- **Verdict.** Counting the histogram changed nothing. The series stays closed and no style ships.
+
 ### 🔬 Research — every idea of the series on the ETF book, lump sum and SIP: the series closes
 No change to the app. The record is in `research/etf_all.py`.
 - **What was run.** All 66 configurations from the eight studies, unchanged, on the ETF book rebuilt from
