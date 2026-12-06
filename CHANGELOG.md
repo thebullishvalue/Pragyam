@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Anumaan Tree as an independent style: one fresh test, failed
+No change to the app. The record is in `research/fresh_test.py`.
+- **What the style is.** The custom HRP's full design, frozen, read on its own: Equal Weight with about a
+  fifth of the book moved toward each name's risk-adjusted trend, neutral to volatility, away from names
+  stretched outside their cones, spread across risk groups.
+- **The test.** Pre-registered and run once on two universes no study had loaded: today's Nifty Next 50
+  and 60 random S&P 500 names outside the Dow, 2005-26. Over the full span it beat the best shipped style
+  on both (29.8 against 27.8 %/yr; 19.3 against 18.4) at slightly lower volatility than Equal Weight, but
+  trailed it in three of six era cells, and its significance was t 1.60 against 1.645 (first printed as
+  2.01 by a date-alignment error, corrected in the record).
+- **Survivorship, measured.** Its post-2020 gains came from five names a universe (Adani Green alone
+  supplied most of the Nifty Next 50's). On the S&P set, every point of its edge came from names before
+  they joined the S&P 500 (+13.7 points, Tesla and Super Micro above all); on actual members it lost
+  (−4.7). A trend tilt rides the runs that carry names into an index. Not shipped.
+
 ### 🔬 Research — a custom HRP built from Anumaan's tapes, not shipped
 No change to the app. The record is in `research/anumaan_custom_hrp.py`.
 - **The design.** The shipped HRP's algorithm unchanged (single linkage, leaf order, bisection, three

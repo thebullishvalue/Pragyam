@@ -53,6 +53,37 @@ Equal Weight, with survivorship lending the trend tilt some help. A clear pass i
 
 RESULT — recorded below after the run, never before.
 
+RESULT (run once, 2026-12-06) — FAIL
+    Built: Nifty Next 50, 47 of 50 names (three listed too recently for a year of bars); S&P 60, all 60. Both
+    harnesses start 2005-04 (ten names priced); A0's Anumaan inputs are still warming through 2005-06 and take
+    their neutral values there.
+                          E1 < 2014        E2 2014-19       E3 ≥ 2020        full span    vol ÷ EW
+      Nifty Next 50       24.85 vs 26.80   26.87 vs 23.31   39.17 vs 33.47   29.76 vs 27.80   0.94
+        margin            −1.95 (HRP)      +3.57 (HRP)      +5.70 (EW)       +1.96 (HRP)
+      S&P 60              15.66 vs 16.63   15.62 vs 16.23   27.56 vs 22.61   19.26 vs 18.36   0.96
+        margin            −0.97 (EW)       −0.60 (EW)       +4.95 (EW)       +0.90 (EW)
+    Condition 1 fails: three ruled cells trail (−1.95, −0.97, −0.60); from 2007-02, where the seen universes
+    started, E1 still trails (−1.74, −0.91).
+    Condition 2 fails. As first run the script printed t 2.01 over "308 months": it averaged the two universes'
+    excess by date, and India and the US begin months on different days, so most months held one universe only.
+    Aligned by calendar month (258 months with both, as the code now does): +1.37%/yr, t 1.60 < 1.645. Alone:
+    Nifty Next 50 +2.12%/yr (t 1.53), S&P 60 +0.62%/yr (t 0.60).
+
+    WHERE THE GAIN CAME FROM. From 2020 a handful of names made all of it. Summed monthly active contribution:
+    Nifty Next 50 +36.7 points, of which Adani Green +20.9 and five names 98%; S&P 60 +26.9, of which Tesla,
+    Super Micro, Bloom Energy, Dell and Marathon Petroleum 114%.
+    SURVIVORSHIP, MEASURED on the S&P 60 with each name's date of entry to the S&P 500 (Wikipedia's list):
+    across 2005-26 the style's active contribution was +13.7 points from names NOT YET in the index and −4.7 from
+    names that were (2020+: +29.8 against −2.9). Tesla +11.6 before its entry on 2020-12-21, −2.9 after; Super
+    Micro +8.0 before 2024-03-18, −1.7 after; Bloom Energy's +4.7 all before 2026-09-21. A trend tilt rides the
+    runs that carry names into an index, which no investor in that index could hold. On members, it lost.
+    No entry dates exist for the Nifty Next 50; Adani Green, IRFC (listed 2021) and CG Power suggest the same.
+
+VERDICT. Anumaan Tree — Equal Weight tilted to the trend tape, volatility-neutral, away from stretch, by risk
+group — fails its one fresh test, and where it gained, the gain was survivorship. Its in-sample result on the
+Dow's actual members (+0.31%/yr over Equal Weight since 2020, research/anumaan_custom_hrp.py) was the honest
+reading: no edge worth a style. Nothing ships.
+
 Run:   python research/fresh_test.py build | run
 """
 from __future__ import annotations
@@ -184,10 +215,13 @@ def report() -> None:
         best = max(full, key=full.get)
         print(f"  full span: Anumaan Tree {V.cagr(runs[u]):.2f} · EW {full['EW']:.2f} ERC {full['ERC']:.2f} HRP {full['HRP']:.2f}"
               f" · vol ÷ EW {runs[u]['ret'].std() / base[u]['EW']['ret'].std():.2f}")
-        ex.append((runs[u]["ret"] - base[u][best]["ret"]).rename(u))
-    X = pd.concat(ex, axis=1).mean(axis=1, skipna=True).dropna()
+        e = runs[u]["ret"] - base[u][best]["ret"]
+        e.index = pd.PeriodIndex(e.index, freq="M")         # India and the US start months on different days
+        ex.append(e.rename(u))
+    X = pd.concat(ex, axis=1).dropna().mean(axis=1)
     t = float(X.mean() / (X.std(ddof=1) / np.sqrt(len(X))))
-    print(f"\nfull-span excess over each universe's best, averaged: {X.mean() * 1200:+.2f} %/yr (t {t:+.2f}, {len(X)} months)")
+    print(f"\nfull-span excess over each universe's best, averaged by calendar month: {X.mean() * 1200:+.2f} %/yr "
+          f"(t {t:+.2f}, {len(X)} months)")
     print("VERDICT:", "PASS" if ok and t >= T_BAR else "FAIL", f"(every ruled cell above the best: {ok}; t ≥ {T_BAR}: {t >= T_BAR})")
 
 
