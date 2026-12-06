@@ -17,22 +17,39 @@ PRE-REGISTRATION (written and committed before the ETF run or any SIP figure)
     The fund list is today's, chosen with today's knowledge (gold, silver, defence, Nasdaq): it is not free of
     hindsight, but a fund does not join a list by running up the way a stock joins an index.
 
+2b · THE ETF BOOK THROUGH ITS INDICES (added before either ETF run, once the build in 2 showed Yahoo prices most
+    funds only from 2021-25: 27 funds, 26 rebalances from 2024-09). The funds stand in for indices with longer
+    histories; each sleeve is the index a fund tracks, or the nearest one Yahoo carries. The seven funds with no
+    such index are left out (MAKEINDIA, COMMOIETF, MODEFENCE, EVINDIA, ECAPINSURE, MOSMALL250, CHEMICAL); funds on
+    near-identical indices share a sleeve (ITIETF, TNIDETF → IT · GROWWPOWER, OILIETF → Energy · PVTBANIETF → Bank ·
+    HEALTHIETF → Pharma · MIDCAPIETF → Midcap 50 · MASPTOP50 → S&P 500): 21 sleeves —
+        Nifty 50 ^NSEI · Nifty 500 ^CRSLDX · Midcap 50 ^NSEMDCP50 · Bank ^NSEBANK · PSU Bank ^CNXPSUBANK ·
+        Financial Services NIFTY_FIN_SERVICE.NS · IT ^CNXIT · FMCG ^CNXFMCG · Auto ^CNXAUTO · Pharma ^CNXPHARMA ·
+        Metal ^CNXMETAL · Energy ^CNXENERGY · Infra ^CNXINFRA · Realty ^CNXREALTY · MNC ^CNXMNC ·
+        Consumption ^CNXCONSUM · PSE ^CNXPSE · Gold GOLDBEES.NS · Silver SI=F × INR=X ·
+        Nasdaq 100 ^NDX × INR=X · S&P 500 ^GSPC × INR=X
+    on the NSE calendar (the US and silver sleeves carried to it), Anumaan readings on each sleeve's own bars, the
+    same build otherwise, 10 bp. The Indian sleeves are price indices — no dividends — so this universe's benchmark
+    is the Nifty 50 price index ^NSEI (NIFTYBEES, with dividends, shown beside it). Run once, reported as in 2.
+    It is not investable as it stands (it holds indices, not funds); it asks whether the style rotates such a book
+    better than holding it equally, over 2012-26 rather than two years.
+
 3 · THE SIP. One unit invested at the close of each rebalance day (the first trading day of the month) into the
     book, the whole book carried at the style's net monthly returns: V ← (V + 1)(1 + r). The benchmark SIP does
     the same into the universe's index fund, from its dividend-adjusted close on the same dates:
         Nifty 50 → NIFTYBEES.NS · Nifty Next 50 → JUNIORBEES.NS · Dow 30, and its point-in-time members → DIA
-        S&P 60 → SPY · ETF book → NIFTYBEES.NS
+        S&P 60 → SPY · ETF book → NIFTYBEES.NS · ETF book through its indices → ^NSEI
     Purchase costs on the contributions are left out of both sides alike. Measured:
         FULL      XIRR of the SIP over the universe's whole run, style against benchmark
         ROLLING   every SIP of 60 and of 120 consecutive months: the median XIRR difference and the share of
                   windows the style beats the benchmark; the same for Equal Weight, to separate what the style
                   adds from what the universe adds.
     The style's series are the ones already run (research/custom_hrp_hold.pkl, research/fresh_test.pkl) and the
-    ETF run above. "EATS THE BENCHMARK" means: full-period XIRR above the benchmark's AND a majority of rolling
+    two ETF runs above. "EATS THE BENCHMARK" means: full-period XIRR above the benchmark's AND a majority of rolling
     windows won at both horizons — reported per universe, with the survivorship of each stated:
         today's constituents (Nifty 50, Dow 30, Nifty Next 50, S&P 60): every style rides the survivors, and the
         index fund holds the names that fell out — Equal Weight is the control; the Dow's point-in-time members
-        and the ETF book carry no such bias.
+        and the ETF book (both forms) carry no such bias.
 
 PRE-STATED EXPECTATION. On today's constituents, Equal Weight and the style will both beat their index funds by a
 wide margin — survivorship. On the Dow's actual members the style was +0.31%/yr over Equal Weight from 2020 and
@@ -42,13 +59,14 @@ everywhere) counts more than in a lump sum.
 
 RESULT — recorded below after the runs, never before.
 
-Run:   python research/sip_test.py build | etf | sip
+Run:   python research/sip_test.py build | build_index | etf | etf_index | sip
 """
 from __future__ import annotations
 
 import os
 import pickle
 import sys
+import time
 import warnings
 from datetime import datetime
 
@@ -67,13 +85,22 @@ import style_search_v14 as V                      # noqa: E402
 import f_pragyam as F                             # noqa: E402
 import pragyam_panels as pp                       # noqa: E402
 import anumaan_custom_hrp as H                    # noqa: E402
+import anumaan_axes as A                          # noqa: E402
+import style_blends as sb                         # noqa: E402
 import fresh_test as FT                           # noqa: E402
 
-ETF = "etf_long"
+ETF, IDX = "etf_long", "etf_index"
 BENCH = {"nifty_50": "NIFTYBEES.NS", "nn50": "JUNIORBEES.NS", "dow_30": "DIA", "dow_pit": "DIA",
-         "sp60": "SPY", ETF: "NIFTYBEES.NS"}
+         "sp60": "SPY", ETF: "NIFTYBEES.NS", IDX: "^NSEI"}
 LABEL = {"nifty_50": "Nifty 50 (today's)", "nn50": "Nifty Next 50 (today's)", "dow_30": "Dow 30 (today's)",
-         "dow_pit": "Dow 30 (actual members)", "sp60": "S&P 60 (today's)", ETF: "ETF book (30 funds, as listed)"}
+         "dow_pit": "Dow 30 (actual members)", "sp60": "S&P 60 (today's)", ETF: "ETF book (funds as listed)",
+         IDX: "ETF book via its indices"}
+SLEEVES = {"NIFTY50": "^NSEI", "NIFTY500": "^CRSLDX", "MIDCAP50": "^NSEMDCP50", "BANK": "^NSEBANK",
+           "PSUBANK": "^CNXPSUBANK", "FINSERV": "NIFTY_FIN_SERVICE.NS", "IT": "^CNXIT", "FMCG": "^CNXFMCG",
+           "AUTO": "^CNXAUTO", "PHARMA": "^CNXPHARMA", "METAL": "^CNXMETAL", "ENERGY": "^CNXENERGY",
+           "INFRA": "^CNXINFRA", "REALTY": "^CNXREALTY", "MNC": "^CNXMNC", "CONSUMPTION": "^CNXCONSUM",
+           "PSE": "^CNXPSE", "GOLD": "GOLDBEES.NS", "SILVER_INR": "SI=F", "NDX_INR": "^NDX", "SPX_INR": "^GSPC"}
+IN_USD = ("SILVER_INR", "NDX_INR", "SPX_INR")
 HORIZONS = (60, 120)
 
 
@@ -85,22 +112,68 @@ def build() -> None:
     FT.build(ETF)
 
 
-def etf() -> None:
-    out = os.path.join(HERE, "sip_etf.pkl")
+def build_index() -> None:
+    """The ETF book through its indices (pre-registration 2b): research/fresh_test.build on the NSE calendar."""
+    t0 = time.time()
+    frames = pp.fetch(sorted(set(SLEEVES.values()) | {"INR=X"}))
+    fx = frames.pop("INR=X")["close"]
+    hol = pp.holiday_dates(frames)
+    cal = frames["^NSEI"].index
+    axes, closes = {k: {} for k in A.KEEP}, {}
+    for name, t in SLEEVES.items():
+        d = pp.clean(t, frames[t], hol)
+        if name in IN_USD:
+            f = fx.reindex(d.index).ffill(limit=5)
+            d = d[f.notna()].copy()
+            for c in ("open", "high", "low", "close"):
+                d[c] = d[c] * f[f.notna()]
+        a = A.axes_of(d)
+        for k in A.KEEP:
+            axes[k][name] = a[k]
+        closes[name] = d["close"]
+    panels = {k: pd.DataFrame(v).sort_index() for k, v in axes.items()}
+    pickle.dump({"panels": panels, "meta": dict(universe=IDX, sleeves=SLEEVES, at=datetime.now().isoformat(timespec="seconds"))},
+                open(os.path.join(HERE, f"anumaan_{IDX}.pkl"), "wb"))
+    px = pd.DataFrame({k: v.reindex(v.index.union(cal)).ffill(limit=5).reindex(cal) for k, v in closes.items()})
+    cols = np.array(px.columns)
+    snaps = [(t, pd.DataFrame({"symbol": cols, "price": px.loc[t].to_numpy()})) for t in px.index]
+    months = list(pd.Series(cal, index=cal).groupby([cal.year, cal.month]).first())
+    pos = {d: i for i, d in enumerate(cal)}
+    raw, snap, used, started = {k: {} for k in V.EXISTING}, {}, [], False
+    for a in months:
+        hist = snaps[max(0, pos[a] - (sb.PANEL - 1)): pos[a] + 1]
+        w = {k: sb.raw(hist, sb.METHOD[k]) for k in V.EXISTING}
+        if not started:
+            if min(len(v) for v in w.values()) < sb.MIN_NAMES:
+                continue
+            started = True
+        for k in w:
+            raw[k][a] = w[k]
+        snap[a] = snaps[pos[a]][1].set_index("symbol")
+        used.append(a)
+    full = dict(u=IDX, name="ETF book via its indices", cost=10.0, px=px, panels={}, months=used, raw=raw, snap=snap)
+    pickle.dump(full, open(os.path.join(HERE, f"search_{IDX}_full.pkl"), "wb"))
+    first = {k: f"{v.index[0]:%Y-%m}" for k, v in closes.items()}
+    print(f"built {IDX}: {len(closes)} sleeves · {len(used)} rebalances {used[0]:%Y-%m-%d} → {used[-1]:%Y-%m-%d} · {time.time() - t0:.0f}s")
+    print("  first bars:", first)
+
+
+def etf(u: str = ETF) -> None:
+    out = os.path.join(HERE, f"sip_{u}.pkl")
     if os.path.exists(out):
-        raise SystemExit("the ETF run has been done once already — see " + out)
-    F.ENGINE_KEY[ETF] = ETF
-    d = ss.load(ETF, holdout=True)
+        raise SystemExit("this run has been done once already — see " + out)
+    F.ENGINE_KEY[u] = u
+    d = ss.load(u, holdout=True)
     r = ss.run(lambda c: H.style(c, "A0"), d)
     base = V._existing(d)
     pickle.dump(dict(run=r, base=base, at=datetime.now().isoformat(timespec="seconds")), open(out, "wb"))
-    etf_report()
+    etf_report(u)
 
 
-def etf_report() -> None:
-    R = pickle.load(open(os.path.join(HERE, "sip_etf.pkl"), "rb"))
+def etf_report(u: str = ETF) -> None:
+    R = pickle.load(open(os.path.join(HERE, f"sip_{u}.pkl"), "rb"))
     r, base = R["run"], R["base"]
-    print(f"══ ANUMAAN TREE on the ETF book, each fund from its listing (run {R['at']}) · {r.index[0]:%Y-%m} → "
+    print(f"══ ANUMAAN TREE on the {LABEL[u]} (run {R['at']}) · {r.index[0]:%Y-%m} → "
           f"{r.index[-1]:%Y-%m}, {len(r)} months · names held {int(r['names'].min())}-{int(r['names'].max())}")
     for era, a, b in V.ALL_ERAS + (("ALL", None, None),):
         x = ss._era(r, a, b)
@@ -132,7 +205,7 @@ def series() -> dict:
     """Per universe: (style, EW, HRP) monthly net returns indexed by the rebalance date, and the period ends."""
     C = pickle.load(open(os.path.join(HERE, "custom_hrp_hold.pkl"), "rb"))
     FR = pickle.load(open(os.path.join(HERE, "fresh_test.pkl"), "rb"))
-    E = pickle.load(open(os.path.join(HERE, "sip_etf.pkl"), "rb"))
+
     out = {}
     for u in ("nifty_50", "dow_30"):
         out[u] = (C["runs"][("A0", u)], C["base"][u]["EW"], C["base"][u]["HRP"], ss.load(u, holdout=True)["months"])
@@ -141,7 +214,9 @@ def series() -> dict:
                       pickle.load(open(P.PKL, "rb"))["months"])
     for u in ("nn50", "sp60"):
         out[u] = (FR["runs"][u], FR["base"][u]["EW"], FR["base"][u]["HRP"], ss.load(u, holdout=True)["months"])
-    out[ETF] = (E["run"], E["base"]["EW"], E["base"]["HRP"], ss.load(ETF, holdout=True)["months"])
+    for u in (ETF, IDX):
+        E = pickle.load(open(os.path.join(HERE, f"sip_{u}.pkl"), "rb"))
+        out[u] = (E["run"], E["base"]["EW"], E["base"]["HRP"], ss.load(u, holdout=True)["months"])
     return out
 
 
@@ -206,4 +281,5 @@ def check() -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
-    {"build": build, "etf": etf, "sip": run_sip, "check": check, "etf_report": etf_report}[cmd]()
+    {"build": build, "build_index": build_index, "etf": etf, "etf_index": lambda: etf(IDX), "sip": run_sip,
+     "check": check, "etf_report": etf_report, "etf_index_report": lambda: etf_report(IDX)}[cmd]()
