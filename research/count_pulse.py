@@ -74,6 +74,41 @@ line (τ² = 0), a line falling 0.03%/month per count. Those two maps are the on
 
 RESULT — recorded below after the runs, never before.
 
+DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
+    PART A — next month against the universe's equal weight:
+      A1 rank IC (mean, t)    Nifty E1        Nifty E2        Dow E1          Dow E2
+         ladder L             −0.051 (−2.3)   −0.025 (−1.2)   −0.019 (−0.8)   −0.017 (−0.7)
+         trend Tc             +0.019 (+0.7)   +0.018 (+0.6)   −0.029 (−1.0)   +0.012 (+0.4)
+         risk R               −0.006 (−0.3)   −0.004 (−0.2)   +0.004 (+0.1)   +0.034 (+1.4)
+         risk momentum M      +0.011 (+0.6)   −0.005 (−0.3)   −0.019 (−0.8)   −0.011 (−0.5)
+         composite C          −0.004 (−0.1)   +0.009 (+0.3)   −0.027 (−0.9)   −0.005 (−0.2)
+         pulse u              −0.034 (−1.3)   −0.046 (−2.0)   −0.015 (−0.7)   −0.041 (−1.8)
+         count · pulse S      +0.029 (+1.3)   +0.034 (+1.3)   −0.029 (−1.1)   +0.023 (+0.9)
+      The count carries nothing: its votes cancel — the ladder leans to reversal (as M3 found), trend and the
+      risk tapes are near zero. The pulse reverses (IC −0.02 to −0.05). Timing the count by its pulse turns it
+      positive in three cells of four (+0.02 to +0.03), never significant alone.
+      A2 By count bucket (≤−4 / −3..−1 / 0 / +1..+3 / ≥+4, %/month): Nifty E1 +0.91 / −0.35 / −0.73 / −0.36 /
+         +0.17; E2 +1.13 / −0.28 / −0.75 / +0.09 / −0.69; Dow E1 +0.22 / +0.57 / −0.54 / −0.16 / −0.12; E2 −0.16 /
+         +0.26 / −0.11 / +0.03 / +0.19. Not monotone anywhere; on Nifty the weakest counts did best (|t| ≤ 1.7).
+      A3 The gate's direction (pulse against minus pulse with, %/month): C > 0 — Nifty −0.19 (t −0.3), +0.85
+         (t 1.8); Dow −1.11 (t −1.4), +0.89 (t 1.6). C < 0 — Nifty −0.90, −1.08; Dow +0.16, −0.21. A pull-back in a
+         strong name paid in 2014-19 and not before; a bounce in a weak name was not a sign to cut it.
+      A4 The four tapes vote nearly independently: ladder-trend +0.24 to +0.33, risk-momentum +0.19 to +0.27,
+         every other pair within ±0.23.
+
+    PART B — net CAGR margin over the best of EW/ERC/HRP, %/yr (best: Nifty E1 HRP, others EW):
+                                    Nifty E1  Nifty E2  Dow E1  Dow E2   t (2007-19)  corr. with EW  turnover
+      K1 count                        −2.63     +0.11    −0.79   −0.21     −1.15          0.99          2.1
+      K2 count · pulse                −0.17     +1.90    −1.61   +0.99     +0.11          0.99          2.6
+      K3 learned count                −1.83     −0.09    −0.03   +0.01     −0.34          1.00          0.5
+      K4 learned count · pulse        −1.72     +0.59    −0.02   +0.01     −0.26          1.00          1.0
+      K5 concentrated count · pulse   +1.79     +5.61    −1.73   +3.68     +1.05          0.94          6.4
+    The learned maps found almost nothing to learn and stayed within 0.1%/yr of Equal Weight on the Dow.
+    K5 — the top third by count · pulse, equal weight — beat the best existing style in three of four cells
+    (Nifty 23.3%/yr against 18.8-19.3), trailing on the Dow before 2014; its t over 2007-19 is 1.05. A
+    concentrated book on today's constituents is where survivorship pays most; the point-in-time Dow is the
+    test of that. All five go to the holdout, as pre-registered.
+
 Run:   python research/count_pulse.py check | mechanism <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations
