@@ -86,7 +86,43 @@ cell somewhere. H4 has the largest stakes: if fragility flags 2008 in time it ca
 the growth book's calm-era wins — but those wins were mostly late index entrants (survivorship, C2's own
 attribution), so the point-in-time Dow is where it is most likely to fail.
 
-RESULT — recorded below by research/style_search_v15.py after the runs, never before.
+RESULT — MECHANISM (run 2026-12-06 09:20, 2007-19 panels; monthly rank IC with the next month's return,
+mean and Fama-MacBeth t, E1 · E2)
+                          Nifty 50                        Dow 30
+    moving_frame c=0    +0.045 (1.64) · +0.030 (1.24)   +0.010 (0.40) · +0.036 (1.40)   positive in all four
+    moving_frame c=1    +0.047 (1.75) · +0.049 (1.98)   −0.004 (−0.18) · +0.014 (0.48)
+    fractal_memory 504  +0.042 (1.83) · −0.012 (−0.58)  +0.043 (1.49) · +0.016 (0.72)
+    fractal_memory 1008 +0.035 (1.39) · +0.005 (0.27)   +0.025 (0.79) · +0.020 (0.86)
+    koopman rank 4      +0.020 (0.89) · −0.032 (−1.31)  +0.040 (1.68) · −0.054 (−2.13)  sign flips: no signal
+    koopman rank 10     −0.003 (−0.12) · +0.021 (0.80)  −0.004 (−0.20) · −0.036 (−1.50)
+    kuramoto free       −0.027 (−1.12) · −0.026 (−1.31) +0.005 (0.19) · −0.008 (−0.36)
+    kuramoto coupled    −0.028 (−1.15) · −0.022 (−1.05) −0.003 (−0.11) · −0.008 (−0.37)
+    KURAMOTO COUPLING on 2007-19 is NEGATIVE: Nifty K = −1.65 (t −5.6), Dow −0.53 (t −1.8). On the trend
+    phase plane, names are pushed AWAY from the crowd's phase, not pulled into it — the cross-section
+    disperses rather than herds — and the forecast built on it points the wrong way.
+    FRAGILITY flags stress late. Nifty, θ = 1, H0+H1: Feb-Apr 2008 (and with H0 alone Nov-Dec 2008), never
+    Sep-Oct 2008; Dow: Sep 2007, Oct 2008-Apr 2009. HRP − growth book the month after a flag: Nifty −0.49 %
+    (t −0.44) · Dow −0.75 % (t −1.34) — the defensive book did not beat the growth book even after flags.
+
+RESULT — DISCOVERY (run 2026-12-06 09:26; all twelve configurations; recorded before the holdout).
+Margin over the best of EW / ERC / HRP per cell, %/yr net:
+                                    Nifty E1  Nifty E2  Dow E1  Dow E2   smallest  cells
+    moving_frame c=0                   +0.28     +1.21   -0.34   +0.73     -0.34    3/4  ← finalist
+    moving_frame c=1                   +0.22     +1.93   -0.74   +0.16     -0.74    3/4
+    fractal_memory 504                 +0.76     -1.01   +1.15   -0.08     -1.01    2/4
+    fractal_memory 1008                -0.95     -0.10   -0.12   +0.06     -0.95    1/4  ← finalist
+    koopman rank 4                     -0.71     -1.51   +1.17   -2.18     -2.18    1/4
+    koopman rank 10                    -2.07     +1.06   -1.07   -1.09     -2.07    1/4  ← finalist
+    topological θ=0.5 H0               -0.17     +6.88   +0.69   +1.94     -0.17    3/4
+    topological θ=0.5 H0+H1            -1.16     +9.44   +1.79   +2.93     -1.16    3/4
+    topological θ=1.0 H0               -0.97     +6.48   +2.18   +1.95     -0.97    3/4
+    topological θ=1.0 H0+H1 (default)  +0.12     +7.95   +1.39   +3.33     +0.12    4/4  ← finalist
+    kuramoto free                      -3.35     -1.34   -0.18   -0.71     -3.35    0/4
+    kuramoto coupled                   -3.30     -1.06   -0.50   -0.67     -3.30    0/4  ← finalist
+The topological switch at its declared default beats the best existing style in all four discovery cells
+— the first configuration in these searches to do so — but on a +0.12 %/yr margin in Nifty E1, the crash
+era it was built for, and with its calm-era margins carried by the growth book, whose 2014-19 wins were
+mostly late index entrants (C2's own attribution). The holdout and the point-in-time Dow decide it.
 """
 from __future__ import annotations
 
