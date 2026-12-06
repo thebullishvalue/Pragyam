@@ -48,7 +48,8 @@ import pragyam_panels as pp                       # noqa: E402
 
 H = 10
 AXES = ("ladX", "T", "rMom", "prk", "zMid", "u")
-KEEP = AXES + ("sig", "pull", "ladUp", "ladDn")    # ladUp / ladDn: rungs closed above / below (l. 450-451)
+KEEP = AXES + ("sig", "pull", "ladUp", "ladDn",    # ladUp / ladDn: rungs closed above / below (l. 450-451)
+               "T63", "T126", "T252")             # the trend tape's three horizons, each in σ (l. 367)
 
 
 def axes_of(d: pd.DataFrame) -> pd.DataFrame:
@@ -66,6 +67,9 @@ def axes_of(d: pd.DataFrame) -> pd.DataFrame:
     out["sig"] = sig
     out["ladUp"] = r["ladUp"]
     out["ladDn"] = r["ladDn"]
+    lc = np.log(d["close"])
+    for j in (63, 126, 252):
+        out[f"T{j}"] = (lc - lc.shift(j)) / (sig * np.sqrt(j))
     out["pull"] = ((r["T"] >= 1.0) & (r["u"] < 0.0) & (r["u"].shift(1) >= 0.0)).astype(float)
     out.loc[r["T"].isna() | r["u"].isna() | r["u"].shift(1).isna(), "pull"] = np.nan
     return out
