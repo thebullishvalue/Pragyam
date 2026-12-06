@@ -72,7 +72,36 @@ unless the state geometry pairs names in a way that both forecasts co-movement b
 carry return. Prior evidence is against the second: the script's own study found no direction in any of
 these readings alone except the pull-back mark, which is a 21-session, ~1% relative effect.
 
-RESULT — recorded below after the runs, never before.
+RESULT — MECHANISM (run 2026-12-06 09:07, 2007-19 panels, 155 month-starts per universe)
+    M1  The six axes are about THREE: effective dimension 3.08 (Nifty 50) and 3.07 (Dow 30) of 6. x (the
+        stretch ladder), z (midline) and θz (histogram) correlate 0.83-0.96 — all three are the last few
+        weeks' move; θx (trend) stands partly apart (0.24-0.45 with them); y and θy (risk momentum, risk
+        percentile) are a third, independent dimension (0.36 with each other, ~0 with the rest).
+    M2  State distance DOES forecast co-movement beyond trailing correlation, in every geometry and both
+        universes: closer states → more correlated next month. Per 1 s.d. of state distance, Nifty −0.0063
+        (t −4.4) pose, −0.0043 (t −5.7) torus, −0.0064 (t −3.9) white; Dow −0.0095 (t −5.0), −0.0064
+        (t −6.1), −0.0115 (t −5.9). Real, and small: trailing correlation's slope is 0.68 / 0.63 (t 34 / 29).
+    M3  No return in the axes: |rank IC| ≤ 0.055 everywhere. The short-move axes (x, z, θz) lean to one-
+        month REVERSAL (Nifty E2 zMid −0.055, t −2.5); trend and risk ~0. The pull-back mark (last five
+        sessions): Nifty 50 +0.66 % next month against the universe (t 1.37, ~4 names a month), Dow 30
+        −0.33 % (t −0.88) — the NSE 500 finding does not carry to these two universes at significance.
+
+RESULT — DISCOVERY (run 2026-12-06 09:07; all six configurations; recorded before the holdout)
+    Margin over the best of EW / ERC / HRP, %/yr net. Best existing: Nifty E1 HRP, Nifty E2 EW, Dow E1 EW,
+    Dow E2 EW.            Nifty E1  Nifty E2  Dow E1  Dow E2   smallest   cells
+    pose,  α = 0.5           -1.04     -1.56   -2.12   -2.93      -2.93     0/4  ← finalist
+    pose,  α = 1             -2.05     -0.92   -2.09   -3.36      -3.36     0/4
+    torus, α = 0.5           -1.53     -1.18   -1.95   -3.15      -3.15     0/4
+    torus, α = 1             -2.24     -1.65   -1.64   -3.43      -3.43     0/4
+    white, α = 0.5           -0.57     -1.49   -2.18   -3.48      -3.48     0/4
+    white, α = 1             -2.59     -1.27   -1.75   -3.27      -3.27     0/4
+    hrp_single (shown)       -0.36     -1.61   -1.89   -2.97      -2.97     0/4
+    No configuration beats the best existing style in any discovery cell. Against HRP fitted once
+    (hrp_single), the state tree moves return by up to ±0.7 %/yr with no consistent sign, and it RAISES risk:
+    discovery volatility 20.0-20.6 % against 19.6 (Nifty), 14.1-14.2 against 13.9 (Dow), at 1.3-2x the
+    turnover (1.15-1.64x/yr against 0.86-1.15), the states moving every month. M2 says why: blended at equal
+    scale (α = ½), the state is given about as much say in the tree as a trailing correlation that carries
+    ~100 times its information, so the tree loses more than it gains.
 
 Run:   python research/anumaan_hrp.py check | mechanism | discovery | holdout
 """
