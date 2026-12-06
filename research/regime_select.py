@@ -119,6 +119,32 @@ PART A (discovery 2007-19, recorded before Part B)
     6. The month's best style repeats 45% (Nifty) and 49% (Dow) of the time, POOL3 — not persistence: with HRP and
        Equal Weight each best in 40-60% of months, the chance of a repeat is 43% and 48%.
 
+PART B (discovery 2007-19, Nifty 50 and Dow 30; recorded before Part C) — margin over the best of EW / ERC / HRP, %/yr
+                    Nifty E1  Nifty E2  Dow E1  Dow E2   t (out of sample)   switches/yr
+    R·POOL3          −2.20    −2.72    −0.88   −1.85    −2.37               7
+    R·POOL4          −0.63    −0.72    −1.34   −0.71    −0.78               7
+    W3·POOL3         −1.69    −0.38    −0.01   −0.09    +0.14               2
+    W3·POOL4         −1.93    +2.27    −0.07   +0.66    +0.83               2-3
+    W3·POOLX         −4.48    +5.01    −2.24   +0.05    +0.20               1-2
+    W7·POOL3/4/X     −2.40 to −4.08 in E1 · t −0.19 / +0.56 / +0.56
+    WF·POOL3         −0.25    +0.10    −0.39   −0.04    +0.54               2-5
+    WF·POOL4         +0.75    +1.02    −1.26   +1.35    +1.07               4-5
+    WF·POOLX         −2.36    +4.56    −1.70   +1.61    +0.88               5-6
+    controls: ORACLE POOL3 +10.5 / +6.5 / +6.6 / +3.9 · MOM12 t −0.70 / −0.11 / +0.29 · BLEND t −1.20 / −0.35 / +0.76
+    F· maps are fitted on these months (in-sample): F3·POOL4 +1.00 / +2.60 / +0.25 / +2.06; FF·POOLX +2.98 / +7.98 /
+    +4.43 / +1.76 — their test is Part C.
+    1. Rule R is beaten by the regime it reads, as Part A showed: R·POOL3 −2.37 t, behind in all four cells.
+    2. Out of sample (W·), no selector is near the bar: best t 1.07 (WF·POOL4); E1 is lost by every W· (36 months on
+       Equal Weight while it learns, then maps learned from 2007-10's crash).
+    3. The seven labels add nothing to the three states: every label's estimate shrinks fully to its state's (τ² = 0;
+       F7 = F3 and W7 ≈ W3, the largest gap 5.5 bp/month).
+    4. THE FROZEN MAPS (what would ship), estimated relative return, bp/month:
+           F3·POOL3   UP → HRP (+4.7)    FLAT → EW (+12.5)    DOWN → EW (+9.5)
+           F3·POOL4   UP → Tree (+8.7)   FLAT → Tree (+19.0)  DOWN → EW (+9.4)
+           F3·POOLX   topological_switch(0.5, H0) in every state (+20.7) — no longer a selector: one style, chosen
+                      for its 2007-19 record
+       F3·POOL4 holds Tree 70-76% of months and Equal Weight the rest.
+
 
 Run:   python research/regime_select.py ind | regimes | poolx | partA | partB | partC | sip
 """
