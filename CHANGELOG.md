@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the rung count: Anumaan's four tapes counted, timed by the histogram, not shipped
+No change to the app. The record is in `research/count_pulse.py`; `research/anumaan_axes.py` now keeps
+the trend tape's three horizons.
+- **The idea, structured.** Every rung of the four tapes votes +1, 0 or −1 at the script's own thresholds:
+  the stretch ladder's four horizons (above, inside or below their bands), the trend tape's three (quarter,
+  half, year: up past +0.5σ, flat, down), the risk tape (calm, normal, stressed) and risk momentum
+  (falling, steady, rising). The composite runs from −9 to +9. The surprise histogram is its pulse: the
+  count is amplified when the pulse runs against it (a pull-back in a strong name) and damped when it runs
+  with it. Five forms were pre-registered: tilts on the count and on the pulse-timed count, maps learned
+  from each universe's past by empirical Bayes, and a concentrated top-third book. The v14 bar, t ≥ 2.326.
+- **The votes cancel.** The four tapes vote nearly independently, and the sum carries no return: its rank
+  IC is −0.03 to +0.02 in every era. The ladder leans to one-month reversal, the other three to nothing.
+  The pulse's timing helped in 2014-19 and not since 2020.
+- **The near-miss.** The concentrated book beat the best shipped style in three of four 2007-19 cells
+  (Nifty 2014-19 by 5.6 %/yr), then lost from 2020: −4.25 %/yr on Nifty, −1.13 %/yr on the Dow's actual
+  members, −2.69 %/yr on the ETF book. All five rejected.
+
 ### 🔬 Research — the midline regime: Anumaan's midline cross as continuation, not shipped
 No change to the app. The record is in `research/midline_layer.py`; `research/anumaan_axes.py` now
 keeps the stretch ladder's rung counts.

@@ -109,6 +109,36 @@ DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
     concentrated book on today's constituents is where survivorship pays most; the point-in-time Dow is the
     test of that. All five go to the holdout, as pre-registered.
 
+HOLDOUT, 2020-26, the point-in-time Dow and the 27-ETF book (run once, 2026-12-06) — ALL FIVE REJECTED
+    PART A, 2020+:   rank IC        Nifty 50         Dow 30
+                     composite C    −0.026 (−1.2)    +0.018 (+0.6)
+                     pulse u        −0.020 (−1.0)    −0.005 (−0.2)
+                     count·pulse S  −0.023 (−1.1)    +0.001 (+0.0)
+    The pulse's timing, positive in three discovery cells of four, is gone: S's IC is −0.02 and 0.00. The gate's
+    direction flipped on Nifty (a pull-back in a strong name −0.60%/month against a rise, t −1.2) and held on the
+    Dow (+0.63, t 1.2). On Nifty the highest counts (≥ +4) trailed by 1.24%/month (t −3.0) — the strongest
+    readings reversed; in 2014-19 the same bucket was −0.69 (t −1.6), before 2014 +0.17.
+
+    PART B, net CAGR margin over the best of EW/ERC/HRP, %/yr:
+                                    Nifty E1/E2/E3         Dow E1/E2/E3          PIT Dow E3  full t   ETF
+      K1 count                      −2.63 / +0.11 / −1.54  −0.79 / −0.21 / +0.30   +0.09    −1.07   −1.07
+      K2 count · pulse              −0.17 / +1.90 / −1.72  −1.61 / +0.99 / −0.75   −1.25    +0.02   −1.05
+      K3 learned count              −1.83 / −0.09 / +0.21  −0.03 / +0.01 / −0.06   +0.06    +0.78    0.00
+      K4 learned count · pulse      −1.72 / +0.59 / −0.16  −0.02 / +0.01 / +0.66   +0.03    +1.11    0.00
+      K5 concentrated count · pulse +1.79 / +5.61 / −4.25  −1.73 / +3.68 / −0.58   −1.13    +0.72   −2.69
+    K5, the discovery near-miss, lost 4.25%/yr on Nifty and 0.58%/yr on the Dow from 2020, 1.13%/yr on the Dow's
+    actual members and 2.69%/yr on the ETFs. The learned maps stayed within ±0.66%/yr of Equal Weight in every
+    cell — their −1.7 to −1.8 in Nifty E1 is HRP's lead over Equal Weight there; K4's full-span t, 1.11, is the
+    highest and well short of 2.326. (The ETF window is 19 months, short of the 36 a learned map needs, so K3's
+    and K4's 0.00 there is Equal Weight itself.)
+
+VERDICT. Counted rung by rung, the four tapes cast nearly independent votes that sum to no information: the
+ladder's votes lean to reversal, trend and the two risk tapes to nothing, so the composite's rank IC is −0.03
+to +0.02 in every era. Timing it by its pulse looked useful in 2014-19 and was not after. Concentrating on the
+highest count-pulse names beat the shipped styles in three of four discovery cells and lost in every holdout
+test. Learned from history, the count is worth almost nothing, and the maps that learned it barely leave Equal
+Weight. Nothing ships.
+
 Run:   python research/count_pulse.py check | mechanism <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations
