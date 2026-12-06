@@ -58,7 +58,49 @@ Equal Weight's lead over DIA (a price-weighted index) is unknown. On the ETF boo
 whatever trended — recently gold and silver. A SIP weights later years more, so 2020+ (the style's best era
 everywhere) counts more than in a lump sum.
 
-RESULT — recorded below after the runs, never before.
+RESULT (runs 2026-12-06; recorded after them)
+═══════════════════════════════════════════════
+ETF BOOK, FUNDS AS LISTED (2): Yahoo carries most funds only from 2021-25, so 27 funds, 25 months, 2024-09 → 2026-09.
+    tree 6.15%/yr · EW 5.20 · ERC 6.80 · HRP 7.56 → −1.41 behind HRP, the best; vol ÷ EW 0.92. Too short to judge.
+ETF BOOK THROUGH ITS INDICES (2b): 21 sleeves, 182 months, 2011-08 → 2026-09.
+            tree    EW     ERC    HRP    over best
+    E1      10.49   5.87  10.06  10.81   −0.32 (HRP)      29 months to 2013
+    E2      10.39  10.67  10.73  10.37   −0.33 (ERC)      2014-19
+    E3      19.55  17.20  17.91  17.07   +1.64 (ERC)      2020-26
+    ALL     14.40  12.73  13.76  13.37   +0.64 (ERC)      vol ÷ EW 0.90
+    Monthly differences, full span: over EW +1.26%/yr t 1.24 · over ERC +0.66 t 1.02 · over HRP +1.04 t 1.35 — none
+    significant. Behind the best in both pre-2020 eras, ahead after, as on every universe before. Where it came from
+    (active weight against EW × sleeve return, gross): the tree puts the four sleeves outside Indian equities on
+    their own branches — Nasdaq 100, S&P 500, gold, silver, 27-28% of the book against EW's 19% — and they paid
+    +1.6 of the +0.9%/yr in 2011-19 and +2.5 of the +2.0%/yr in 2020-26; the seventeen Indian sleeves, one tight
+    cluster, cost. The lift is mostly an asset-class split the cluster tree makes — and gold, silver and the Nasdaq
+    in rupees had an exceptional 2020-26 — not a trend skill inside the Indian sectors.
+
+SIP (3) — XIRR %/yr, one unit a month                   tree   EW     HRP    bench  │ 5y: tree beats bench / EW │ 10y
+    Nifty 50, today's        2009-26 vs NIFTYBEES       21.99  20.99  19.84  10.86  │ 100% / 86%   (154)        │ 100% / 97%
+    Dow 30, today's          2007-26 vs DIA             18.48  16.71  14.07  11.81  │ 100% / 82%   (177)        │ 100% / 100%
+    Nifty Next 50, today's   2009-26 vs JUNIORBEES      30.39  25.05  27.35  13.92  │ 100% / 97%   (154)        │ 100% / 100%
+    S&P 60, today's          2005-26 vs SPY             20.66  19.20  15.09  13.19  │  99% / 60%   (199)        │ 100% / 88%
+    Dow 30, actual members   2019-26 vs DIA             12.06  12.87  11.74  12.16  │  18% / 9%    (34)         │ —
+    ETF book, as listed      2024-26 vs NIFTYBEES        7.11   7.12   8.61  −6.34  │ — too short
+    ETF book via indices     2011-26 vs ^NSEI           15.71  14.18  14.17   9.75  │  85% / 85%   (123)        │ 100% / 100%
+                                     vs NIFTYBEES       15.71  14.18  14.17  10.91  │  74% / 85%                │  94% / 100%
+    (Nifty and Nifty Next 50 SIPs start 2009-01, when NIFTYBEES and JUNIORBEES prices begin on Yahoo.)
+
+VERDICT
+    On today's constituents the SIP "eats" every index fund by 7-16 points of XIRR — and so does Equal Weight of the
+    same names (5-11 points): that gap is survivorship and equal weighting, which the index fund cannot have; the
+    style's own share is the tree-over-EW column, +1.0 to +1.8 points (Nifty Next 50 +5.3, where one name, Adani
+    Green, made most of it). On the Dow's actual members — the one stock test free of survivorship — the SIP does
+    NOT eat DIA: 12.06 against 12.16, and trails Equal Weight (12.87); it wins 18% of 5-year SIPs against DIA and 9%
+    against EW. Its lump-sum lead there (+0.17%/yr over EW, 2019-26) is one year, 2020 (+9.4 points), and a SIP puts
+    more money into the later years, where it lagged (2023 −6.3, 2025 −4.2). On the ETF book through its indices the
+    SIP does eat the Nifty — 15.71 against 9.75 (price index) and 10.91 (NIFTYBEES, with dividends the sleeves do not
+    have), 85% / 100% of 5- / 10-year windows — and beats Equal Weight in 85% / 100%; but Equal Weight of the same 21
+    sleeves also beats the Nifty, the style's own margin is +1.5 XIRR points and not significant (t 1.24), and it
+    comes from holding more of the foreign and precious-metal sleeves during their best years. As listed, the ETF book has
+    two years of prices and the style trailed HRP there.
+
 
 Run:   python research/sip_test.py build | build_index | etf | etf_index | sip
 """
@@ -239,17 +281,19 @@ def run_sip() -> None:
     S, B = series(), bench_prices()
     print(f"══ SIP · one unit on the first trading day of each month · XIRR, %/yr · {datetime.now():%Y-%m-%d %H:%M}")
     rows = []
-    for u, (st, ew, hrp, months) in S.items():
+    pairs = [(u, BENCH[u]) for u in S] + [(IDX, "NIFTYBEES.NS")]     # the index book also against the fund
+    for u, bt in pairs:
+        st, ew, hrp, months = S[u]
         idx = st.index
         nxt = dict(zip(months[:-1], months[1:]))
         ends = pd.Series([nxt[a] for a in idx], index=idx)                  # each period's end
-        bp = B[BENCH[u]].dropna()
+        bp = B[bt].dropna()
         px = lambda t: float(bp.loc[:t].iloc[-1]) if len(bp.loc[:t]) else np.nan      # noqa: E731
         br = pd.Series([px(e) / px(a) - 1.0 for a, e in zip(idx, ends)], index=idx)
         ok = br.notna() & np.isfinite(br)
         st, ew, hrp, br, ends = st["ret"][ok], ew["ret"].reindex(idx)[ok], hrp["ret"].reindex(idx)[ok], br[ok], ends[ok]
         full = {k: sip(s, ends.iloc[-1]) for k, s in (("tree", st), ("EW", ew), ("HRP", hrp), ("bench", br))}
-        row = dict(universe=LABEL[u], bench=BENCH[u], start=f"{st.index[0]:%Y-%m}", months=len(st),
+        row = dict(universe=LABEL[u] + ("" if bt == BENCH[u] else " · vs " + bt), bench=bt, start=f"{st.index[0]:%Y-%m}", months=len(st),
                    **{f"XIRR_{k}": round(100 * v, 2) for k, v in full.items()})
         for L in HORIZONS:
             dt, de = [], []
@@ -266,13 +310,47 @@ def run_sip() -> None:
                 row[f"{L // 12}y_EW−bench_median"] = round(100 * float(np.median(de)), 2)
                 row[f"{L // 12}y_EW_wins"] = f"{np.mean(np.array(de) > 0):.0%}"
                 row[f"{L // 12}y_tree−EW_median"] = round(100 * float(np.median(np.array(dt) - np.array(de))), 2)
-        row["EATS"] = bool(full["tree"] > full["bench"] and all(
-            float(str(row.get(f"{L // 12}y_tree_wins", "0%")).rstrip("%")) > 50 for L in HORIZONS if f"{L // 12}y_n" in row))
+                row[f"{L // 12}y_tree_beats_EW"] = f"{np.mean(np.array(dt) > np.array(de)):.0%}"
+        wins = [float(str(row[f"{L // 12}y_tree_wins"]).rstrip("%")) for L in HORIZONS if f"{L // 12}y_n" in row]
+        row["EATS"] = ("too short" if not wins else
+                       "yes" if full["tree"] > full["bench"] and all(w > 50 for w in wins) else "no")
         rows.append(row)
     df = pd.DataFrame(rows).set_index("universe")
     pd.set_option("display.width", 250)
     print(df.T.to_string())
     pickle.dump(dict(table=df, at=datetime.now().isoformat(timespec="seconds")), open(os.path.join(HERE, "sip_result.pkl"), "wb"))
+
+
+def explain() -> None:
+    """After the runs: what the style did in the index book — monthly t against EW and ERC, and which sleeves paid."""
+    R = pickle.load(open(os.path.join(HERE, f"sip_{IDX}.pkl"), "rb"))
+    r, base = R["run"]["ret"], {k: v["ret"] for k, v in R["base"].items()}
+    for k in ("EW", "ERC", "HRP"):
+        x = (r - base[k]).dropna()
+        print(f"  tree − {k}: {1200 * x.mean():+.2f}%/yr (monthly mean ×12) · t {x.mean() / x.std() * np.sqrt(len(x)):.2f} · {len(x)} months")
+    F.ENGINE_KEY[IDX] = IDX
+    d = ss.load(IDX, holdout=True)
+    px, months = d["px"], d["months"]
+    rows = []
+    for a, b in zip(months[:-1], months[1:]):
+        c = ss.Ctx(d, a)
+        w = pd.Series(H.style(c, "A0"), dtype=float)
+        w = sb.cut(w[w.index.isin(c.priced)].clip(lower=0).sort_values(ascending=False, kind="stable"), None)
+        e = pd.Series(1.0 / len(c.priced), index=list(c.priced))
+        ret = px.loc[b] / px.loc[a] - 1.0
+        act = w.reindex(px.columns, fill_value=0.0) - e.reindex(px.columns, fill_value=0.0)
+        rows.append(dict(date=a, **{f"w_{k}": v for k, v in w.reindex(px.columns, fill_value=0.0).items()},
+                         **{f"c_{k}": v for k, v in (act * ret.fillna(0.0)).items()}))
+    D = pd.DataFrame(rows).set_index("date")
+    for era, a0, b0 in (("2011-19", None, "2020-01-01"), ("2020-26", "2020-01-01", None)):
+        x = ss._era(D, a0, b0)
+        yrs = len(x) / 12
+        c = x.filter(like="c_").sum() / yrs * 100
+        w = x.filter(like="w_").mean() * 100
+        t = pd.DataFrame({"avg_weight_%": w.values, "active_contrib_%/yr": c.values},
+                         index=[k[2:] for k in w.index]).sort_values("active_contrib_%/yr")
+        print(f"  {era}: active contribution against Equal Weight by sleeve (sum {c.sum():+.2f}%/yr, gross)")
+        print(t.round(2).to_string())
 
 
 def check() -> None:
@@ -286,4 +364,4 @@ def check() -> None:
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     {"build": build, "build_index": build_index, "etf": etf, "etf_index": lambda: etf(IDX), "sip": run_sip,
-     "check": check, "etf_report": etf_report, "etf_index_report": lambda: etf_report(IDX)}[cmd]()
+     "check": check, "explain": explain, "etf_report": etf_report, "etf_index_report": lambda: etf_report(IDX)}[cmd]()

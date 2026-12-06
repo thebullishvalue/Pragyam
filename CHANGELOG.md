@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Anumaan Tree on the ETF book, and as a monthly SIP against the index funds
+No change to the app. The record is in `research/sip_test.py`.
+- **ETF book as listed.** Yahoo has prices for most of the 30 funds only from 2021-25, so the test covers 27
+  funds and 25 months (2024-09 → 2026-09). The tree made 6.15%/yr, against Equal Weight 5.20 and HRP 7.56.
+  That is −1.41 behind the best of the three, and too short to judge.
+- **ETF book through its indices.** The funds were swapped for the indices they track, giving 21 sleeves
+  over 2011-26. The tree made 14.40%/yr, against Equal Weight 12.73, ERC 13.76 and HRP 13.37. It was behind
+  the best in both pre-2020 eras and +1.64 ahead from 2020. Over the full span it led Equal Weight by
+  +1.26%/yr (t 1.24) and ERC by +0.66 (t 1.02), so neither lead is significant. The lead came from giving
+  Nasdaq, S&P, gold and silver their own branches (27-28% of the book against Equal Weight's 19%), not from
+  trend skill inside the Indian sectors.
+- **SIP: one unit a month, compared by XIRR.** On today's constituents the tree beat every index fund by 7-16
+  points, but Equal Weight of the same names also beat them by 5-11 points; that gap is survivorship. The
+  tree's own share over Equal Weight was +1.0 to +1.8 points.
+  - **Dow's actual members (2019-26).** This is the only stock test free of survivorship, and the tree does
+    not beat the benchmark: 12.06 against DIA's 12.16 and Equal Weight's 12.87. It won 18% of 5-year SIPs
+    against DIA and 9% against Equal Weight. Its lump-sum lead there comes from one year, 2020.
+  - **ETF book through its indices (2011-26).** The tree beat the Nifty: 15.71 against 9.75 for the price
+    index and 10.91 for NIFTYBEES. It won 85% of 5-year and 100% of 10-year SIPs. Its own margin over Equal
+    Weight was +1.5 points.
+
 ### 🔬 Research — Anumaan Tree as an independent style: one fresh test, failed
 No change to the app. The record is in `research/fresh_test.py`.
 - **What the style is.** The custom HRP's full design, frozen, read on its own: Equal Weight with about a
