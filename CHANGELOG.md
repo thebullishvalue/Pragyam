@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — every idea of the series on the ETF book, lump sum and SIP: the series closes
+No change to the app. The record is in `research/etf_all.py`.
+- **What was run.** All 66 configurations from the eight studies, unchanged, on the ETF book rebuilt from
+  its indices: 21 sleeves, 2011-26. The studies were the v14 search, Anumaan-HRP, v15, midline, rung count,
+  daily count and custom HRP. The rule that closes the series was fixed before the run: a configuration
+  needed t ≥ 3.17 over the best of EW, ERC and HRP, a lead in two of three eras, and an SIP that beats Equal
+  Weight's in most 5- and 10-year windows.
+- **Result: none passes.** The highest t was 1.02 (Anumaan Tree), short of even an uncorrected 1.645. Five
+  of the 66 finished ahead of ERC, the best baseline, by +0.25 to +0.64%/yr. Every study but the custom HRP
+  averaged behind it, and daily count was furthest behind at −3.63.
+- **SIP.** 61 of the 66 beat NIFTYBEES (SIP return 10.91%/yr), but only 10 beat ERC's 14.86. The shipped ERC
+  already captures what beats the Nifty in an ETF SIP, which is gold, silver and US equity held beside the
+  Indian sectors.
+- **Correction.** After the run it emerged that daily count's three proportional ·15 configurations had run
+  on the full book. They were rerun at 15 names and the correction is disclosed in the record; neither
+  version is near the bar.
+- **Verdict.** No new style ships. Pragyam keeps its styles as they are, and the record stays in `research/`.
+
 ### 🔬 Research — Anumaan Tree on the ETF book, and as a monthly SIP against the index funds
 No change to the app. The record is in `research/sip_test.py`.
 - **ETF book as listed.** Yahoo has prices for most of the 30 funds only from 2021-25, so the test covers 27

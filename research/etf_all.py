@@ -45,7 +45,37 @@ PRE-STATED EXPECTATION. Most ideas sit within a point or two of Equal Weight / E
 the custom HRP) gain from splitting the foreign and precious-metal sleeves off the Indian cluster; trend tilts gain
 from 2020-26, when gold, silver and the Nasdaq ran. Nothing reaches t 3.17 on 182 months.
 
-RESULT — recorded below after the run, never before.
+RESULT (run 2026-12-06 17:22; recorded after it)
+═══════════════════════════════════════════════════
+All 66 ran on both books, no errors. One correction, after the run and disclosed: daily_count's three P·…·15
+configurations carry their position count; the driver had run them on the full book (identical to P·…·30). They
+were rerun at 15 names against EW / ERC / HRP at 15 (fix(); the as-run series are kept in etf_all.pkl). Neither
+version is near the bar.
+
+ETF BOOK THROUGH ITS INDICES, 2011-08 → 2026-09, 182 months. Baselines: EW 12.73%/yr · ERC 13.76 · HRP 13.37 —
+ERC the best over the full span; Equal Weight, 17 of whose 21 sleeves are one Indian cluster, the worst.
+    NONE OF THE 66 PASSES. Highest t against ERC: 1.02 (A0) — none reaches even the uncorrected 1.645.
+    Ahead of the best over the full span: 5 of 66 —
+        A0 custom HRP, all four roles     14.40  +0.64  t 1.02   ahead in E3 only
+        A2 volatility ← trend tape         14.32  +0.56  t 0.90   E3 only
+        spectral_parity (v14)              14.26  +0.50  t 0.73   E2, E3
+        moving_frame(c=1) (v15)            14.13  +0.37  t 0.67   E2, E3
+        A1 structure ← risk tapes          14.00  +0.25  t 0.61   E2, E3
+    Mean margin over the best, by study: custom HRP +0.12 · Anumaan-HRP −0.29 · v15 −0.74 · v14 −0.77 ·
+    midline −1.74 · rung count −2.11 · daily count −3.63. Ahead of the best: E1 7 of 66, E2 15, E3 12.
+SIP (one unit a month, XIRR): ^NSEI 9.75 · NIFTYBEES 10.91 · EW 14.18 · ERC 14.86 · HRP 14.17.
+    64 of 66 beat ^NSEI and 61 beat NIFTYBEES; 27 beat Equal Weight's SIP and 10 beat ERC's. The best SIPs —
+    topological_switch(1, H0H1) 15.82, spectral_parity 15.74, A0 15.71 — are 0.9-1.0 above ERC's. 25 of 66 beat
+    EW in most 5- and 10-year windows, as ERC itself does (62% / 86%).
+FUNDS AS LISTED, 25 months (decides nothing): HRP 7.56 the best baseline; NIFTYBEES SIP −6.34. Highest: daily
+    count P·D·30 12.58 (+5.02, t 0.75), topological_switch 9.35; A0 6.15.
+
+VERDICT — the series closes. By the rule fixed before the run, no idea becomes a Pragyam style: none clears the
+bar on the ETF book, as none cleared it on Nifty 50, Dow 30 or the Dow's actual members. What beats the Nifty in
+an ETF SIP is the book — gold, silver and US equity beside the Indian sectors — and the shipped ERC already holds
+it well: SIP 14.86 against NIFTYBEES 10.91, ahead of ^NSEI in 84% of 5-year and 100% of 10-year SIPs. The best
+Anumaan-built allocations add under a point of XIRR to that, at t ≈ 1, all of it after 2020.
+
 
 Run:   python research/etf_all.py build | run | report
 """
@@ -196,6 +226,26 @@ def run() -> None:
     print(f"done · {len(res)} runs · {len(errs)} errors · {time.time() - t0:.0f}s")
 
 
+def fix() -> None:
+    """Correction after the run: daily_count's P·…·15 configurations carry their position count (15) as part of
+    the configuration — daily_count ran them through ss.run(…, n=15) against baselines cut to 15 — and the driver
+    above ran them on the full book. They are rerun at 15 against EW / ERC / HRP at 15; the as-run series are kept."""
+    R = pickle.load(open(OUT, "rb"))
+    if "fixed_at" in R:
+        raise SystemExit("already corrected")
+    R["as_registered"], R["base15"] = {}, {}
+    for u in (IDX, ETF):
+        d = ss.load(u, holdout=True)
+        R["base15"][u] = V._existing(d, 15)
+        for i, (study, label, (kind, spec)) in enumerate(configs()):
+            if spec[0] == "dc" and spec[3] == 15:
+                R["as_registered"][(i, u)] = R["runs"][(i, u)]
+                R["runs"][(i, u)] = ss.run(fn_of(spec), d, 15)
+    R["fixed_at"] = datetime.now().isoformat(timespec="seconds")
+    pickle.dump(R, open(OUT, "wb"))
+    print("corrected", sorted(R["as_registered"]))
+
+
 # ── the report ─────────────────────────────────────────────────────────────────────────────────────
 def _sip_stats(st: pd.Series, ew: pd.Series, bench: dict, ends: pd.Series) -> dict:
     out = {"XIRR": 100 * S.sip(st, ends.iloc[-1]), "XIRR_EW": 100 * S.sip(ew, ends.iloc[-1])}
@@ -221,19 +271,22 @@ def report() -> None:
     rows = {}
     for u in (IDX, ETF):
         d = ss.load(u, holdout=True)
-        base = R["base"][u]
         months = d["months"]
         nxt = dict(zip(months[:-1], months[1:]))
-        idx = base["EW"].index
+        idx = R["base"][u]["EW"].index
         ends = pd.Series([nxt[a] for a in idx], index=idx)
         bench = {}
         for k, tk in (("NSEI", "^NSEI"), ("NIFTYBEES", "NIFTYBEES.NS")):
             bp = B[tk].dropna()
             bench[k] = pd.Series([float(bp.loc[:e].iloc[-1]) / float(bp.loc[:a].iloc[-1]) - 1.0 for a, e in zip(idx, ends)], index=idx)
-        full_best = max(("EW", "ERC", "HRP"), key=lambda k: V.cagr(base[k]))
-        ew = base["EW"]["ret"]
-        for i, (study, label) in enumerate(R["labels"] + [("baseline", k) for k in ("EW", "ERC", "HRP")]):
-            r = R["runs"].get((i, u)) if study != "baseline" else base[label]
+        b15 = R.get("base15", {}).get(u)
+        labels = R["labels"] + [("baseline", k) for k in ("EW", "ERC", "HRP")] + \
+            ([("baseline at 15", k) for k in ("EW", "ERC", "HRP")] if b15 else [])
+        for i, (study, label) in enumerate(labels):
+            base = b15 if (study == "baseline at 15" or ((i, u) in R.get("as_registered", {}))) else R["base"][u]
+            full_best = max(("EW", "ERC", "HRP"), key=lambda k: V.cagr(base[k]))
+            ew = base["EW"]["ret"]
+            r = R["runs"].get((i, u)) if not study.startswith("baseline") else base[label]
             if r is None:
                 rows[(u, study, label)] = dict(error=R["errors"].get((i, u), "missing"))
                 continue
@@ -252,7 +305,7 @@ def report() -> None:
             row["eras_ahead"] = ahead
             row.update(_sip_stats(r["ret"].reindex(idx), ew, bench, ends))
             row["PASS"] = bool(row["t"] >= T_BAR and ahead >= 2 and row.get("5y_vs_EW", 0) > 50 and row.get("10y_vs_EW", 0) > 50)
-            rows[(u, study, label)] = row
+            rows[(u, study, label + (" (at 15, corrected)" if (i, u) in R.get("as_registered", {}) else ""))] = row
     T = pd.DataFrame.from_dict(rows, orient="index")
     pickle.dump(dict(table=T, at=datetime.now().isoformat(timespec="seconds")), open(os.path.join(HERE, "etf_all_result.pkl"), "wb"))
     pd.set_option("display.width", 260)
@@ -275,4 +328,4 @@ def report() -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "report"
-    {"build": build, "run": run, "report": report}[cmd]()
+    {"build": build, "run": run, "fix": fix, "report": report}[cmd]()
