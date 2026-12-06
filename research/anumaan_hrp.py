@@ -103,6 +103,37 @@ RESULT — DISCOVERY (run 2026-12-06 09:07; all six configurations; recorded bef
     scale (α = ½), the state is given about as much say in the tree as a trailing correlation that carries
     ~100 times its information, so the tree loses more than it gains.
 
+RESULT — HOLDOUT (run once, 2026-12-06 09:08, on the finalist pose, α = ½)
+    Margin over the best of EW / ERC / HRP, %/yr net (Equal Weight is the best in E3 on both, and on the
+    full span):
+                          Nifty E1  E2     E3     Dow E1  E2     E3     PIT Dow E3  full-span t  %/yr
+    anumaan_hrp pose ½     -1.04  -1.56  -3.48    -2.12  -2.93  -3.70      -1.58        -2.03    -1.78
+    hrp_single (shown)     -0.36  -1.61  -2.53    -1.89  -2.97  -3.38      -1.59        -1.45    -1.35
+    ETF window −0.37 (hrp_single +2.56); top-30 books Nifty −2.96, Dow −2.91.
+    Full span, net:          CAGR   vol    return/vol  maxDD   turnover
+        Nifty  EW            20.10  22.18     0.94     -56.47    0.37
+               HRP (shipped) 19.57  18.76     1.05     -49.28    0.72
+               hrp_single    19.22  18.90     1.03     -51.03    1.23
+               Anumaan-HRP   18.67  19.27     0.99     -51.30    1.62
+        Dow    EW            15.52  16.48     0.96     -39.93    0.27
+               HRP (shipped) 13.05  14.24     0.94     -36.42    0.53
+               hrp_single    12.79  14.26     0.92     -35.47    0.92
+               Anumaan-HRP   12.61  14.37     0.90     -36.80    1.26
+
+VERDICT: REJECTED on all three bars. It beats no existing style in any of the six cells, trails the best
+on the point-in-time Dow, and its full-span excess over Equal Weight is −1.78 %/yr at t −2.03 — not an
+edge but a measurable cost. It is also behind plain HRP with its ordinary tree (−0.55 %/yr Nifty, −0.18
+Dow, against the single fit) at higher risk and 1.3x its turnover.
+
+WHY, from the mechanism tests: the six axes are three dimensions; the state does carry information about
+which names will move together (M2), but about a hundredth of what past correlation carries, and none
+about return (M3). HRP is a risk allocator, so a tree read from the state can help only through risk,
+and at any blend that gives the state a visible say it degrades the tree. The principled use — weight the
+state by its measured information, a forecast correlation ρ̂ = a + b·ρ + c·d_state — gives it ~1% of the
+say and converges on HRP's own tree, and HRP itself trails Equal Weight on return (−0.52 %/yr Nifty, −2.47
+Dow). So no blend of this structure can beat Equal Weight on return through HRP: the edge would have to
+come from return information the axes do not carry.
+
 Run:   python research/anumaan_hrp.py check | mechanism | discovery | holdout
 """
 from __future__ import annotations

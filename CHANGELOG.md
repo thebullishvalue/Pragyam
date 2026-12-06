@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Anumaan-HRP: a multi-dimensional HRP on Anumaan's six axes, not shipped
+No change to the app. The record is in `research/anumaan_hrp.py` and `research/anumaan_axes.py`.
+- **The idea, structured.** The owner's axes, read from `anumaan.pine`'s own engine: the outer trend tape
+  (stretch ladder) as x with the inner trend tape as its rotation, the outer risk tape (risk momentum) as y
+  with the inner risk tape (risk percentile) as its rotation, the midline as z with the surprise histogram
+  as its rotation. Three geometries were pre-registered: a rigid-body pose on SE(3), phase on the
+  3-torus, and a whitened (Mahalanobis) space. HRP's tree was built from a blend of return correlation
+  and state distance, with its bisection unchanged. Six configurations, the v14 bar.
+- **What the axes hold.** Six axes are about three dimensions: the stretch ladder, the midline and the
+  histogram correlate 0.83-0.96 (the last few weeks' move), the trend tape partly apart, the two risk tapes
+  a third dimension. Being in a closer state does predict that two stocks move together the next month
+  (t −3.9 to −6.1, every geometry, both universes), but by about a hundredth of what past correlation
+  predicts. None of the axes predicts next month's return.
+- **Rejected.** No configuration beat the best existing style in any 2007-19 cell. The finalist, run once
+  on 2020+, trailed in every cell (Nifty −3.48, Dow −3.70 %/yr) and on the point-in-time Dow (−1.58);
+  over 2007-26 it trailed Equal Weight by 1.78 %/yr (t −2.03), and plain HRP too, at 1.3x HRP's turnover.
+
 ### 🔬 Research — the v14 style search: ten new styles, none shipped
 No change to the app: nothing cleared the bar, so Equal Weight, ERC and HRP remain the styles and
 Equal Weight the default. The record is in `research/style_search_v14.py` and the two candidate files.
