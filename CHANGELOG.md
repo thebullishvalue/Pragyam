@@ -8,6 +8,41 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — a style picked from the regime: no selector beats the existing styles
+No change to the app. The record is in `research/regime_select.py`.
+- **The idea.** Drop the style choice and let the regime choose it. Each month the app's own regime read (the
+  eight factor scores and the seven labels from the Regime tab) picks one style from a pool:
+  - the shipped three (EW, ERC, HRP);
+  - the three plus Anumaan Tree;
+  - the four plus the best four styles from the earlier searches.
+- **The selectors.** 20 selectors were fixed in advance:
+  - the obvious rule: bull → Equal Weight (or Tree), chop → ERC, bear → HRP;
+  - maps from regime to style learned on 2007-19 Nifty and Dow and then frozen;
+  - maps relearned each month from the past only.
+
+  The bar was set before the run: ahead of the best of EW, ERC and HRP in every out-of-sample cell, and t ≥ 2.81
+  across the 20 selectors.
+- **Why it cannot work: the regime does not say which style wins next.**
+  - Read monthly, the regime state holds into the next month only 30-44% of the time, against 33% by chance.
+  - The factor scores do not forecast any style's lead out of sample (R² −0.11 to +0.05).
+  - On Nifty the link runs backwards: Equal Weight trails the other styles in bull months and leads them in bear
+    months.
+  - The Dow's pattern sits in chop months instead.
+- **Result (holdout run once): none passes.**
+  - The obvious rule loses on every universe (t −2.34).
+  - The best frozen map maps bull and chop months to Tree and bear months to Equal Weight. Its t is 1.39, and it
+    trails on the Dow's actual members (−0.40%/yr).
+  - The highest t is 2.26, from a monthly-relearned map over the wide pool, and it lost Nifty to 2013 (−2.36).
+  - Every selector that can hold Tree does worse than holding Tree all the time on the Dow's actual members and
+    Nifty Next 50. The switching takes return away.
+  - The wide pool's apparent gains belong to one member's swings: +8.1 on Nifty from 2020, −4.1 on the actual Dow.
+  - Of the gap a perfect-hindsight picker opens over the best fixed style, the selectors recover −10% to +9%.
+- **SIP.** The best frozen map wins 67-86% of 5-year SIPs on today's constituents and the ETF book, as plain Tree
+  does, and 18% on the Dow's actual members. Its XIRR is within 1.7 points of plain Tree's everywhere.
+- **Verdict.** A selector can be built, but it does not beat the existing styles, and the reason is the regime
+  read itself, not the selector's design. The regime stays context, as the app already says, and the user keeps
+  the style choice.
+
 ### 🔬 Research — the spectrum count: no edge
 No change to the app. The record is in `research/spectrum_count.py`.
 - **The idea.** Every Anumaan tape gets a count on its own negative-to-positive scale, and they sum to one

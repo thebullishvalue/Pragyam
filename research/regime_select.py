@@ -145,6 +145,53 @@ PART B (discovery 2007-19, Nifty 50 and Dow 30; recorded before Part C) — marg
                       for its 2007-19 record
        F3·POOL4 holds Tree 70-76% of months and Equal Weight the rest.
 
+PART C (run once, 2026-12-06 18:08) — margin over the best of EW / ERC / HRP, %/yr; t as pre-registered (F·: 2020-26)
+                   Nifty E3  Dow E3  actual Dow  ETF book  Nifty Next 50  S&P 60    t
+    R·POOL3         −0.53    −1.70    −0.47     −0.24     −2.45          −2.86    −2.34
+    R·POOL4         −0.10    −1.07    −1.31     +0.73     −0.30          −1.37    −1.06
+    F3·POOL3        −1.75    −0.26    −0.52     −1.07     −1.28          +0.28    −1.52
+    F3·POOL4        +0.68    +2.21    −0.40     +0.27     +0.76          +1.48    +1.39
+    F3·POOLX        +8.09    −1.46    −4.10     −0.31     −1.92          +6.68    +1.36
+    FF·POOL3        −2.00    +0.29    +0.37     −0.85     −1.22          +0.44    −1.82
+    FF·POOL4        +0.95    +1.37    −0.51     −0.06     +0.89          +1.74    +1.14
+    FF·POOLX        +9.02    −0.29    −3.99     −0.55     −1.80          +7.23    +1.97
+    W3·POOL3        −0.72     0.00    −0.69     −0.62     −1.20          −0.70    −0.82
+    W3·POOL4        +0.68    +2.01    −1.61     +0.20     +0.72          −0.50    +1.48
+    W3·POOLX        +6.76    +1.10    −1.66     +0.09     −0.06          +5.54    +1.48
+    W7·POOL3/4/X    as W3 within 0.4 bar S&P 60 (POOL4 +0.32, POOLX +6.45) and POOLX's actual Dow −0.25, ETF +1.07
+                                                                                          t −1.30 / +1.05 / +1.81
+    WF·POOL3        −1.89    +0.09    +0.71     −1.64     −0.40          −0.13    −0.48
+    WF·POOL4        +0.14    +1.63    +0.17     −1.41     +0.32          +0.62    +1.24
+    WF·POOLX        +5.85    +2.38    +0.10     −0.62     +0.15          +4.75    +2.26 (Nifty E1 −2.36)
+    controls: ORACLE POOL3 +4.9 / +5.6 / +6.6 / +5.3 (… the ceiling); MOM12 POOL4 −0.11 / +0.27 / +0.02 / −0.30;
+              BLEND POOL4 −0.77 / −0.50 / −0.22 / −0.16
+    NONE OF THE 20 PASSES. Highest t: WF·POOLX 2.26 (bar 2.81), and it lost Nifty E1 and the ETF book.
+    1. AGAINST HOLDING TREE OUTRIGHT (Tree alone over the best of the three: +0.70 / +2.01 / +0.31 / +0.64 / +1.96 /
+       +0.90): every POOL4 selector trails plain Anumaan Tree on the actual Dow and Nifty Next 50, and all but
+       R·POOL4 (+0.09) on the ETF book — F3·POOL4 −0.02 / +0.19 / −0.71 / −0.37 / −1.20 / +0.58; W3·POOL4 −0.02 /
+       0.00 / −1.92 / −0.43 / −1.24 / −1.40.
+       The regime switching subtracts; what the POOL4 selectors earn is the Tree they hold most of the time.
+    2. The POOLX gains are one member's: topological_switch(0.5, H0) alone is +8.09 on Nifty from 2020 and +6.68 on
+       S&P 60, −4.10 on the actual Dow and −1.92 on Nifty Next 50 — the selectors that hold it inherit both.
+    3. Among the shipped three (POOL3) the regime never helps: every POOL3 selector is behind the best of the three on
+       the ETF book and on Nifty from 2020, and t runs −2.34 to −0.48.
+    4. Of the oracle's gap over the pool's best fixed style the selectors recover −10% to +9% (Nifty and Dow, full
+       span).
+SIP (one unit a month; F· XIRRs include their in-sample years 2009-19): F3·POOL4 wins 67-86% of 5-year SIPs
+    against the best of the three on today's constituents and the ETF book and 18% on the Dow's actual members, where
+    no POOL4 selector wins more than WF·POOL4's 41% (R·POOL4 and W3·POOL4 none). R·POOL4 and WF·POOL4 also lose most
+    5-year SIPs elsewhere (R: Dow 17%, S&P 60 24%; WF: ETF 25%). POOL3 selectors lose most windows on most universes
+    (W3·POOL3 0-25% of 5-year SIPs). F3·POOL4's SIP XIRR against plain Tree's (research/sip_test.py): Nifty 23.00 /
+    21.99 · Dow 18.52 / 18.48 · actual Dow 12.44 / 12.06 · ETF book 15.43 / 15.71 · Nifty Next 50 28.74 / 30.39 ·
+    S&P 60 21.02 / 20.66 — on the actual Dow both trail Equal Weight's 12.87.
+
+VERDICT. A regime auto-selector can be built — the frozen F3·POOL4 map is three lines (UP → Tree, FLAT → Tree, DOWN
+→ Equal Weight) — but it does not beat the existing styles: it fails the actual Dow, its t is 1.39, and it does no
+better than holding Anumaan Tree all the time. The reasons are in Part A and do not depend on the selector's design:
+the monthly regime is close to noise (it holds 30-44% of months against 33% by chance), its link to which style
+wins next runs against the obvious logic on Nifty and differs on the Dow, and the factor scores do not forecast out
+of sample. By the rule fixed beforehand the regime stays context, as the app says.
+
 
 Run:   python research/regime_select.py ind | regimes | poolx | partA | partB | partC | sip
 """
