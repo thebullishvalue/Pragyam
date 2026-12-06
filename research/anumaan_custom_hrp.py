@@ -105,6 +105,42 @@ DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
     momentum, on today's constituents, where survivorship flatters it most. A0's gain over HRP is A2's, diluted by
     A1 and A3, which lose against HRP. The point-in-time Dow is the test that matters. All five go to the holdout.
 
+HOLDOUT, 2020-26, the point-in-time Dow and the 27-ETF book (run once, 2026-12-06) — ALL FIVE REJECTED
+    PART A, 2020+: the roles hold as before. σ² forecasts next month's variance at +0.56 / +0.64 (Nifty / Dow),
+    the trend tape at −0.09 / +0.10; ρ forecasts co-movement at +0.42 / +0.52, ρᵘ +0.30 / +0.40, the risk-tape
+    distance +0.13 / +0.13; the ladder's stretch forecasts neither variance (+0.00 / −0.03) nor return.
+
+    PART B, net CAGR margin, %/yr:
+                                  over the best of EW/ERC/HRP                                over the shipped HRP
+                                  Nifty E1/E2/E3       Dow E1/E2/E3       PIT E3  ETF  t     Nifty E1/E2/E3       Dow E1/E2/E3       PIT E3  ETF    t
+      A0 ANUMAAN-HRP             −0.38 +0.88 +0.70    −0.29 +2.62 +2.01   +0.31 −2.99 0.97   −0.38 +1.91 +3.08    +1.60 +5.37 +4.83   +1.31 −1.41  2.41
+      A1 structure ← risk tapes  −1.34 −0.96 −2.64    −1.49 −2.83 −2.33   −0.66 −4.91 −1.81  −1.34 +0.07 −0.26    +0.40 −0.07 +0.49   +0.34 −3.34 −0.98
+      A2 volatility ← trend      +1.71 +1.85 +3.04    −0.68 +1.78 −0.29   −1.20 −0.33 1.31   +1.71 +2.88 +5.42    +1.21 +4.53 +2.52   −0.20 +1.25  3.06
+      A3 independence ← hist.    −2.00 −1.85 −3.45    −1.36 −2.71 −2.93   −0.91 −3.27 −1.96  −2.00 −0.81 −1.07    +0.53 +0.04 −0.11   +0.09 −1.70 −2.66
+      A4 risk share ← ladder     −1.00 −1.44 −2.76    −1.37 −2.04 −2.03   −0.30 −1.38 −1.20  −1.00 −0.41 −0.38    +0.52 +0.71 +0.79   +0.71 +0.20  0.58
+    Full-span CAGR, 2007-26: A0 21.07 / 16.89, A2 22.90 / 15.70, HRP 19.57 / 13.05, EW 20.10 / 15.52 (Nifty / Dow).
+    Monthly volatility as a multiple of HRP's: A0 1.10 / 1.13, A2 1.08 / 1.11, EW 1.18 / 1.16. Worst drawdown:
+    A0 −54.0% / −41.6%, A2 −52.6% / −42.2%, HRP −49.3% / −36.4%, EW −56.5% / −39.9%.
+
+    AS A STYLE: rejected. A0 came closest of any Anumaan design in this series — above the best existing style in
+    four of six cells and on the Dow's actual members (+0.31) — but trails it before 2014 on both indices (−0.38,
+    −0.29), on the ETF book (−2.99), and its full-span t is 0.97 against 2.326. A2 beat it in four cells, then
+    trailed Equal Weight by 1.20%/yr on the Dow's actual members.
+    AGAINST HRP: what the discovery record named before the holdout held out of sample. A2 beat the shipped HRP
+    in all six cells (t 3.06) and A0 in five (t 2.41); from 2020 by 2.5-5.4%/yr. But A2's gain is survivorship on
+    the Dow — on its actual members it trailed HRP by 0.20%/yr — while A0 kept +1.31%/yr there. Both buy their
+    return with risk: 8-13% more volatility than HRP and drawdowns 3-6 points deeper, between HRP and Equal Weight.
+    The gain comes from the volatility substitution. The trend tape cannot forecast risk, so ν stops steering HRP
+    toward low-volatility names (the tilt that makes HRP trail Equal Weight) and steers it toward strong trends.
+    The other three substitutions, alone, lose to HRP or match it (t −0.98, −2.66, +0.58): the risk tapes and the
+    histogram measure co-movement less well than returns do, and the ladder's stretch is not a risk measure.
+
+VERDICT. A custom HRP on Anumaan's tapes is a higher-return, higher-risk HRP, not a better style: it does not beat
+Equal Weight across eras, and the part that works — the trend tape in volatility's place — works by ceasing to be
+risk parity. Nothing ships. Replacing the shipped HRP with A0 would be a separate decision on a different bar
+(beat HRP, not the best style) that this study did not pre-register; A0 fails even that bar in Nifty E1 (−0.38)
+and on the ETF book (−1.41).
+
 Run:   python research/anumaan_custom_hrp.py check | roles <disc|hold> | portfolio <disc|hold> | report <disc|hold>
 """
 from __future__ import annotations

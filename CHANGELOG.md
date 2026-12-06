@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — a custom HRP built from Anumaan's tapes, not shipped
+No change to the app. The record is in `research/anumaan_custom_hrp.py`.
+- **The design.** The shipped HRP's algorithm unchanged (single linkage, leaf order, bisection, three
+  staggered windows) with its inputs replaced: the tree from the risk and risk-momentum tapes; each name's
+  volatility from the trend tape, on volatility's own scale; independence from the correlation of the
+  surprise histograms; and the halves' risk share from the stretch ladder instead of equal. With nothing
+  replaced, the code reproduces the shipped HRP's weights to 1e-16. The full design and four
+  single-substitution versions, pre-registered, the v14 bar with t ≥ 2.326.
+- **The result.** The full design beat the best shipped style in four of six cells and on the Dow's
+  actual members, but trailed it before 2014 on both indices and on the ETF book (t 0.97). Rejected.
+- **Against HRP itself** it won in five of six cells (t 2.41), and +1.31 %/yr on the Dow's actual members.
+  The gain comes from the trend tape standing in for volatility: it stops HRP's tilt toward low-volatility
+  names and adds momentum, so it raises volatility 8-13 % over HRP's and deepens drawdowns 3-6 points.
+  On its own that substitution's gain over HRP was survivorship (−0.20 %/yr on the Dow's actual members).
+  The tree, independence and risk-share substitutions alone lost to HRP or matched it.
+
 ### 🔬 Research — the daily count and composite-proportional weights, not shipped
 No change to the app. The record is in `research/daily_count.py`.
 - **The daily count.** Without rungs: each of the four tapes casts one vote a day by the colour it is drawn
