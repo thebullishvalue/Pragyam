@@ -109,6 +109,44 @@ DISCOVERY, 2007-19 (run 2026-12-06, recorded and committed before the holdout)
     the same short-term reversal, harvested by trimming whatever rose and topping up whatever fell.
     All eight go to the holdout, as pre-registered.
 
+HOLDOUT, 2020-26 and the point-in-time Dow (run once, 2026-12-06) — ALL EIGHT REJECTED
+    PART A, 2020+ (% over h sessions against the universe, Newey-West t):
+                                     Nifty 50                              Dow 30
+                          h=1          h=5          h=21         h=1          h=5          h=21
+      up-cross, green    −0.02 (−0.7) −0.04 (−0.5) −0.28 (−1.9)  −0.02 (−0.6) −0.10 (−1.1) −0.24 (−1.3)
+      up-cross, red      +0.08 (1.5)  +0.15 (1.2)  +0.23 (0.8)   −0.02 (−0.4) −0.03 (−0.3) +0.33 (1.1)
+      down-cross, any    −0.06 (−2.1) −0.04 (−0.6) −0.26 (−1.6)  −0.01 (−0.3) −0.11 (−1.4) −0.25 (−1.8)
+      down-cross, red    −0.04 (−1.1) −0.04 (−0.5) −0.21 (−1.2)  −0.00 (−0.0) −0.10 (−1.0) −0.05 (−0.2)
+    The green-ladder up-cross again trails the universe (−0.28% over 21 sessions on Nifty, −0.24% on the
+    Dow) and now trails the red-ladder up-cross — the ladder's qualification points the wrong way out of
+    sample, though neither leg is significant. The red-ladder down-cross's continuation on Nifty halves (h=1 −0.04%, t −1.1). Solid-ladder
+    up-crosses: 26 and 23 events, too few to read. The held regime's spread is flat (Nifty −1.1%/yr, t −0.2;
+    Dow −0.4%/yr, t −0.1): the 2007-19 reversal did not carry into 2020+ either.
+    The largest continuation anywhere, −0.04% to −0.08% the session after a down-cross, is less than half
+    the 0.20% it costs to sell a name and buy it back at the harness's 10 bp a side.
+
+    PART B, net CAGR margin over the best of EW/ERC/HRP, %/yr:
+                                      Nifty E1/E2/E3       Dow E1/E2/E3       PIT Dow E3  full t   ETF   vs own t
+      standalone(literal)             −6.4 / −7.4 / −6.0   −1.5 / −2.4 / −8.5    −7.47    −2.45   +0.17     —
+      standalone(symmetric)           −6.8 / −2.7 / −1.9   −2.4 / −0.5 / −4.1    −3.69    −2.51   −2.06     —
+      layer_monthly(EW)               −3.2 / −2.1 / −0.5   −0.8 / −1.2 / −2.0    −1.77    −2.42   −0.24   −2.42
+      layer_monthly(ERC)              −2.8 / −2.6 / −2.6   −1.9 / −2.6 / −3.0    −1.97    −2.79   −4.16   −2.76
+      layer_monthly(HRP)              −1.3 / −3.4 / −3.2   −2.5 / −3.7 / −4.1    −2.30    −2.12   −3.27   −2.62
+      layer_daily(EW)                 −6.8 / −3.9 / −2.7   −1.2 / −1.0 / −0.1    −0.27    −6.14   +1.35   −6.14
+      layer_daily(ERC)                −6.2 / −4.7 / −4.4   −2.2 / −2.4 / −1.5    −0.39    −5.58   −3.01   −6.66
+      layer_daily(HRP)                −4.8 / −5.4 / −4.8   −2.9 / −3.2 / −2.6    −0.75    −3.64   −2.48   −6.18
+    No configuration clears a single cell of the six. The six layers trail their own style in 35 of 36
+    cells (the exception: the daily layer on HRP, Dow E3, +0.20%/yr), significantly over the full span
+    (t −2.4 to −2.8 monthly, −6.1 to −6.7 daily). Daily rebalancing to the style's own target (m ≡ 1,
+    shown) adds 0.2-0.4%/yr over 2007-19 but −0.1 to −0.2%/yr on Nifty since 2020: not proposed.
+
+VERDICT. The midline cross is not a continuation signal in these universes, with the ladder green or not,
+read literally or symmetrically, standalone or as a layer, monthly or daily. Up-crosses trail the market;
+down-crosses lead lower by less than a round trip costs; the regime held between crosses reverses or does
+nothing. Layering it on EW, ERC or HRP costs 0.5-2.4%/yr applied monthly, mostly before costs; applied
+daily, 2.4-5.1%/yr on Nifty and up to 1.2%/yr on the Dow, about half of it signal and half costs.
+Nothing ships.
+
 Run:   python research/midline_layer.py check | events <disc|hold> | portfolio <disc|hold>
 """
 from __future__ import annotations

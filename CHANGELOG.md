@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the midline regime: Anumaan's midline cross as continuation, not shipped
+No change to the app. The record is in `research/midline_layer.py`; `research/anumaan_axes.py` now
+keeps the stretch ladder's rung counts.
+- **The claim, structured.** A cross above Anumaan's midline (the centre of the cone drawn 10 bars ago)
+  continues up while the stretch ladder is green; a cross below continues down. Read as a three-state
+  regime per name (UP from a green-ladder up-cross, DOWN from a down-cross, NEUTRAL otherwise, held until
+  the next cross), literally and with the down-cross also needing a red ladder. Tested on its own as an
+  event study, then as eight portfolios: a standalone book, and a layer on Equal Weight, ERC and HRP
+  (UP × 1.5, DOWN × 0.5) applied monthly and daily. Pre-registered, the v14 bar with t ≥ 2.498.
+- **No continuation.** Over 2007-26 on the Nifty 50 and Dow 30, green-ladder up-crosses trailed the
+  universe over the next 21 sessions (−0.1 to −0.3 %); the strongest down-cross follow-through, −0.04 to
+  −0.08 % the next session, is less than half of what a round trip costs. Held day to day, the regime reversed on
+  Nifty in 2007-19 (UP names trailed DOWN names by 14 %/yr, t −3.3) and did nothing since 2020.
+- **As a layer it costs.** All eight configurations failed every cell. The six layers trailed their own
+  style in 35 of 36 cells: 0.5-2.4 %/yr applied monthly, mostly before costs; applied daily, 2.4-5.1 %/yr
+  on Nifty and up to 1.2 %/yr on the Dow, about half signal and half trading costs.
+
 ### 🔬 Research — the v15 style search: five dynamical ideas, none shipped
 No change to the app. The record is in `research/candidates/h_dynamics.py` and
 `research/style_search_v15.py`.
