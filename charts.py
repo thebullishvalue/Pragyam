@@ -502,7 +502,10 @@ def create_benchmark_comparison_chart(
         x=port_norm.index, y=port_norm.values, mode="lines",
         name=f"Portfolio ({port_return:+.2f}%)",
         line=dict(color=COLORS["accent"], width=2.5),
-        hovertemplate="%{x|%b %d, %Y}<br>Portfolio: %{y:.2f}<extra></extra>",
+        # The unified header already carries the date; each line, its value (finished here, so the
+        # theme's default hover keeps the short name rather than the legend's "Portfolio (+x%)").
+        customdata=[f"{v:.2f}" for v in port_norm.values],
+        hovertemplate="Portfolio: %{customdata}<extra></extra>",
     ))
 
     # Equal-weight shadow of the SAME names, plotted between the book and the
@@ -518,7 +521,8 @@ def create_benchmark_comparison_chart(
                 x=alt_norm.index, y=alt_norm.values, mode="lines",
                 name=f"{alt_label} ({alt_ret:+.2f}%)",
                 line=dict(color=COLORS["violet"], width=2, dash="dash"),
-                hovertemplate=f"%{{x|%b %d, %Y}}<br>{alt_label}: %{{y:.2f}}<extra></extra>",
+                customdata=[f"{v:.2f}" for v in alt_norm.values],
+                hovertemplate=f"{alt_label}: %{{customdata}}<extra></extra>",
             ))
 
     if bench_series is not None and len(bench_series) > 0:
@@ -530,7 +534,8 @@ def create_benchmark_comparison_chart(
                 x=bench_norm.index, y=bench_norm.values, mode="lines",
                 name=f"{benchmark_name} ({bench_ret:+.2f}%)",
                 line=dict(color=COLORS["cyan"], width=2, dash="dot"),
-                hovertemplate=f"%{{x|%b %d, %Y}}<br>{benchmark_name}: %{{y:.2f}}<extra></extra>",
+                customdata=[f"{v:.2f}" for v in bench_norm.values],
+                hovertemplate=f"{benchmark_name}: %{{customdata}}<extra></extra>",
             ))
 
     # The other styles' books. One neutral hue, told apart by a dash each
@@ -548,7 +553,8 @@ def create_benchmark_comparison_chart(
             name=f"{label} ({peer_ret:+.2f}%)",
             line=dict(color=COLORS["slate"], width=1.5, dash=dash),
             visible="legendonly",
-            hovertemplate=f"%{{x|%b %d, %Y}}<br>{label}: %{{y:.2f}}<extra></extra>",
+            customdata=[f"{v:.2f}" for v in peer_norm.values],
+            hovertemplate=f"{label}: %{{customdata}}<extra></extra>",
         ))
 
     fig.update_layout(**chart_layout(height=380, show_legend=True))

@@ -239,6 +239,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.1] - 2026-12-06
+### Fixed
+- **The Analytics chart's hover carries each line's value once.** Under the unified hover the header already
+  shows the date, and every line repeated it (Portfolio, the EW Shadow, the benchmark and the other styles'
+  books). Each line now reads its value only, as across the family. Found with a book curated for an earlier
+  date: one anchored to today has no Analytics chart to hover.
+
+---
+
 ## [13.1.0] - 2026-12-06
 ### Added
 - **Style Attribution on the Analytics tab.** The Style Comparison says how far apart the three
