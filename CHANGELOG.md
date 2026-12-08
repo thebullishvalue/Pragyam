@@ -239,7 +239,7 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
-## [13.1.1] - 2026-12-08
+## [13.1.2] - 2026-12-08
 ### Changed
 - **Style Attribution reads in the Portfolio tab's order.** Rows follow the book as the Portfolio
   tab lists it, largest weight first (its own sort, so tied weights fall the same way), then the
@@ -253,6 +253,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   5.52, above BHARTIARTL, curated 5.55, held 5.56). The points still come from the units held
   and add up exactly to each book's return (HRP +5.66, EQUAL +6.60, ERC +5.42 on Nifty 50 from
   2026-09-01, unchanged); weight × return can differ from them in the last decimal.
+
+---
+
+## [13.1.1] - 2026-12-06
+### Fixed
+- **The Analytics chart's hover carries each line's value once.** Under the unified hover the header already
+  shows the date, and every line repeated it (Portfolio, the EW Shadow, the benchmark and the other styles'
+  books). Each line now reads its value only, as across the family. Found with a book curated for an earlier
+  date: one anchored to today has no Analytics chart to hover.
 
 ---
 
