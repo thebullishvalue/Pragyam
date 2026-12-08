@@ -1526,6 +1526,8 @@ def _run_analysis(
                         "price": pd.to_numeric(_pb["price"], errors="coerce").to_numpy(),
                         "units": pd.to_numeric(_pb["units"], errors="coerce").to_numpy(),
                         "value": pd.to_numeric(_pb["value"], errors="coerce").to_numpy(),
+                        "weightage_pct": pd.to_numeric(_pb["weightage_pct"],
+                                                       errors="coerce").to_numpy(),
                     })
                     _t.item(_pspec["label"], f"{len(_pb)} positions")
                 _t.ok(f"{len(_peers)} of {len(_peer_codes)} built")

@@ -355,11 +355,13 @@ def _render_style_attribution(
 
     The Style Comparison says how far apart the books ended; this says why. A
     name's return over the window is the same in every book, so the books differ
-    only in how much of each they held: each pair of columns is one book's weight
-    on the window's first day and the percentage points that name added to its
-    return. They sum exactly to each book's Return in the Style Comparison
+    only in how much of each they held: each pair of columns is one book's
+    curated weight (as the Portfolio tab shows it) and the percentage points that
+    name added to its return. The points come from the whole units held and sum
+    exactly to each book's Return in the Style Comparison
     (analytics.holding_attribution), so the table is a decomposition of that gap,
-    not an approximation of it. Only books the comparison could value appear.
+    not an approximation of it. Rows follow the Portfolio tab's order. Only books
+    the comparison could value appear.
     """
     from analytics import holding_attribution
 
@@ -381,23 +383,35 @@ def _render_style_attribution(
     if att[method].empty:
         return
 
-    names: List[str] = []
-    for code, _ in books:
-        names.extend(s for s in att[code].index if s not in names)
+    # The weight shown is each book's curated weight, as the Portfolio tab shows
+    # it, so the two tabs read alike. The points still come from the whole units
+    # held (above), which is what makes them add up to the book's return; held
+    # and curated weight differ by a few hundredths of a point. A book stored
+    # without its curated weight shows the held weight instead.
+    def _shown_weight(code: str, book: pd.DataFrame) -> pd.Series:
+        held = att[code]["weight"]
+        if "weightage_pct" not in book.columns:
+            return held
+        w = pd.Series(pd.to_numeric(book["weightage_pct"], errors="coerce").to_numpy(),
+                      index=book["symbol"].astype(str))
+        return w[~w.index.duplicated()].reindex(held.index).fillna(held)
+
+    shown = {code: _shown_weight(code, portfolio if code == method else peer_books[code])
+             for code, _ in books}
+    # Rows in the Portfolio tab's order (its own sort, so ties fall the same
+    # way), then the names only the other styles held, by the largest weight
+    # either gave them.
+    names: List[str] = [s for s in portfolio.sort_values("weightage_pct", ascending=False)
+                        ["symbol"].astype(str) if s in att[method].index]
+    others = pd.concat([shown[code] for code, _ in books[1:]], axis=1).max(axis=1)
+    others = others.drop(names, errors="ignore").sort_values(ascending=False, kind="stable")
+    names.extend(others.index)
     px = name_prices.reindex(names)
     table = pd.DataFrame({"Name": names,
                           "Return": ((px["end"] / px["start"] - 1.0) * 100.0).to_numpy()})
     for code, _ in books:
-        a = att[code].reindex(names)
-        table[f"{code}_w"] = a["weight"].to_numpy()
-        table[f"{code}_c"] = a["contrib"].to_numpy()
-    # The names that explain the gap first: the widest difference between this
-    # book's points and any other book's, a name not held counting as 0 points.
-    own = table[f"{method}_c"].fillna(0.0)
-    gap = pd.concat([(own - table[f"{c}_c"].fillna(0.0)).abs() for c, _ in books[1:]],
-                    axis=1).max(axis=1)
-    table = (table.assign(_gap=gap).sort_values("_gap", ascending=False, kind="stable")
-             .drop(columns="_gap").reset_index(drop=True))
+        table[f"{code}_w"] = shown[code].reindex(names).to_numpy()
+        table[f"{code}_c"] = att[code]["contrib"].reindex(names).to_numpy()
 
     short = {code: str(METHOD_SPECS.get(code, {}).get("short") or code) for code, _ in books}
     labels = {"Return": "Return %"}
@@ -413,12 +427,11 @@ def _render_style_attribution(
     render_table_panel(
         table, "style-attribution",
         context=f"Held from the anchor · {len(names)} names across {len(books)} books",
-        meta="widest gap first",
+        meta=f"in {html_module.escape(short[method])} weight order",
         footer=f"Points add up to each book's return: {totals}",
         show_index=False,
         label_col="Name",
         precision=2,
-        col_precision={f"{code}_w": 1 for code, _ in books},
         sign_color_cols={"Return"} | {f"{code}_c" for code, _ in books},
         col_labels=labels,
         max_height=420,
@@ -426,12 +439,15 @@ def _render_style_attribution(
     _style_h = html_module.escape(style)
     render_note(
         "A name's return is the same in every book; the books differ only in how much of it "
-        "they held. Each pair of columns is one book: its **weight** on the window's first "
-        "day (a share of the book's value, so it sums to 100) and the **points** that name "
-        "added to the book's return, weight × return. A book's points add up exactly to its "
-        f"Return in the Style Comparison above. Rows are sorted by the widest gap between "
-        f"**{_style_h}**'s points and any other style's, so the names that made the "
-        "difference come first; a dash means that book did not hold the name."
+        "they held. Each pair of columns is one book: its curated **weight**, as the "
+        "Portfolio tab shows it, and the **points** that name added to the book's return, "
+        "about weight × return. A book's points add up exactly to its Return in the Style "
+        f"Comparison above. Rows follow the **{_style_h}** book as the Portfolio tab lists "
+        "it, largest weight first; the names only the other styles held come after, by the "
+        "largest weight either gave them. A dash means that book did not hold the name. The "
+        "points come from the whole units the book held, which sit a few hundredths of a "
+        "point off the curated weight, so weight × return can differ from them in the last "
+        "decimal."
     )
 
 

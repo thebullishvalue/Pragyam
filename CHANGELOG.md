@@ -239,6 +239,23 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.1] - 2026-12-08
+### Changed
+- **Style Attribution reads in the Portfolio tab's order.** Rows follow the book as the Portfolio
+  tab lists it, largest weight first (its own sort, so tied weights fall the same way), then the
+  names only the other styles held, by the largest weight either gave them. It was sorted by the
+  widest gap in points, which made a name hard to find against the book.
+- **Its weights are the curated weights, to two decimals,** the same numbers the Portfolio tab
+  shows, for every book: the comparison books now carry their `weightage_pct`, and a run stored
+  without it shows the held weight. They were the weights the whole units held came to on the
+  first day, a few hundredths of a point off the curated weight, so in the Portfolio tab's order
+  they would not read in order (HRP on Nifty 50 from 2026-09-01: NESTLEIND, curated 5.56, held
+  5.52, above BHARTIARTL, curated 5.55, held 5.56). The points still come from the units held
+  and add up exactly to each book's return (HRP +5.66, EQUAL +6.60, ERC +5.42 on Nifty 50 from
+  2026-09-01, unchanged); weight × return can differ from them in the last decimal.
+
+---
+
 ## [13.1.0] - 2026-12-06
 ### Added
 - **Style Attribution on the Analytics tab.** The Style Comparison says how far apart the three

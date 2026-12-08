@@ -104,11 +104,13 @@ each style's long-run record is quoted beneath it, against Equal Weight.
 **Style Attribution** says why the books ended where they did. A name's return
 over the window is the same in every book, so the books differ only in how much
 of it they held. For every name any book held, the table gives its return and,
-per book, its weight on the window's first day and the points it added to that
-book's return (weight × return). Each book's points add up exactly to its Return
-in the Style Comparison. Rows are sorted by the widest gap in points between
-this book and any other, so the names that made the difference come first; a
-dash means that book did not hold the name.
+per book, its curated weight (as the Portfolio tab shows it) and the points it
+added to that book's return. Each book's points add up exactly to its Return in
+the Style Comparison: they come from the whole units held, a few hundredths of a
+point off the curated weight, so weight × return can differ from them in the
+last decimal. Rows follow the book as the Portfolio tab lists it, largest weight
+first, then the names only the other styles held; a dash means that book did
+not hold the name.
 
 **Relationship to Benchmark** holds the statistics that only exist for a pairing
 — beta, alpha, correlation, tracking error, up/down capture — which is why they
