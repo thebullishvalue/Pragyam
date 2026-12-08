@@ -239,6 +239,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.3] - 2026-12-08
+### Fixed
+- **A figure that rounds to zero reads as zero.** A table coloured a signed cell by its unrounded value:
+  +0.004 printed as 0.00 took the gain colour, and a column of zeros could read as a split between gains and
+  losses (Pragyam's Style Attribution showed one). A cell that shows zero now takes no colour and no sign
+  ("−0.00" is "0.00", "+0.0%" is "0.0%"), in the shared table and in every column it sign-colours.
+
+---
+
 ## [13.1.2] - 2026-12-08
 ### Changed
 - **Style Attribution reads in the Portfolio tab's order.** Rows follow the book as the Portfolio
