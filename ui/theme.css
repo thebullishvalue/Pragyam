@@ -2232,6 +2232,20 @@
     font-family: var(--mono); font-size: var(--fs-2xs);
 }
 [data-testid="stFileUploaderDeleteBtn"] svg { color: var(--ink-quaternary) !important; }
+/* The chosen file's size is Streamlit's own <small>: 14px, off the scale, in the dark base's faded
+   ink, which on Paper measured 1.04:1 against the rail. It reads as the name's quieter half, as in
+   Nivesa. */
+[data-testid="stFileUploaderFile"] small {
+    color: var(--ink-tertiary) !important; font-family: var(--mono) !important; font-size: var(--fs-2xs) !important;
+}
+/* In the rail (200px on a phone or tablet) the chosen file's row is a 37px file glyph, the name behind a
+   16px indent, and the delete button; the name and its size were left 1px to 17px and never showed.
+   The glyph repeats what the dropzone above says, so the rail drops it and the name takes the room. */
+[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:first-child:has(> svg) { display: none !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:has(> [data-testid="stFileUploaderFileName"]) {
+    padding-left: 0 !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDeleteBtn"] button { padding: var(--s2) !important; }
 
 /* Slider track. The thumb was claimed; the rail it runs on was not, so the
    unfilled half kept Streamlit's base grey — visible on Paper as a dark bar

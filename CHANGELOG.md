@@ -239,6 +239,20 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.4] - 2026-12-14
+### Fixed
+- **The chosen file's size can be read.** Streamlit draws an uploaded file's size ("25.0B") in its own
+  `<small>`: 14px, off the scale, in the dark base's faded ink, which on Paper measured 1.04:1 against the
+  rail (Custom List's symbol file); the same small type on Broker Sync's JSON templates. It now reads as the
+  name's quieter half (mono at the smallest size in tertiary ink: 4.91:1 on Paper, 6.21:1 on Slate), as
+  Nivesa's Import Statement does since 3.9.1.
+- **The chosen file's name shows in the rail.** On a phone or tablet the rail is 200px, and the file's row was
+  a 37px file glyph, the name behind a 16px indent, and the delete button: the name and its size had 1px and
+  never showed. In the rail the glyph goes (the dropzone above already says file), so does the indent, and the
+  delete button is the same 8px-padded square in both apps: the name has 70px on a phone and 125px at desktop.
+
+---
+
 ## [13.1.3] - 2026-12-08
 ### Fixed
 - **A figure that rounds to zero reads as zero.** A table coloured a signed cell by its unrounded value:
