@@ -239,6 +239,20 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.5] - 2026-12-14
+### Fixed
+- **An alert reads in the family's type.** Streamlit's alerts (an error, a warning, a note, a success) were
+  given the family's type on their box, sans at the small size, but the message inside is Streamlit markdown,
+  and its wrapper sets Streamlit's own 16px Source Sans between the box and the text, so every message read in
+  Streamlit's type, off the scale. The message now takes the box's type.
+- **An alert shows its kind.** The rules that colour an alert by kind keyed on a `kind` attribute Streamlit
+  does not set (it marks the kind on an inner element), so none of them matched, and every alert wore the
+  box's own fill, the error's: "Loaded 3 symbols" under a custom list read as an error. They key on the inner
+  mark now: an error takes the short fill, a warning the caution fill, a note the system fill, a success the
+  long fill.
+
+---
+
 ## [13.1.4] - 2026-12-14
 ### Fixed
 - **The chosen file's size can be read.** Streamlit draws an uploaded file's size ("25.0B") in its own

@@ -2653,20 +2653,29 @@
     line-height: 1.6 !important;
     box-shadow: none !important;
 }
-[data-testid="stAlertContainer"][kind="error"]   { background: var(--short-fill) !important; }
-[data-testid="stAlertContainer"][kind="warning"] { background: var(--caution-fill) !important; }
-[data-testid="stAlertContainer"][kind="info"]    { background: var(--system-fill) !important; }
-[data-testid="stAlertContainer"][kind="success"] { background: var(--long-fill) !important; }
+/* Streamlit marks an alert's kind on an inner stAlertContent<Kind>, not as a `kind` attribute on the
+   box: keyed on the attribute, the kind rules below never matched, and every alert wore the same edge
+   and fill (an error and a success read alike). They key on the inner mark. The message is Streamlit
+   markdown, and its wrapper sets Streamlit's own 16px Source Sans (off the scale) between the box and
+   the text, so the text never took the box's type; the wrapper and its text are given it. */
+[data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"],
+[data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"] :is(p, li) {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important; line-height: 1.6 !important;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"])   { background: var(--short-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: var(--caution-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"])    { background: var(--system-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: var(--long-fill) !important; }
 /* The icon is muted and inherits the severity colour, rather than arriving
    as a filled glyph two weights heavier than every other icon on screen. */
 [data-testid="stAlertDynamicIcon"] {
     font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20 !important;
     opacity: 0.8;
 }
-[data-testid="stAlertContainer"][kind="error"] [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
-[data-testid="stAlertContainer"][kind="warning"] [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
-[data-testid="stAlertContainer"][kind="info"] [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
-[data-testid="stAlertContainer"][kind="success"] [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
 
 /* Spinners: Streamlit's is a rotating ring. It is used in exactly one place
    (resolving a free-form stock symbol, sub-second) and cannot be removed
