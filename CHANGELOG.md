@@ -239,6 +239,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.6] - 2026-12-15
+### Fixed
+- **The help mark at the label's scale.** Streamlit draws the (?) that a `help=` puts beside a control's label
+  at 16px: a 13px ring beside the family's 9-10px uppercase labels, more than twice their capitals and the
+  largest thing in a rail of quiet labels (Vyāpti's Judge against and As of showed it). It is drawn at 12px,
+  the size of the family's own (?) on a metric card, centred on the label's line.
+
+---
+
 ## [13.1.5] - 2026-12-14
 ### Fixed
 - **An alert reads in the family's type.** Streamlit's alerts (an error, a warning, a note, a success) were

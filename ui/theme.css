@@ -3613,6 +3613,10 @@ input, textarea { caret-color: var(--ink) !important; }
    follows the colour, and the colour is the family's quiet ink, brighter on hover. */
 [data-testid="stTooltipIcon"] svg { stroke: currentColor !important; color: var(--ink-quaternary) !important; }
 [data-testid="stTooltipIcon"]:hover svg { color: var(--ink-secondary) !important; }
+/* At Streamlit's 16px the mark was a 13px ring beside the family's 9px uppercase label, more than twice
+   its capitals, and the largest thing in a rail of quiet labels. It is drawn at 12px, the size of the
+   family's own (?) on a metric card, and stays centred on the label's line. */
+[data-testid="stTooltipIcon"] svg { width: 12px !important; height: 12px !important; }
 
 /* ── Text keeps its size on a phone ───────────────────────────────────────────────
    iOS Safari enlarges the text of a block it judges too wide to read on the screen
