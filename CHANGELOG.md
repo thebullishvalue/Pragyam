@@ -239,6 +239,22 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.7] - 2026-12-15
+### Fixed
+- **One input set across the family.** Each app styled only the inputs it used, and any other input fell to
+  Streamlit's static dark base: a near-black slab on Paper (a date picker in four apps, a multi-select in
+  eight, a number's − and + in eight, a notes box in nine). The inputs an app did style disagreed between
+  apps: white or grey fills (Vyāpti's As of was grey under a white Judge against), 34 to 40px tall, values at
+  11, 12 or 16px. The shared block now carries one set for every app, used yet or not. A field is one bordered
+  box, white on Paper and the recessed well on Slate, 40px tall, its value in the data face at 11px, the
+  accent on focus; a number's − and + sit inside its box; a multi-select's values are quiet chips; the
+  calendar is painted from tokens; a checkbox or toggle names its option in the reading face, with no square
+  behind its (?). The set sits in a cascade layer, so no app's own field rule repaints a field, and Paper's
+  white is a new `--well` token in LIGHT_TOKENS. In Pragyam the rail's date box is 40px (it was 34px) and the
+  date and capital values are 11px (12px); the capital box keeps no − and +, by Pragyam's own rule.
+
+---
+
 ## [13.1.6] - 2026-12-15
 ### Fixed
 - **The help mark at the label's scale.** Streamlit draws the (?) that a `help=` puts beside a control's label

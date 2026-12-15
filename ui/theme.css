@@ -3637,3 +3637,146 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 .panel-hdr .ph-title { flex: 0 1 auto; min-width: 0; }
 .panel-hdr .ph-context { flex: 1 1 14rem; min-width: 0; }
 .panel-hdr .ph-right:empty { display: none; }
+
+/* ── ONE INPUT SET ────────────────────────────────────────────────────────────────
+   Each app styled only the inputs it used, so any other input fell through to Streamlit's
+   static dark base: on Paper a date picker, a multi-select, a number's steppers and a notes
+   box were near-black slabs. And the fields an app did style disagreed from app to app: a
+   white or a grey fill (Vyāpti's "As of" was grey under a white "Judge against"), 34, 35,
+   38 or 40px tall, values at 11, 12 or 16px. One set, in every app, used yet or not:
+   · a field is ONE bordered box (a select's control, an input's BaseWeb root, a number's
+     container): white on Paper and the recessed well on Slate, a hairline, the 6px radius,
+     the accent on focus. What sits inside it (BaseWeb's wrappers, the <input>, a number's
+     steppers) is flat, so no field draws two rings;
+   · a single-line field is 40px, a select's own height, and its value is in the data face;
+   · a multi-select's chosen values are quiet chips, and the calendar is painted from tokens;
+   · a checkbox or toggle names its option in the reading face, with no square behind its (?).
+   The set sits in a cascade layer: an !important declaration in a layer outranks every
+   unlayered !important one whatever its specificity, so no app's own field rule, written
+   for its own markup and Streamlit version, repaints a field. */
+:root { --well: var(--bg); }   /* Slate; each app's LIGHT_TOKENS names white for Paper */
+@layer family-inputs {
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"],
+[data-testid="stNumberInputContainer"] {
+    background: var(--well) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: var(--r-md) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    transition: border-color var(--fast) var(--ease) !important;
+}
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div:hover,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"]:hover,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:hover,
+[data-testid="stNumberInputContainer"]:hover { border-color: var(--ink-quaternary) !important; }
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div:focus-within,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within,
+[data-testid="stNumberInputContainer"]:focus-within { border-color: var(--accent) !important; }
+
+/* Inside the box, nothing paints. */
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stTextArea"]) [data-baseweb="base-input"],
+[data-testid="stNumberInputContainer"] :is([data-baseweb="input"], [data-baseweb="base-input"]),
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input,
+[data-testid="stTextArea"] textarea {
+    background: transparent !important;
+    border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; outline: none !important;
+}
+
+/* One height, one inset, one face. */
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div { min-height: 40px !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"],
+[data-testid="stNumberInputContainer"] { height: 40px !important; min-height: 40px !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input {
+    height: 38px !important; min-height: 0 !important;
+    padding: 0 var(--s3) !important; line-height: normal !important;
+}
+[data-testid="stTextArea"] textarea { padding: var(--s2) var(--s3) !important; line-height: 1.5 !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] :is(div[value], span, input),
+[data-testid="stMultiSelect"] [data-baseweb="select"] input,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input,
+[data-testid="stTextArea"] textarea {
+    font-family: var(--mono) !important; font-size: var(--fs-xs) !important; color: var(--ink) !important;
+}
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder { color: var(--ink-quaternary) !important; opacity: 1 !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input:disabled,
+[data-testid="stTextArea"] textarea:disabled {
+    color: var(--ink-tertiary) !important; -webkit-text-fill-color: var(--ink-tertiary) !important;
+}
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"], [data-testid="stDateInput"]) svg { color: var(--ink-quaternary) !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"]:focus-within svg { color: var(--accent) !important; }
+
+/* A number's steppers sit inside its box, ruled off by a hairline, achromatic. */
+[data-testid="stNumberInputContainer"] { overflow: hidden !important; }
+[data-testid="stNumberInputContainer"] button {
+    background: transparent !important; color: var(--ink-tertiary) !important;
+    border: 0 !important; border-left: 1px solid var(--line) !important; border-radius: 0 !important;
+    box-shadow: none !important; height: 38px !important;
+}
+[data-testid="stNumberInputContainer"] button:hover:not(:disabled) { background: var(--surface-2) !important; color: var(--ink) !important; }
+[data-testid="stNumberInputContainer"] button:disabled { color: var(--ink-quaternary) !important; opacity: 0.5 !important; }
+
+/* A multi-select's chosen values: quiet chips, the value face. */
+[data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background: var(--surface-2) !important; border: 1px solid var(--line-strong) !important;
+    border-radius: var(--r-sm) !important; color: var(--ink) !important;
+}
+[data-testid="stMultiSelect"] [data-baseweb="tag"] span { color: var(--ink) !important; }
+[data-testid="stMultiSelect"] [data-baseweb="tag"] svg { color: var(--ink-tertiary) !important; }
+
+/* Checkbox and toggle. The option is prose: the reading face, sentence case. The box is
+   the well; the toggle's track is a surface step, the accent when on. */
+[data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] p {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important; font-weight: 500 !important;
+    text-transform: none !important; letter-spacing: 0 !important; color: var(--ink-secondary) !important;
+}
+[data-testid="stCheckbox"] label:hover [data-testid="stMarkdownContainer"] p { color: var(--ink) !important; }
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child {
+    background-color: var(--well) !important; border: 1px solid var(--line-strong) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > span:first-child {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child {
+    background-color: var(--surface-3) !important; border: 1px solid var(--line-strong) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > div:first-child {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child > div {
+    background-color: var(--ink-tertiary) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > div:first-child > div {
+    background-color: var(--surface-1) !important;
+}
+[data-testid="stCheckbox"] :is([data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"]) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+
+/* The calendar (Pragyam's, as Nivesa carries it). BaseWeb paints it from the static
+   config, so the root is painted, every descendant and its ::before/::after made
+   transparent, and the two filled states put back: a hovered day and the chosen one. */
+[data-baseweb="calendar"] {
+    background: var(--surface-1) !important; color: var(--ink) !important;
+    border-color: var(--line) !important; box-shadow: var(--shadow-pop) !important;
+}
+[data-baseweb="calendar"] *,
+[data-baseweb="calendar"] *::before,
+[data-baseweb="calendar"] *::after { background-color: transparent !important; }
+[data-baseweb="calendar"] :is(button, [role="gridcell"], [role="gridcell"] > div) { color: var(--ink-secondary) !important; }
+[data-baseweb="calendar"] :is(button:hover, [role="gridcell"]:hover > div) { background-color: var(--surface-2) !important; }
+[data-baseweb="calendar"] :is([aria-disabled="true"], [aria-disabled="true"] > div) { color: var(--ink-quaternary) !important; }
+[data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"])::after {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"]) > div {
+    background-color: transparent !important; color: #FFFFFF !important;
+}
+[data-baseweb="calendar"] [data-baseweb="select"] > div { background-color: var(--surface-2) !important; border-color: var(--line) !important; }
+[data-baseweb="calendar"] [data-baseweb="select"] :is(div, span, svg),
+[data-baseweb="calendar"] [data-baseweb="button"] svg { color: var(--ink-secondary) !important; }
+}
