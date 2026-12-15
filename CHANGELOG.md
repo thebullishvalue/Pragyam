@@ -239,6 +239,21 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.8] - 2026-12-15
+### Fixed
+- **Legends stay under the chart on a phone.** A legend was placed a fixed distance under the axis, in a 58px
+  strip that holds one row. When it wrapped to two or three rows (a phone, and above all a phone turned to
+  landscape) Plotly pulled it back inside the figure, over the lowest pane and its dates, and after a turn it
+  kept the room it had made at the old width. It now stands on the figure's bottom edge, and Plotly keeps room
+  for every row it is drawn with, at every width and after every turn: one row sits where it did, just under
+  the dates; more rows take their height from the plot. The risk-contribution chart keeps its legend above the
+  plot, now placed against the plot by name, as the rest now stand on the figure.
+- **No room kept for an x title that is not there.** Every chart without an x title was given an empty one,
+  and Plotly keeps about 40px under the axis for any title but its own default, an empty one too. That room is
+  gone: a chart ends under its dates as its margin says, and a legend sits just under them.
+
+---
+
 ## [13.1.7] - 2026-12-15
 ### Fixed
 - **One input set across the family.** Each app styled only the inputs it used, and any other input fell to
