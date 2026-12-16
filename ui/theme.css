@@ -3732,7 +3732,8 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
    the well; the toggle's track is a surface step, the accent when on. */
 [data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] p {
     font-family: var(--sans) !important; font-size: var(--fs-sm) !important; font-weight: 500 !important;
-    text-transform: none !important; letter-spacing: 0 !important; color: var(--ink-secondary) !important;
+    line-height: 1.5 !important; text-transform: none !important; letter-spacing: 0 !important;
+    color: var(--ink-secondary) !important;
 }
 [data-testid="stCheckbox"] label:hover [data-testid="stMarkdownContainer"] p { color: var(--ink) !important; }
 [data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child {
@@ -3755,6 +3756,13 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 }
 [data-testid="stCheckbox"] :is([data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"]) {
     background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+/* The box and the track sit centred on the option's first line. Streamlit's 4px top margin
+   centres a 16px mark on its own 24px line; the family's option line is 18px (12px at 1.5),
+   so the mark sat 3.5px low. Still start-aligned: a wrapping option keeps it on line one. */
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child,
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child {
+    margin-top: calc((var(--fs-sm) * 1.5 - 16px) / 2) !important;
 }
 
 /* The calendar (Pragyam's, as Nivesa carries it). BaseWeb paints it from the static
