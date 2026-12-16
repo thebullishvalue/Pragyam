@@ -3638,6 +3638,24 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 .panel-hdr .ph-context { flex: 1 1 14rem; min-width: 0; }
 .panel-hdr .ph-right:empty { display: none; }
 
+/* Whole words on a button. A label broke anywhere once its column was narrower
+   than one of its words: four tickers to a row in a dialog read "BANKNI / FTY", a
+   download in a four-up row on a phone "POSITI / ONS", the rail's two-up pair
+   "REFRES / H". Measured under every app's theme at 320, 390 and 834px. A label
+   breaks only between words; a column with a button of its own may still shrink,
+   as (9) above lets it, but never below that button's longest word (a column
+   holding a chart, a table or code keeps its track), and when a word cannot fit
+   the row wraps rather than squeeze it. */
+:is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton) :is(button, a) :is(p, span, div) {
+    overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)) {
+    flex-wrap: wrap !important; row-gap: var(--s4) !important;
+}
+[data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)):not(:has(.stPlotlyChart, [data-testid="stDataFrame"], [data-testid="stTable"], table, pre, iframe, img, canvas)) {
+    min-width: min-content !important;
+}
+
 /* ── ONE INPUT SET ────────────────────────────────────────────────────────────────
    Each app styled only the inputs it used, so any other input fell through to Streamlit's
    static dark base: on Paper a date picker, a multi-select, a number's steppers and a notes
