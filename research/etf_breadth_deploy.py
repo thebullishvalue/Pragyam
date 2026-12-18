@@ -1,17 +1,24 @@
 """
-research/etf_breadth_deploy.py — buying the ETF book on breadth washouts: a fixed sum into every style each time the
-whole market's A/D ratio closes below 0.3 (and, section 6, each time Relative or Custom Breadth closes below 0.42),
-every purchase held, and the holding taken apart.
+research/etf_breadth_deploy.py — buying the ETF book once a month on a breadth washout: a fixed sum into every style on
+the first session of each calendar month when the whole market's A/D ratio closes below 0.3 (or Relative Breadth or
+Custom Breadth below 0.42), every purchase held, and the holding taken apart.
 
 THE QUESTION (owner, 2026-12-18)
     "Do a study analysis on ETF for me, using the index data of etf we have, we deploy a fixed sum using all the
     portfolio styles whenever on the day the ad ratio from vyapti data (total market) is below 0.3, and as such curate
     a portfolio holding and then do an intense portfolio holding analysis of advanced mathematical and statistical
     rigour." Then, on the plan: "on top of your analysis metrics also do the below if missing" — the eight metric
-    families of section 5, all of which are measured.
+    families of section 5, all of which are measured. Then: "Also add to the study if portfolio deployed on relative
+    breadth below 0.42 and custom breadth below 0.42 along with the current study." Then: "The triggers need to be
+    updated they happen only every month once when the first condition trigger happens and then next month" — asked
+    which month: the calendar month; asked what becomes of the earlier results: replace them.
 
-PRE-REGISTRATION (written and committed before any return of the program, of its controls or of the holding is
-computed; the data build below computes none)
+REPLACES AN EARLIER VERSION. The first version bought on every session below the line, for A/D and then for Relative
+and Custom Breadth. Its results were seen before the rule below was set, and the owner asked that they be replaced: they
+are no longer in this record, and stay in git history (commits 715005a and 211a00f). Everything below was written and
+committed before any return of the monthly programs, of their controls or of their holdings was computed.
+
+PRE-REGISTRATION
 ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 1 · DATA
@@ -20,64 +27,93 @@ computed; the data build below computes none)
               in rupees (× INR=X), the NSE calendar (^NSEI's sessions), a sleeve carried at most 5 sessions — fetched
               afresh to 2026-12-17. The Indian sleeves are price indices (no dividends); gold is GOLDBEES. It holds
               indices, not funds: not investable as it stands, as in sip_test.
-    TRIGGER   Vyapti's A/D Ratio (advances ÷ declines, Vyapti breadth/indicators.oscillators) on its whole-market
-              universe, India Market · NSE ALL: every main-board company's session as NSE's bhavcopy recorded it,
-              point-in-time, delisted companies included, read from the archive kept in thebullishvalue/vyapti-data
-              by Vyapti's own code (bhavcopy.load_archive → to_matrices(shares_only=True) → indicators.compute_panel).
-              2016-07-19 → 2026-12-17, 2,571 sessions, a median 1,686 companies a session. Known before this was
-              written, because the count decides what can be tested (no return was looked at): 266 sessions below
-              0.3, in every calendar year, falling in 38 selloffs when a trigger more than 20 sessions after the
-              previous one starts a new selloff. A/D < 0.3 means decliners were more than 77 % of the companies that
-              moved.
-    WINDOW    Trigger sessions 2016-07-19 → 2026-12-16 (each needs a next session to buy on); every value is read at
-              the close of END = 2026-12-17, the last session both the archive and the book have.
+    BREADTH   Vyapti's oscillators on its whole-market universe, India Market · NSE ALL: every main-board company's
+              session as NSE's bhavcopy recorded it, point-in-time, delisted companies included, read from the archive
+              kept in thebullishvalue/vyapti-data by Vyapti's own code (bhavcopy.load_archive →
+              to_matrices(shares_only=True) → indicators.compute_panel). 2016-07-19 → 2026-12-17, 2,571 sessions, a
+              median 1,686 companies a session. Three lines, as the app shows them:
+                AD · A/D Ratio, advances ÷ declines. Below 0.3, decliners were more than 77 % of the companies that
+                     moved.
+                RB · Relative Breadth, Vyapti's oversold line 0.42. RB = (Z + CB) ÷ 2, where Z is the mean of CB's 2, 3,
+                     5, 8, 13 and 21-session averages. Vyapti fills those averages with what it has (min_periods 1)
+                     until 2016-08-29, and those values are used as the app shows them.
+                CB · Custom Breadth, line 0.42: a 10-session EMA of advancers ÷ (advancers + decliners), seeded with
+                     the first 10-session average, so it exists from 2016-08-01.
+    WINDOW    Trigger sessions 2016-07-19 → 2026-12-16 (each needs a next session to buy on): 2,570 sessions in 126
+              calendar months, 2016-07 (9 sessions) to 2026-12 (12), a median 21 a month. Every value is read at the
+              close of END = 2026-12-17, the last session both the archive and the book have.
     OTHER     Nifty 50 (^NSEI) and Nifty 500 (^CRSLDX), price indices like the book. NSE's own index closes (the
               vyapti-data index archive) for the factors of 5.7. NSE's bhavcopy volumes and Yahoo's daily highs and
               lows of the funds for 5.8.
 
-2 · THE PROGRAM — one per style: Equal Weight, ERC, HRP
-    At the close of every session t with A/D < 0.3 the style curates the book from the 400 sessions ending t
-    (research/style_blends.raw, then cut(·, None): the whole book, the app's 10 % cap per position), and ₹1,00,000
-    buys it at the close of the next session (the A/D figure exists only after t's close), less 10 bp. Every tranche
-    is held to END: never sold, never rebalanced. The holding is the sum of all tranches' units: 266 tranches,
-    ₹2.66 crore per style. The same with only the first trigger of each of the 38 selloffs ("once per selloff") is
-    reported beside it and decides nothing.
+2 · THE PROGRAM — one per trigger and style: AD, RB, CB × Equal Weight, ERC, HRP, nine programs
+    In each calendar month, the first session t of the window on which the trigger's line closes below its level
+    (A/D < 0.3, RB < 0.42, CB < 0.42) is that month's trigger. At t's close the style curates the book from the 400
+    sessions ending t (research/style_blends.raw, then cut(·, None): the whole book, the app's 10 % cap per position),
+    and ₹1,00,000 buys it at the close of the next session (the reading exists only after t's close), less 10 bp.
+    Nothing more is bought that month, whatever the line does; the month is t's, so a trigger on a month's last session
+    buys on the next month's first, and that month can still have its own trigger. A month with no session below the
+    line buys nothing. Every tranche is held to END: never sold, never rebalanced.
+    SELLOFFS  On each line, the sessions below it are grouped as before: one more than 20 sessions after the previous
+              starts a new selloff. Every monthly tranche belongs to one. Used by H4's cluster bootstrap and by
+              "once per selloff" (the first monthly tranche of each selloff), which is reported and decides nothing.
+    Known before this was written, because the counts decide what can be tested (no return was looked at):
+                 tranches   ₹ per style   selloffs   tranches per selloff   on a fresh crossing   reading, quartiles
+      AD < 0.3      99        99 lakh        38       median 2, max 8               99            0.158 / 0.223 / 0.268
+      RB < 0.42     73        73 lakh        36       median 1.5, max 9             63            0.397 / 0.407 / 0.415
+      CB < 0.42     94        94 lakh        39       median 2, max 9               81            0.386 / 0.399 / 0.409
+      · AD triggers in 99 of the 126 months, CB in 94, RB in 73. Every RB month is a CB month; 69 months hold all three.
+      · A fresh crossing is a trigger whose previous session was above the line. The rest are months that opened with
+        the line already below it (RB 10, CB 13). The first trigger falls at a median 7th-8th session of its month
+        (quartiles 2nd-3rd to 13th-14th).
+      · The first reading below the line is usually just below it. H4's bins hold: AD ≤ 0.1 11, 0.1-0.2 32, 0.2-0.3
+        56; RB ≤ 0.36 4, 0.36-0.39 8, 0.39-0.42 61; CB ≤ 0.36 5, 0.36-0.39 25, 0.39-0.42 64.
+      · By era (2016-19 / 2020-22 / 2023-26): AD 32 / 28 / 39, RB 25 / 19 / 29, CB 33 / 24 / 37.
 
-3 · CONTROLS
-    C1 RANDOM DAYS        the same style and the same number of tranches, on sessions drawn uniformly without
-                          replacement from the window's sessions: 10,000 draws.
-    C2 SHIFTED CALENDAR   the trigger calendar shifted circularly by every offset 1 … n−1 over the window's n
-                          sessions — all of them, an exact permutation distribution that keeps the triggers' count,
-                          clustering and spacing and moves only their dates.
-    C3 SAME DAYS, INDEX   the same flows on the same dates into Nifty 50 and into Nifty 500.
-    C4 MONTHLY SIP        the same ₹2.66 crore in equal parts on the first session of each month after the window
-                          opens (2016-08 → 2026-12), into the same style.
-    C5 EQUAL WEIGHT       the baseline style (H3, and the benchmark of Brinson-Fachler).
-    Each style's weights are computed once for every session of the window; C1, C2 and the event study read them.
+3 · CONTROLS — per program
+    C1 RANDOM MONTHS       the same number of tranches, at most one a month: that many of the window's 126 months
+                           drawn without replacement, and one session drawn uniformly within each: 10,000 draws.
+    C2 SHIFTED CALENDAR    the program's own trigger calendar shifted circularly by every offset 1 … n−1 over the
+                           window's n sessions — all of them, an exact permutation distribution that keeps the count
+                           and spacing of the tranches and moves only their dates.
+    C3 SAME DAYS, INDEX    the same flows on the same dates into Nifty 50 and into Nifty 500.
+    C4 MONTHLY SIP         the program's total money in equal parts on the first session of every month 2016-08 →
+                           2026-12 (125 purchases), into the same style.
+    C6 SAME MONTHS, RANDOM DAY   the program's own months, with one session drawn uniformly within each in place of
+                           the trigger session: 10,000 draws. It keeps which months bought and moves only the day.
+    C5 EQUAL WEIGHT        the baseline style (H3, and the benchmark of Brinson-Fachler).
+    Each style's weights are computed once for every session of the window; C1, C2, C6 and the event study read them.
 
-4 · HYPOTHESES (α = 5 %; Holm across the three styles within each hypothesis)
+4 · HYPOTHESES (α = 5 %; Holm across the nine programs within each hypothesis — across the six ERC and HRP programs
+    for H3 — as one family)
     H1 TIMING   The program's XIRR beats the shifted calendars': one-sided p = the share of C2's n−1 programs whose
                 XIRR is at least the program's. C1 reported beside it. Event study, the same test on the mean forward
                 return of the tranches at 21, 63, 126, 252 and 504 sessions against the mean over every session of the
                 window (only tranches whose horizon is complete count), with a 95 % interval for the difference from a
                 stationary block bootstrap (Politis-Romano, mean block 63 sessions, 5,000 draws). XIRR and 252 sessions
                 are the primary readings; the other horizons are reported.
+    H1b THE DAY Within the months it bought, the trigger session beats a random session of the same month: one-sided
+                p = the share of C6's draws whose XIRR is at least the program's.
     H2 OVER THE INDEX   Each program against C3 Nifty 50 on the same flows: the daily difference of the two
                 time-weighted returns, Newey-West t (lag 10), two-sided.
-    H3 STYLE    ERC and HRP against Equal Weight on the same flows: the H2 test.
-    H4 DOSE     Deeper washouts pay more: Spearman ρ between a tranche's A/D and its 252-session forward return is
-                below 0, one-sided, its 95 % interval from resampling the 38 selloffs whole (cluster bootstrap,
-                5,000 draws); the mean by bin (≤ 0.1, 0.1-0.2, 0.2-0.3) shown.
-    ROBUSTNESS (decides nothing): eras 2016-19, 2020-22, 2023-26; the program without March 2020; once per selloff.
+    H3 STYLE    ERC and HRP against Equal Weight on the same trigger and flows: the H2 test.
+    H4 DOSE     Deeper readings pay more: Spearman ρ between a tranche's reading on its trigger session and its
+                252-session forward return is below 0, one-sided, its 95 % interval from resampling the line's selloffs
+                whole (cluster bootstrap, 5,000 draws); the mean by bin (AD ≤ 0.1, 0.1-0.2, 0.2-0.3; RB and CB ≤ 0.36,
+                0.36-0.39, 0.39-0.42) shown.
+    ROBUSTNESS (decides nothing): eras 2016-19, 2020-22, 2023-26; the program without March 2020; once per selloff
+    against its own shifted calendars; C4. The three triggers' programs overlap (69 months in common), so they are set
+    side by side and nothing compares them formally.
 
-5 · THE HOLDING — every measure per style at END, and month by month along the way where a measure has a path.
+5 · THE HOLDING — every measure per program at END, and month by month along the way where a measure has a path.
     Risk geometry reads the sleeves' weekly (Friday) log returns over the 156 weeks to END, Ledoit-Wolf shrunk, with the
     whole window (2016-07 → END) beside it: weekly, because silver and the US sleeves close after India and daily
     correlations understate their co-movement. Measures about days (VaR, drawdowns, tracking error, variance ratios,
     Hurst, transfer entropy) read daily returns. The holding's return path is its time-weighted return from the first
     purchase (purchases are flows, not returns). GROUPS (Theil, Brinson-Fachler, group HHI): Indian broad — Nifty 50,
     Nifty 500, Midcap 50 · Indian sectors — the 14 sector and theme indices · precious metals — gold, silver · US
-    equity — Nasdaq 100, S&P 500.
+    equity — Nasdaq 100, S&P 500. In 5.6 the trigger's own line is the breadth series, and 5.2's absorption ratio is
+    read on the program's trigger sessions against the rest.
 
     5.1 WEIGHT GEOMETRY & CONCENTRATION
         HHI · effective N = 1/HHI · Shannon H, efficiency H/ln N, entropy effective N exp(H) (Hill number of order 1)
@@ -109,9 +145,9 @@ computed; the data build below computes none)
     5.6 INFORMATION THEORY & TIME-SERIES DYNAMICS
         Mutual information (quantile-binned, Miller-Madow corrected, against 200 shuffles; beside the Gaussian
         −½ ln(1 − ρ²), so the non-linear part shows) between the holding and Nifty 50 and between sleeves · transfer
-        entropy (3 quantile bins, lag 1, daily, 200 shuffled-source surrogates): net flow per sleeve; A/D → Nifty 50
-        and A/D → the holding · Lo-MacKinlay variance ratios at q = 2, 5, 10, 20, heteroskedasticity-robust z ·
-        Hurst exponent, Anis-Lloyd corrected R/S and DFA.
+        entropy (3 quantile bins, lag 1, daily, 200 shuffled-source surrogates): net flow per sleeve; the line →
+        Nifty 50 and the line → the holding, and back · Lo-MacKinlay variance ratios at q = 2, 5, 10, 20,
+        heteroskedasticity-robust z · Hurst exponent, Anis-Lloyd corrected R/S and DFA.
     5.7 FACTOR EXPOSURE & BENCHMARK OVERLAP
         Active share against 1/N, Equal Weight's holding and Nifty 50 · tracking error and information ratio against
         C3 Nifty 50 (daily time-weighted) · weekly loadings, Newey-West, on Market (Nifty 500), Size (Smallcap 250 −
@@ -128,216 +164,17 @@ computed; the data build below computes none)
         and over C3 Nifty 50) · deviation of the END weights from Equal Weight, inverse volatility, ERC and half-Kelly
         (long-only, fully invested, μ shrunk to the grand mean, James-Stein): L1/2 (active share), L2, KL.
 
-PRE-STATED EXPECTATION. A session when more than three in four moving companies fell is usually inside a selloff, and
-a year after one the market has more often been higher than a year after an average day — but ten years hold only 38
-selloffs, so intervals will be wide, and 2016-26 was a strong decade for Indian equities, so most of any program's gain
-is the market's. Held to one end date, every tranche's timing edge is diluted by the years it sits: H1 on XIRR is likely
-weak even if 252-session returns lean positive. H2: the gold, silver and US sleeves lifted every style in 2020-26
-(sip_test), so the styles likely lead Nifty 50, not significantly. H3: ERC and HRP within noise of Equal Weight, with
-shallower drawdowns. H4: no view.
+RUNS. research/etf_breadth_monthly_ad.pkl, _rb.pkl and _cb.pkl, each run once, after a synthetic run of all three. The
+    engine keeps the earlier every-session rule only to check that its setup still reproduces the earlier A/D run's
+    flags, tranches, values and forward returns exactly; no every-session program is run again.
 
-RESULT — recorded after the single run (2026-12-18; research/etf_breadth_run.pkl, read by
-`python3 research/etf_breadth_deploy.py report`).
-═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-266 triggers in 2,570 sessions, 38 selloffs, ₹2.66 crore per style; every value read at the close of 2026-12-17.
-
-              XIRR (× money in)   C2 median   p C2   Holm   Nifty 50 same flows   Nifty 500   monthly SIP
-    EW        14.85 % (2.20)      14.76       0.357  1.00   10.99 % (1.78)        12.47 %     14.77 %
-    ERC       15.01 % (2.22)      14.97       0.407  1.00   10.99 % (1.78)        12.47 %     14.98 %
-    HRP       14.83 % (2.20)      14.78       0.363  1.00   10.99 % (1.78)        12.47 %     14.77 %
-
-H1 TIMING — not supported. Each program's XIRR sits in the middle of its 2,569 shifted calendars (p 0.36-0.41, Holm
-    1.00) and of C1's 10,000 random-day draws (p 0.30-0.36). Buying on breadth washouts rather than on other days added
-    0.05-0.09 points a year, and a monthly SIP of the same money earned the same. Event study, tranches bought after a
-    trigger against the average session: +0.2 points at 21 sessions; +0.8-0.9 at 63 (95 % CI about [−0.2, +2.1], p
-    0.14-0.15); +0.06-0.26 at 252 (CI about ±3, p 0.43-0.46, Holm 1.00); −0.5-0.7 at 504. Any bounce lasts about a
-    quarter and is gone within a year. The first trigger of each selloff only: 14.34-14.65 %, with 91-97 % of its
-    shifted calendars at least as good. The first washout day was usually early.
-H2 OVER NIFTY 50 — not significant. The daily time-weighted difference is +1.8 to +2.1 %/yr (Newey-West t 0.77-1.04,
-    Holm 0.90); +0.9 to +1.1 over Nifty 500. On money in the gap is real (2.20× against 1.78×), but over ten years of
-    daily returns it is within noise, and 5.7 places it in the gold and US sleeves.
-H3 STYLE — not supported. ERC −0.04 %/yr (t −0.04), HRP −0.22 %/yr (t −0.23) against Equal Weight; Holm 1.00. As
-    expected, the same return with shallower drawdowns: maximum drawdown −30.0 % (ERC) and −29.6 % (HRP) against
-    −33.7 % (EW), all in the Covid crash, back to the peak in 81 and 80 sessions against 100.
-H4 DOSE — supported, all three styles. Spearman ρ between A/D and the 252-session return is −0.20 (EW), −0.20 (ERC)
-    and −0.21 (HRP). The selloff cluster bootstrap's 95 % interval excludes 0 (EW [−0.34, −0.04]); one-sided p
-    0.004-0.007, Holm 0.011-0.013. EW's means by bin: A/D ≤ 0.1, 37 tranches, +23.5 %; 0.1-0.2, 89 tranches, +17.6 %;
-    0.2-0.3, 110 tranches, +14.9 %; every session +17.0 %. The tranches between 0.2 and 0.3 did worse than an average
-    day. They are the largest bin, and they cancel the deep ones in H1.
-    Post-hoc checks, not pre-registered, which decide nothing:
-      · The ≤ 0.1 bin draws on 19 different selloffs.
-      · Leaving out any one selloff keeps ρ in [−0.24, −0.16]; without March 2020 it is −0.18 to −0.19.
-      · Across selloffs (deepest A/D against mean return, 35 selloffs) ρ is −0.12 to −0.14. Within selloffs (both
-        demeaned) it is −0.11. The pooled −0.20 is both together; neither is strong alone.
-      · Buying only each selloff's deepest day would have earned +19.7 % over 252 sessions, against +17.0 % for every
-        session. That day is known only afterwards.
-ROBUSTNESS. In every era (2016-19, 2020-22, 2023-26) each program beat Nifty 50's XIRR on the same flows by 2.8-6.1
-    points, and its 252-session return matched the era's average day within 0.7. Without March 2020 the XIRR is
-    14.56-14.77 %.
-
-THE HOLDING at END. Values for EW, ERC and HRP: ₹5.86, 5.92 and 5.86 crore on ₹2.66 crore net of cost.
-5.1 Every style holds all 21 sleeves. Effective N 20.2 / 17.7 / 17.3; H/ln N 0.99 / 0.98 / 0.97; Gini 0.11 / 0.19 /
-    0.23; top 5 30 / 40 / 41 %. ERC and HRP tilt to gold (10.8 %), Nasdaq 100 (9.4 / 8.9) and S&P 500 (8.0 / 8.6):
-    precious metals and US equity are 33-34 % of them against 23 % of EW. ERC's Theil index is mostly between groups
-    (0.066 of 0.077), so its tilt is by group, not within one.
-5.2 Weight diversification overstates risk diversification. One principal component carries 91 % (EW), 76 % (ERC)
-    and 78 % (HRP) of the holding's variance. The effective number of bets is 1.42 / 2.03 / 2.07, against 17-20 by
-    weight or by %CTR; diversification ratio 1.60 / 1.73 / 1.74. Realty, metal and PSU banks carry the most of EW's
-    risk (%CTR 9.7, 8.1, 7.9); silver and Nasdaq 100 carry the most of ERC's (9.7, 8.8). The absorption ratio (top 5
-    of 21 eigenvalues) averaged 0.825 on trigger sessions and 0.826 on the rest: breadth washouts did not come with
-    unusually concentrated correlation. Average pairwise correlation 0.45 over three years, 0.47 over the window,
-    where falling weeks read 0.36 against 0.30 in rising ones.
-5.3 Every sleeve made money on its own cost: the least was FMCG (+31-38 %), the most Nasdaq 100 (+227-253 %). Omega
-    and the payoff ratio are therefore unbounded. 18 of 21 sleeves beat Nifty 50 bought with their own flows.
-    Brinson-Fachler against Equal Weight's holding, in points on cost:
-      ERC +2.00 = allocation +4.74, selection −4.00, interaction +1.26.
-      HRP −0.21 = allocation +4.01, selection −5.88, interaction +1.67.
-    Both gained by holding more gold and US equity. Both gave it back inside Indian sectors (selection −4.42 / −6.46),
-    where they favour the lower-volatility sectors, and those rose less.
-5.4 Daily skew −1.2 to −1.3, excess kurtosis 12.5-14.2.
-      · VaR99: historical 2.4 / 2.2 / 2.1 %, Cornish-Fisher 5.0 / 4.8 / 4.7 %. At this kurtosis Cornish-Fisher is
-        outside its valid range and overshoots; historical CVaR99 (3.9 / 3.6 / 3.5 %) is the figure to use.
-      · Ulcer index 6.3 / 5.4 / 5.2.
-      · Weekly β to Nifty 50 0.84 / 0.73 / 0.72; downside β 0.91 / 0.83 / 0.81, higher in falling weeks.
-      · Up/down capture: 0.92 / 0.73 (EW), 0.81 / 0.55 (ERC), 0.80 / 0.54 (HRP).
-      · Lower-tail dependence 0.78-0.80: in four of Nifty 50's five worst-decile weeks, the holding was in its own
-        worst decile. Diversification mostly fails in a crash.
-5.5 The minimum spanning tree (20 edges, length 14.46) has its hubs at Nifty 500, S&P 500 and the PSE index. HRP's
-    tree cuts into three clusters (silhouette 0.34): the 17 Indian indices, the two US indices, and gold with silver.
-    Persistent homology: β0 merges to one component at ε 1.32, and there is a single β1 loop with persistence 0.025.
-    The correlation geometry is a tree, with no real cycles. ERC and HRP put less weight on central sleeves
-    (weight-averaged eigenvector centrality 0.040 against 0.046 for EW's holding).
-5.6 Transfer entropy runs from prices to breadth, not the other way:
-      · Nifty 50 → A/D and holding → A/D are significant (p 0.005).
-      · A/D → Nifty 50 (p 0.42-0.46) and A/D → holding (p 0.08-0.18) are not.
-    A day's breadth tells nothing about the next day's prices that the prices had not already said, which is
-    consistent with H1.
-      · Binned mutual information sits below the Gaussian value for the same ρ (0.50-0.59 against 0.72-0.91 nats; 5
-        bins lose information), so no dependence beyond correlation shows. The largest non-linear excess between
-        sleeves is +0.02.
-      · 122 of the 420 directed sleeve pairs carry significant transfer entropy. The net leaders are S&P 500, Nasdaq
-        100 and silver, which close after India: a time-zone lag.
-      · Variance ratios 1.01-1.17 at q = 2-20, every |z| < 1. Hurst R/S 0.53-0.54, DFA 0.50-0.51. A random walk at
-        these horizons.
-5.7 Five Indian factors: R² 0.91 / 0.83 / 0.84, α +2.3 / +3.6 / +3.6 %/yr (t 1.7 / 2.1 / 2.2). Adding gold and US
-    equity: R² 0.96, α −0.8 / −1.0 / −0.8 %/yr (t −0.9 to −1.3). The apparent alpha is the gold and US exposure (β
-    0.13-0.21, t 12-33). Market carries 73-84 % of the variance; effective factor count 1.3-1.7. Active share against
-    Nifty 50 96 %; tracking error 7.0 / 8.5 / 8.3 %, information ratio 0.29 / 0.24 / 0.22.
-5.8 Liquidity and sizing:
-      · At 20 % of each fund's 20-session traded value, the largest position takes 5.1 / 5.0 / 5.5 days to sell (MNC,
-        MNC, Consumption); 0.7-0.8 days value-weighted. A one-day exit needs a program five times smaller.
-      · Liquidity-adjusted VaR99 is 48-58 % above VaR99 (EW ₹21.1 lakh against ₹14.2 lakh). Spreads read off daily
-        highs and lows (Corwin-Schultz) are noisy and likely overstate it.
-      · Purchases come to 11 %/yr of the average holding; at 10 bp that costs 0.011 %/yr.
-      · James-Stein shrinks the sleeves' means fully to their grand mean (intensity 1.00): ten years cannot tell them
-        apart. Half-Kelly therefore collapses to minimum variance, 56-66 % active against the holdings.
-      · The holdings drifted from their targets: EW is 8.4 % active from 1/N, and ERC is 15.2 % from the app's ERC at
-        END.
-
-AGAINST THE PRE-STATED EXPECTATION: H1 null, as expected (weaker even than expected at 252 sessions); H2 a lead
-without significance, as expected; H3 the same return with shallower drawdowns, as expected. H4 was the open
-question, and it is the one finding.
-
-VERDICT. A whole-market A/D below 0.3 is not a better day to deploy than any other. The program matched random days,
-shifted calendars and a monthly SIP to within 0.1 point of XIRR. Depth matters: the deeper the washout, the better the
-next year (ρ −0.20, significant after Holm). But the 0.2-0.3 days, which are most of the triggers, did worse than an
-average day. The holding beat Nifty 50 by about 4 points of XIRR because of what it holds (gold and US equity), not
-when it bought; with those two factors in the model, alpha is zero. Its 21 positions behave like about two independent
-bets. A deeper threshold (0.1-0.15) is a new hypothesis drawn from these bins, and only data after 2026-12-17 can test
-it.
-
-6 · EXTENSION — two more triggers (pre-registered after the A/D run, before either trigger's return is computed)
-═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-THE QUESTION (owner, 2026-12-18, after the A/D result): "Also add to the study if portfolio deployed on relative
-    breadth below 0.42 and custom breadth below 0.42 along with the current study."
-
-TRIGGERS. Vyapti's own oscillators on the same universe, read from the same panel (indicators.compute_panel), as the
-    app shows them:
-      RB · Relative Breadth < 0.42, Vyapti's oversold zone line. RB = (Z + CB) ÷ 2, where Z is the mean of CB's 2, 3, 5,
-           8, 13 and 21-session averages.
-      CB · Custom Breadth < 0.42. CB is a 10-session EMA of advancers ÷ (advancers + decliners), seeded with the first
-           10-session average.
-    Both exist from 2016-08-01: the EMA's seed takes the first nine sessions. Vyapti fills RB's averages with what it
-    has (min_periods 1) until 2016-08-29, and those values are used as the app shows them.
-    Known before this was written (no return was looked at):
-      · RB: 492 of the 2,570 window sessions; 36 selloffs (the 20-session gap rule); 104 runs, the longest 25
-        sessions, median 3. Trigger readings run 0.257-0.420, with quartiles 0.368 / 0.392 / 0.407.
-      · CB: 578 sessions; 39 selloffs; 144 runs, the longest 23, median 3. Readings run 0.236-0.420, with quartiles
-        0.355 / 0.384 / 0.403.
-      · Overlap: 463 sessions are both RB and CB triggers. 161 of the 266 A/D days are RB days, and 204 are CB days.
-    Both are smoothed, so triggers come in runs: the program buys every session of an oversold stretch, and puts more
-    money into long stretches (2018-19 hold 178 RB and 190 CB triggers).
-PROGRAM, CONTROLS, TESTS. As sections 2-4, per trigger, with ₹4.92 crore (RB) and ₹5.78 crore (CB) per style.
-    · C2 shifts each trigger's own calendar.
-    · H4 reads the trigger's own value; its bins are ≤ 0.36, 0.36-0.39 and 0.39-0.42.
-    · Holm runs across the six new programs (three styles × two triggers) within each hypothesis: the extension is one
-      new family. The A/D readings stay as recorded above and are not re-tested.
-    · Robustness as before. Nothing compares one trigger with another formally: the three triggers' programs overlap,
-      and they are reported side by side, deciding nothing.
-HOLDING. All of section 5 for each new program. In 5.6 the trigger's own series takes A/D's place in the transfer
-    entropy, and 5.2's absorption ratio is read on that trigger's sessions.
-RUNS. research/etf_breadth_run_rb.pkl and research/etf_breadth_run_cb.pkl, each run once, after a synthetic run of
-    both. The code is generalised to take a trigger. The A/D setup (its flags, tranches, values and forward returns)
-    is checked to come out identical to the recorded run's before either new run, and the A/D run is not repeated.
-PRE-STATED EXPECTATION, written knowing the A/D result: H1 null for both. RB and CB catch most of the deep A/D days, but
-    add over 300 shallower ones, and the A/D run found shallow days no better than average. H2 and H3 as for A/D: they
-    follow what the book holds, not when it bought. H4 weaker than A/D's: the readings are compressed into 0.24-0.42 and
-    smoothed over ten sessions.
-
-RESULT (extension) — recorded after the two runs (2026-12-18; `python3 research/etf_breadth_deploy.py compare`, and
-`report --trigger rb` / `--trigger cb`).
-═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-                       XIRR (× money in)                  C2 median           p C2                Nifty 50 same flows
-    A/D < 0.3  (266)   14.85 / 15.01 / 14.83 (2.20-2.22)  14.76 / 14.97 / 14.78  0.36 / 0.41 / 0.36   10.99 % (1.78)
-    RB  < 0.42 (492)   15.10 / 15.22 / 15.02 (2.34-2.36)  14.72 / 14.92 / 14.77  0.25 / 0.27 / 0.24   11.17 % (1.87)
-    CB  < 0.42 (578)   15.01 / 15.15 / 14.95 (2.31-2.34)  14.72 / 14.92 / 14.78  0.31 / 0.32 / 0.30   11.09 % (1.85)
-    (EW / ERC / HRP. The monthly SIP of the same money earns 14.77 / 14.98 / 14.77 % for every trigger.)
-
-H1 TIMING — not supported for either trigger. Each program is 0.17-0.38 points above its shifted calendars' median
-    (p 0.24-0.32; Holm across the six programs 1.00).
-    C1 reads p 0.001-0.003 (RB) and 0.010-0.014 (CB). It is not the test, and it is not evidence. Random single days
-    spread the money evenly, while these triggers buy in runs of up to 25 sessions, so C1's spread is far narrower
-    than any clustered calendar's. The synthetic run, whose trigger had no link to prices, put its program at C1's
-    other extreme (p 0.9999) for the same reason. C2 keeps the runs and decides, as section 3 set out.
-    Event study: tranches bought on these triggers returned 0.7-1.7 points LESS than an average session over the next
-    252 sessions (RB −1.36 / −0.69 / −0.88, CB −1.66 / −1.04 / −1.19; p 0.55-0.76), after +0.3-0.7 points at 63
-    sessions. Only the first trigger of each selloff: 14.64-14.93 %, mid-distribution (p 0.37-0.65).
-H2 OVER NIFTY 50 — not significant. +1.7 to +2.0 %/yr on the daily time-weighted difference (t 0.73-1.01; Holm 1.00).
-H3 STYLE — not supported. ERC +0.01 and −0.07 %/yr, HRP −0.16 and −0.26 %/yr against Equal Weight (|t| ≤ 0.27).
-H4 DOSE — not supported. Spearman ρ −0.03 to −0.04 (RB) and −0.05 to −0.06 (CB); one-sided p 0.21-0.41; Holm 1.00.
-    By bin (EW), only the deepest readings did better than an average session's +17.0 %:
-      RB: ≤ 0.36, 88 tranches, +19.8 %; 0.36-0.39, 125, +12.7 %; 0.39-0.42, 233, +15.7 %.
-      CB: ≤ 0.36, 150 tranches, +17.7 %; 0.36-0.39, 161, +14.2 %; 0.39-0.42, 212, +14.6 %.
-    This is A/D's shape (the deepest band best, the rest at or below an average day), without its significance.
-ROBUSTNESS. Every era beat Nifty 50's XIRR on the same flows by 3.2-6.1 points. Without March 2020, the XIRR is
-    14.71-14.92 %.
-
-THE HOLDING. Values at END for EW, ERC and HRP:
-      · RB: ₹11.55, 11.63 and 11.49 crore on ₹4.92 crore.
-      · CB: ₹13.39, 13.50 and 13.35 crore on ₹5.77 crore.
-    Section 5's readings are A/D's to the second decimal almost everywhere: every style holds the same book, and
-    bought it over the same decade. Effective N is 20.1 / 17.7 / 17.5, effective bets 1.43 / 2.03-2.04, maximum
-    drawdown −33.7 / −30.1 / −29.8 % (Covid). The five-factor α of +2.3 to +3.7 %/yr becomes −0.8 to −1.2 %/yr (t −1.0
-    to −1.5) once gold and US equity enter. Brinson-Fachler against EW: ERC +1.6 to +1.9 points, HRP −0.7 to −1.2.
-    Size is what differs. The largest position now takes 9.4-11.5 days (RB) and 11.0-13.1 days (CB) to sell at 20 %
-    of its fund's traded value, against about 5 for A/D.
-5.6 differs too. The smoothed oscillators show transfer entropy toward the next day's prices: RB → Nifty 50 +0.0017
-    nats (p 0.035-0.065), CB → Nifty 50 +0.0030 (p 0.010-0.015), and both → the holding (p ≤ 0.010). Prices → breadth
-    is about 2-4.5 times larger (p 0.005). These readings decide nothing:
-      · The shuffled-source null ignores the oscillators' own persistence, so their p-values are likely optimistic.
-      · 0.002-0.003 nats is a sliver of the next day's uncertainty.
-      · The event study and H1 show no money in it.
-    The absorption ratio averaged 0.818-0.819 on trigger sessions against 0.828 on the rest.
-
-AGAINST THE PRE-STATED EXPECTATION: H1 null, H2 and H3 as for A/D, and H4 weaker than A/D's (here null), all as
-expected. The 252-session shortfall after these triggers (−0.7 to −1.7 points, not significant) is in the direction
-the A/D bins suggested: more shallow days than deep ones.
-
-VERDICT (three triggers). None of Vyapti's three breadth lines is a better time to deploy than any other day. A/D below
-0.3, Relative Breadth below 0.42 and Custom Breadth below 0.42 each put their programs within 0.4 points of XIRR of
-their own shifted calendars and of a monthly SIP. The year after an oversold reading was, if anything, slightly
-worse than average. Only A/D's depth carried a signal. Every program's 4-point lead over Nifty 50 is what the book holds
-(gold and US equity), whichever trigger bought it.
+PRE-STATED EXPECTATION, written knowing the every-session results (H1 null on all three lines; the programs' lead over
+Nifty 50 came from the gold and US sleeves; on A/D, deeper days did better). Capped at one a month, each program buys in
+most months (AD in 99 of 126), so it is close to a monthly SIP of the same money: XIRR within a few tenths of C4 and of
+C2's median, H1 null. H1b likely null too: the first reading below the line is usually a fresh, shallow crossing early
+in a fall, and the A/D bins found shallow days no better than average. H2 a lead without significance and H3 the same
+return with shallower drawdowns, because both follow what the book holds. H4 weaker than on every session for AD (only
+11 tranches read ≤ 0.1), and for RB and CB the deep bins (4 and 5 tranches) are too thin to read.
 """
 from __future__ import annotations
 
