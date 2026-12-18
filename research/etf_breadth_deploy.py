@@ -175,6 +175,92 @@ C2's median, H1 null. H1b likely null too: the first reading below the line is u
 in a fall, and the A/D bins found shallow days no better than average. H2 a lead without significance and H3 the same
 return with shallower drawdowns, because both follow what the book holds. H4 weaker than on every session for AD (only
 11 tranches read ≤ 0.1), and for RB and CB the deep bins (4 and 5 tranches) are too thin to read.
+
+RESULT — recorded after the three runs (2026-12-18; `python3 research/etf_breadth_deploy.py compare`, and `report
+--trigger ad|rb|cb`).
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+Every value read at the close of 2026-12-17. EW / ERC / HRP, XIRR % (× money in):
+
+                       XIRR                          C2 median (p)                C6 median (p)             Nifty 50
+    AD < 0.3   (99)    14.79 / 14.95 / 14.72         14.76 / 14.97 / 14.78       14.78 / 14.96 / 14.75     10.87 (1.78)
+                       (2.21 / 2.24 / 2.21)          (0.44 / 0.55 / 0.70)        (0.48 / 0.54 / 0.69)
+    RB < 0.42  (73)    14.67 / 14.90 / 14.74         14.80 / 14.99 / 14.79       14.72 / 14.94 / 14.78     10.59 (1.73)
+                       (2.15 / 2.17 / 2.16)          (0.65 / 0.62 / 0.59)        (0.75 / 0.74 / 0.74)
+    CB < 0.42  (94)    14.72 / 14.93 / 14.76         14.75 / 14.97 / 14.79       14.70 / 14.91 / 14.74     10.81 (1.77)
+                       (2.20 / 2.23 / 2.21)          (0.58 / 0.60 / 0.56)        (0.37 / 0.38 / 0.26)
+    The monthly SIP of the same money earns 14.77 / 14.98 / 14.77 % on every trigger. Money in: ₹0.99, 0.73 and 0.94
+    crore per style.
+
+H1 TIMING — not supported, on any line. All nine programs sit at or below the middle of their 2,569 shifted calendars (p
+    0.44-0.70; Holm across the nine 1.00) and of C1's random months (p 0.43-0.67). Each is within 0.13 points of XIRR of
+    its shifted calendars' median and within 0.10 of the monthly SIP. Event study, 252 sessions after a tranche against
+    every session: AD −0.4 to −0.6 points (p 0.69-0.75), RB −2.3 to −2.9 (95 % CI about [−6, +0.7], p 0.89-0.92), CB
+    −1.5 to −2.0 (p 0.87-0.89); Holm 1.00. Only RB's first 21 sessions lean either way (−0.7 to −0.9, p 0.97): the month
+    after RB's first close below 0.42 was weaker than an average month. Once per selloff: AD 14.34-14.65 %, with 94-98 %
+    of its shifted calendars at least as good; RB 14.64-14.92 % and CB 14.70-14.93 %, mid-distribution.
+H1b THE DAY — not supported. Within the months each program bought, a random session of the same month did as well
+    (p 0.26-0.75, Holm 1.00). C6 is tight (s.d. 0.04-0.06 points of XIRR), and every program is within 0.06 points of
+    its median: the trigger day inside a month changes almost nothing.
+H2 OVER NIFTY 50 — not significant. The daily time-weighted difference is +1.8 to +2.1 %/yr (Newey-West t 0.76-1.05;
+    Holm 1.00); +0.8 to +1.2 over Nifty 500. On money in, 2.15-2.24× against Nifty 50's 1.73-1.78×: 3.9-4.3 points of
+    XIRR, from what the book holds (5.7).
+H3 STYLE — not supported. ERC −0.02 / +0.07 / −0.01 %/yr and HRP −0.25 / −0.08 / −0.20 %/yr against Equal Weight
+    (AD / RB / CB; |t| ≤ 0.27, Holm 1.00), with shallower drawdowns.
+H4 DOSE — not supported after Holm. AD ρ −0.18 to −0.21 (one-sided p 0.05-0.09) and RB ρ −0.21 (p 0.03-0.04) lean
+    the expected way; with the nine programs corrected, Holm 0.30-0.38. CB leans the other way, ρ +0.16 to +0.17 (p
+    0.96). EW's means by bin, against every session's +17.0 %:
+      AD: ≤ 0.1, 11 tranches, +20.9 %; 0.1-0.2, 26, +19.8 %; 0.2-0.3, 52, +14.0 %.
+      RB: ≤ 0.36, 4, +18.4 %; 0.36-0.39, 7, +10.3 %; 0.39-0.42, 55, +14.4 %.
+      CB: ≤ 0.36, 4, +18.4 %; 0.36-0.39, 24, +12.2 %; 0.39-0.42, 56, +16.1 %.
+    On every line the shallowest, largest bin did worse than an average session. Post-hoc, deciding nothing: CB's
+    positive ρ comes from across selloffs (+0.30 to +0.33, a selloff's deepest first-of-month reading against its mean
+    return); within selloffs it is −0.29 to −0.31, as for RB (−0.38 to −0.41).
+ROBUSTNESS. In every era each program beat Nifty 50's XIRR on the same flows by 2.9-6.2 points. Its 252-session
+    return matched the era's average session within 0.2 for AD in 2016-22, and fell short in 2023-26 on every line (AD
+    −1.4 to −1.8, RB −3.9 to −4.2, CB −4.0 to −4.6). Without March 2020 the XIRR is 14.60-14.92 %.
+
+THE HOLDING at END. EW / ERC / HRP, ₹ crore on cost net of 10 bp: AD 2.19 / 2.21 / 2.19 on 0.99; RB 1.57 / 1.59 /
+1.57 on 0.73; CB 2.07 / 2.09 / 2.07 on 0.94. Section 5's readings barely move between the lines: each style holds the
+same book, bought across the same decade.
+5.1 Effective N 20.2 / 17.5-17.7 / 17.3-17.5; Gini 0.11 / 0.19-0.20 / 0.22-0.23; top 5 30 / 40-41 / 40-41 %. Precious
+    metals and US equity are 23 % of EW and 32-35 % of ERC and HRP.
+5.2 One principal component carries 91 % (EW), 75-76 % (ERC) and 78-79 % (HRP) of the variance; the effective number
+    of bets is 1.42-1.44 / 2.02-2.06 / 2.00-2.05; diversification ratio 1.60 / 1.73-1.74 / 1.73-1.74. The absorption
+    ratio averaged 0.822-0.824 on trigger sessions against 0.826 on the rest.
+5.3 Every sleeve made money on its own cost: the least FMCG (+27 to +37 %), the most Nasdaq 100 (+218 to +257 %); Omega
+    and the payoff ratio are unbounded, and 18 of 21 sleeves beat Nifty 50 bought with their own flows. Brinson-Fachler
+    against EW: ERC +2.1 to +2.6 points, HRP −0.8 to +0.9. Allocation to gold and US equity gains for both; selection
+    inside Indian sectors gives most of it back (ERC −4.2 to −4.4, HRP −5.4 to −6.1).
+5.4 Maximum drawdown −33.6 to −33.7 % (EW), −29.9 to −30.0 % (ERC), −29.6 to −29.7 % (HRP), all in the Covid crash
+    (2020-01-17 → 2020-03-23), recovered in 100 / 81 / 80-81 sessions. Daily skew −1.2 to −1.3, excess kurtosis
+    12.4-14.2; Cornish-Fisher VaR99 overshoots (4.7-5.0 %), historical CVaR99 is 3.5-4.0 %. Down-capture 0.73 (EW),
+    0.53-0.55 (ERC, HRP); lower-tail dependence 0.76-0.82.
+5.5 The minimum spanning tree (length 14.46, hubs Nifty 500, S&P 500, PSE) and HRP's three clusters (India, US, gold
+    with silver; silhouette 0.34) are the book's, not the program's. ERC and HRP put less weight on central sleeves
+    (weight-averaged eigenvector centrality 0.040 against 0.046 for EW).
+5.6 Prices lead every line (Nifty 50 → line, p 0.005). A/D → Nifty 50 is nothing (p 0.42-0.46); RB → Nifty 50 +0.0017
+    nats (p 0.04-0.07) and CB → Nifty 50 +0.003 (p 0.01-0.02) are slivers, and their shuffled-source null ignores the
+    oscillators' persistence. The holdings' variance ratios are 1.01-1.18 at q = 2-20, every |z| ≤ 1.0; Hurst R/S
+    0.52-0.54, DFA 0.50-0.53. 122 of 420 sleeve pairs carry transfer entropy, led by S&P 500, Nasdaq 100 and silver (the
+    time-zone lag).
+5.7 Five Indian factors: α +2.3 to +2.4 (EW, t 1.7) and +3.5 to +3.8 %/yr (ERC, HRP; t 2.1-2.2). With gold and US
+    equity added, R² 0.95-0.97 and α −0.7 to −1.1 %/yr (t −0.9 to −1.4): the apparent alpha is those two sleeves.
+    Active share against Nifty 50 96 %; tracking error 7.0-8.7 %, information ratio 0.22-0.30.
+5.8 The holdings are small: the slowest sleeve (MNC or Consumption) takes 1.3-2.1 days to sell at 20 % of its fund's
+    traded value, 0.2-0.3 days value-weighted. Liquidity-adjusted VaR99 is 48-58 % above VaR99. Purchases are about
+    11 %/yr of the average holding, 0.011 %/yr at 10 bp. EW is 8.5-8.6 % active from 1/N at END, ERC 15.4-15.6 % from
+    the app's ERC, HRP 19.5-19.7 % from its own target.
+
+AGAINST THE PRE-STATED EXPECTATION: as expected on every count. Capped at one a month, each program is a monthly SIP
+by another name: within about a tenth of a point of XIRR of it, of its shifted calendars and of random days in its
+own months. H2 a lead without significance, H3 the same return with shallower drawdowns. H4 leans the expected way on
+AD and RB and the other way on CB, and nothing survives Holm.
+
+VERDICT. Buying once a month, on the first day Vyapti's A/D, Relative Breadth or Custom Breadth is below its line,
+is no better than buying on any day of those months, on random months, or on the first of every month. The year after
+such a day was, if anything, slightly worse than an average day's, most of all on Relative Breadth. Every program's
+lead of about 4 points of XIRR over Nifty 50 bought on the same days comes from the book's gold and US equity, not
+from the trigger.
 """
 from __future__ import annotations
 

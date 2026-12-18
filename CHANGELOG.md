@@ -8,66 +8,55 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
-### 🔬 Research — buying the ETF book on breadth washouts (A/D, Relative and Custom Breadth): no timing edge
-No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-registered before the run and run once.
-- **The program.** Each session when the whole market's A/D ratio (Vyapti, India Market · NSE ALL, from the
-  bhavcopy archive) closed below 0.3, every style (EW, ERC, HRP) curated the 21-sleeve ETF index book from the
-  past 400 sessions, and ₹1 lakh bought it at the next close. Every tranche was held to 2026-12-17:
-  - 266 triggers, in 38 selloffs, from 2016-07 on;
-  - ₹2.66 crore in per style, worth ₹5.86-5.92 crore at the end.
+### 🔬 Research — buying the ETF book once a month on a breadth washout (A/D, Relative and Custom Breadth): no timing edge
+No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-registered before the runs and run
+once. It replaces an earlier version that bought on every session below the line; at the owner's request that
+version's results are no longer in the record (they remain in git history).
+- **The program.** Three Vyapti breadth lines on the whole market (India Market · NSE ALL, from the bhavcopy
+  archive): A/D below 0.3, Relative Breadth below 0.42 and Custom Breadth below 0.42. In each calendar month, the
+  first session a line closes below its level, every style (EW, ERC, HRP) curates the 21-sleeve ETF index book
+  from the past 400 sessions, and ₹1 lakh buys it at the next close. Nothing more is bought that month. Every
+  tranche is held to 2026-12-17. That makes nine programs:
+
+  | Trigger | Months bought (of 126) | Money in per style | Holding at the end |
+  | --- | --- | --- | --- |
+  | A/D < 0.3 | 99 | ₹0.99 crore | ₹2.19-2.21 crore |
+  | Relative Breadth < 0.42 | 73 | ₹0.73 crore | ₹1.57-1.59 crore |
+  | Custom Breadth < 0.42 | 94 | ₹0.94 crore | ₹2.07-2.09 crore |
 - **The controls.**
   - every circular shift of the trigger calendar (2,569);
-  - 10,000 random-day draws;
+  - the same months with a random day in each (10,000 draws);
+  - random months, one day each (10,000 draws);
   - the same flows into Nifty 50 and Nifty 500;
   - a monthly SIP of the same money.
-- **H1, timing: not supported.** XIRR 14.85% (EW), 15.01% (ERC), 14.83% (HRP), against shifted-calendar medians
-  0.05-0.09 points lower (p 0.36-0.41) and a monthly SIP's 14.77-14.98%. Tranches bought on triggers led the average
-  day by +0.8 points at 63 sessions (not significant) and by nothing at 252 or 504.
-- **H2, over Nifty 50: a lead, not significant.** On the same flows Nifty 50 returned 10.99% (1.78× against
-  2.20×). The daily time-weighted gap is +1.8 to +2.1%/yr, with t at most 1.04.
-- **H3, ERC and HRP against EW: the same return, shallower drawdowns.** The difference is −0.04 and −0.22%/yr.
+
+  Holm's correction runs across the nine programs.
+- **H1, timing: not supported.** XIRR is 14.67-14.95% across the nine programs. Each is within 0.13 points of its
+  shifted calendars' median (p 0.44-0.70) and within 0.10 of a monthly SIP (14.77-14.98%). The year after a
+  trigger was 0.4-2.9 points *worse* than after an average day, most of all on Relative Breadth (not significant).
+- **H1b, the day within the month: not supported.** A random day in the same months did as well (p 0.26-0.75).
+- **H2, over Nifty 50: a lead, not significant.** Nifty 50 on the same flows returned 10.59-10.87% (1.73-1.78×
+  against 2.15-2.24×). The daily time-weighted gap is +1.8 to +2.1%/yr, with t at most 1.05.
+- **H3, ERC and HRP against EW: the same return, shallower drawdowns.** The difference is −0.25 to +0.07%/yr.
   Maximum drawdown is −30% for ERC and HRP against −34% for EW.
-- **H4, dose: supported.** The deeper the washout, the better the next 252 sessions: Spearman ρ −0.20 to −0.21,
-  Holm p ≤ 0.013 with selloffs resampled whole. EW by A/D band:
-
-  | A/D band | Next 252 sessions |
-  | --- | --- |
-  | ≤ 0.1 | +23.5% |
-  | 0.1-0.2 | +17.6% |
-  | 0.2-0.3 (the largest band) | +14.9% |
-  | Every session | +17.0% |
-
-  The 0.2-0.3 band did worse than an average day, and it cancels the deep days in H1. The effect holds with any one
-  selloff left out (post hoc).
-- **The holding, in eight families of measures.**
+- **H4, dose: not supported after Holm.** Deeper readings lean better on A/D and Relative Breadth (ρ about −0.2,
+  Holm 0.30-0.38) and the other way on Custom Breadth (ρ +0.17). The first reading below a line is usually just
+  below it, so the deep bands hold 4-11 tranches.
+- **The holding, in eight families of measures.** The three triggers' holdings differ only in size.
   - Weight geometry: all 21 sleeves held, effective N 17-20.
-  - Risk: one principal component carries 76-91% of the variance, so 21 positions are about 1.4-2.1 independent
+  - Risk: one principal component carries 75-91% of the variance, so 21 positions are about 1.4-2.1 independent
     bets. Lower-tail dependence with Nifty 50 is 0.8.
-  - Factors: a five-Indian-factor alpha of +2.3 to +3.6%/yr turns into −0.8 to −1.0 (not significant) once gold
+  - Factors: a five-Indian-factor alpha of +2.3 to +3.8%/yr turns into −0.7 to −1.1 (not significant) once gold
     and US equity are added. The lead over Nifty 50 is what the book holds, not when it bought.
-  - Brinson-Fachler: ERC and HRP gain on allocation to gold and US equity (+4.0 to +4.7 points on cost) and give it
-    back on selection inside Indian sectors.
+  - Brinson-Fachler: ERC and HRP gain on allocation to gold and US equity and give it back on selection inside
+    Indian sectors.
   - Information: transfer entropy runs from prices to breadth, not from breadth to prices.
   - Dynamics: variance ratios and Hurst exponents read a random walk.
   - Topology: the correlation network is a tree with no real cycles.
-  - Liquidity: the thinnest fund needs about 5 days to exit at 20% of its traded value.
-- **Two more triggers, added after the A/D run.** Vyapti's Relative Breadth below 0.42 (its oversold line) and
-  Custom Breadth below 0.42. They were pre-registered separately and run once each, with Holm across their six
-  programs.
-  - Relative Breadth fired on 492 sessions and Custom Breadth on 578. Both are smoothed, so they buy in runs of
-    up to 25 sessions.
-  - **H1: not supported.** XIRR is 15.10 / 15.22 / 15.02% (Relative Breadth) and 15.01 / 15.15 / 14.95% (Custom
-    Breadth). Each is 0.2-0.4 points above its shifted calendars' median, with p 0.24-0.32 and Holm 1.00.
-  - The year after one of these triggers was 0.7-1.7 points *worse* than after an average day (not significant).
-  - The random-day control reads p ≈ 0.01. That is an artefact of buying in runs: a synthetic trigger with no link
-    to prices reads p ≈ 1.0 on it. The shifted calendars decide.
-  - **H2, H3: as for A/D.** About +2%/yr over Nifty 50, not significant, and no difference between styles.
-  - **H4: not supported** (ρ −0.03 to −0.06). Only readings at or below 0.36 beat an average day.
-  - The holdings match A/D's on every measure: two independent bets, and the lead over Nifty 50 is gold and US
-    equity. Only the size differs, ₹11.5-13.5 crore, so exiting the thinnest fund takes 9-13 days.
-- **Verdict.** None of the three breadth lines is a better day to deploy than any other. Only A/D's depth
-  carried a signal. The styles' lead over Nifty 50 comes from gold and US equity, whichever trigger bought it. A
-  deeper A/D line (0.1-0.15) is a new hypothesis drawn from the bins; only data after 2026-12-17 can test it.
+  - Liquidity: the thinnest fund needs at most about 2 days to exit at 20% of its traded value.
+- **Verdict.** Buying once a month on the first breadth washout is a monthly SIP by another name. None of the three
+  lines picks a better month or a better day. The styles' lead over Nifty 50 comes from gold and US equity,
+  whichever trigger bought it.
 
 ### 🔬 Research — a style picked from the regime: no selector beats the existing styles
 No change to the app. The record is in `research/regime_select.py`.
