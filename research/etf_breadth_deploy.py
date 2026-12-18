@@ -1,6 +1,7 @@
 """
 research/etf_breadth_deploy.py — buying the ETF book on breadth washouts: a fixed sum into every style each time the
-whole market's A/D ratio closes below 0.3, every purchase held, and the holding taken apart.
+whole market's A/D ratio closes below 0.3 (and, section 6, each time Relative or Custom Breadth closes below 0.42),
+every purchase held, and the holding taken apart.
 
 THE QUESTION (owner, 2026-12-18)
     "Do a study analysis on ETF for me, using the index data of etf we have, we deploy a fixed sum using all the
@@ -283,7 +284,60 @@ PRE-STATED EXPECTATION, written knowing the A/D result: H1 null for both. RB and
     follow what the book holds, not when it bought. H4 weaker than A/D's: the readings are compressed into 0.24-0.42 and
     smoothed over ten sessions.
 
-RESULT (extension) — recorded after the two runs.
+RESULT (extension) — recorded after the two runs (2026-12-18; `python3 research/etf_breadth_deploy.py compare`, and
+`report --trigger rb` / `--trigger cb`).
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+                       XIRR (× money in)                  C2 median           p C2                Nifty 50 same flows
+    A/D < 0.3  (266)   14.85 / 15.01 / 14.83 (2.20-2.22)  14.76 / 14.97 / 14.78  0.36 / 0.41 / 0.36   10.99 % (1.78)
+    RB  < 0.42 (492)   15.10 / 15.22 / 15.02 (2.34-2.36)  14.72 / 14.92 / 14.77  0.25 / 0.27 / 0.24   11.17 % (1.87)
+    CB  < 0.42 (578)   15.01 / 15.15 / 14.95 (2.31-2.34)  14.72 / 14.92 / 14.78  0.31 / 0.32 / 0.30   11.09 % (1.85)
+    (EW / ERC / HRP. The monthly SIP of the same money earns 14.77 / 14.98 / 14.77 % for every trigger.)
+
+H1 TIMING — not supported for either trigger. Each program is 0.17-0.38 points above its shifted calendars' median
+    (p 0.24-0.32; Holm across the six programs 1.00).
+    C1 reads p 0.001-0.003 (RB) and 0.010-0.014 (CB). It is not the test, and it is not evidence. Random single days
+    spread the money evenly, while these triggers buy in runs of up to 25 sessions, so C1's spread is far narrower
+    than any clustered calendar's. The synthetic run, whose trigger had no link to prices, put its program at C1's
+    other extreme (p 0.9999) for the same reason. C2 keeps the runs and decides, as section 3 set out.
+    Event study: tranches bought on these triggers returned 0.7-1.7 points LESS than an average session over the next
+    252 sessions (RB −1.36 / −0.69 / −0.88, CB −1.66 / −1.04 / −1.19; p 0.55-0.76), after +0.3-0.7 points at 63
+    sessions. Only the first trigger of each selloff: 14.64-14.93 %, mid-distribution (p 0.37-0.65).
+H2 OVER NIFTY 50 — not significant. +1.7 to +2.0 %/yr on the daily time-weighted difference (t 0.73-1.01; Holm 1.00).
+H3 STYLE — not supported. ERC +0.01 and −0.07 %/yr, HRP −0.16 and −0.26 %/yr against Equal Weight (|t| ≤ 0.27).
+H4 DOSE — not supported. Spearman ρ −0.03 to −0.04 (RB) and −0.05 to −0.06 (CB); one-sided p 0.21-0.41; Holm 1.00.
+    By bin (EW), only the deepest readings did better than an average session's +17.0 %:
+      RB: ≤ 0.36, 88 tranches, +19.8 %; 0.36-0.39, 125, +12.7 %; 0.39-0.42, 233, +15.7 %.
+      CB: ≤ 0.36, 150 tranches, +17.7 %; 0.36-0.39, 161, +14.2 %; 0.39-0.42, 212, +14.6 %.
+    This is A/D's shape (the deepest band best, the rest at or below an average day), without its significance.
+ROBUSTNESS. Every era beat Nifty 50's XIRR on the same flows by 3.2-6.1 points. Without March 2020, the XIRR is
+    14.71-14.92 %.
+
+THE HOLDING. Values at END for EW, ERC and HRP:
+      · RB: ₹11.55, 11.63 and 11.49 crore on ₹4.92 crore.
+      · CB: ₹13.39, 13.50 and 13.35 crore on ₹5.77 crore.
+    Section 5's readings are A/D's to the second decimal almost everywhere: every style holds the same book, and
+    bought it over the same decade. Effective N is 20.1 / 17.7 / 17.5, effective bets 1.43 / 2.03-2.04, maximum
+    drawdown −33.7 / −30.1 / −29.8 % (Covid). The five-factor α of +2.3 to +3.7 %/yr becomes −0.8 to −1.2 %/yr (t −1.0
+    to −1.5) once gold and US equity enter. Brinson-Fachler against EW: ERC +1.6 to +1.9 points, HRP −0.7 to −1.2.
+    Size is what differs. The largest position now takes 9.4-11.5 days (RB) and 11.0-13.1 days (CB) to sell at 20 %
+    of its fund's traded value, against about 5 for A/D.
+5.6 differs too. The smoothed oscillators show transfer entropy toward the next day's prices: RB → Nifty 50 +0.0017
+    nats (p 0.035-0.065), CB → Nifty 50 +0.0030 (p 0.010-0.015), and both → the holding (p ≤ 0.010). Prices → breadth
+    is about 2-4.5 times larger (p 0.005). These readings decide nothing:
+      · The shuffled-source null ignores the oscillators' own persistence, so their p-values are likely optimistic.
+      · 0.002-0.003 nats is a sliver of the next day's uncertainty.
+      · The event study and H1 show no money in it.
+    The absorption ratio averaged 0.818-0.819 on trigger sessions against 0.828 on the rest.
+
+AGAINST THE PRE-STATED EXPECTATION: H1 null, H2 and H3 as for A/D, and H4 weaker than A/D's (here null), all as
+expected. The 252-session shortfall after these triggers (−0.7 to −1.7 points, not significant) is in the direction
+the A/D bins suggested: more shallow days than deep ones.
+
+VERDICT (three triggers). None of Vyapti's three breadth lines is a better time to deploy than any other day. A/D below
+0.3, Relative Breadth below 0.42 and Custom Breadth below 0.42 each put their programs within 0.4 points of XIRR of
+their own shifted calendars and of a monthly SIP. The year after an oversold reading was, if anything, slightly
+worse than average. Only A/D's depth carried a signal. Every program's 4-point lead over Nifty 50 is what the book holds
+(gold and US equity), whichever trigger bought it.
 """
 from __future__ import annotations
 

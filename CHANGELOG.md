@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
-### 🔬 Research — buying the ETF book on breadth washouts: no timing edge, but depth matters
+### 🔬 Research — buying the ETF book on breadth washouts (A/D, Relative and Custom Breadth): no timing edge
 No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-registered before the run and run once.
 - **The program.** Each session when the whole market's A/D ratio (Vyapti, India Market · NSE ALL, from the
   bhavcopy archive) closed below 0.3, every style (EW, ERC, HRP) curated the 21-sleeve ETF index book from the
@@ -51,9 +51,23 @@ No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-reg
   - Dynamics: variance ratios and Hurst exponents read a random walk.
   - Topology: the correlation network is a tree with no real cycles.
   - Liquidity: the thinnest fund needs about 5 days to exit at 20% of its traded value.
-- **Verdict.** An A/D washout below 0.3 is not a better day to deploy than any other, and the styles' lead over
-  Nifty 50 comes from gold and US equity. A deeper line (0.1-0.15) is a new hypothesis drawn from these bins; only
-  data after 2026-12-17 can test it.
+- **Two more triggers, added after the A/D run.** Vyapti's Relative Breadth below 0.42 (its oversold line) and
+  Custom Breadth below 0.42. They were pre-registered separately and run once each, with Holm across their six
+  programs.
+  - Relative Breadth fired on 492 sessions and Custom Breadth on 578. Both are smoothed, so they buy in runs of
+    up to 25 sessions.
+  - **H1: not supported.** XIRR is 15.10 / 15.22 / 15.02% (Relative Breadth) and 15.01 / 15.15 / 14.95% (Custom
+    Breadth). Each is 0.2-0.4 points above its shifted calendars' median, with p 0.24-0.32 and Holm 1.00.
+  - The year after one of these triggers was 0.7-1.7 points *worse* than after an average day (not significant).
+  - The random-day control reads p ≈ 0.01. That is an artefact of buying in runs: a synthetic trigger with no link
+    to prices reads p ≈ 1.0 on it. The shifted calendars decide.
+  - **H2, H3: as for A/D.** About +2%/yr over Nifty 50, not significant, and no difference between styles.
+  - **H4: not supported** (ρ −0.03 to −0.06). Only readings at or below 0.36 beat an average day.
+  - The holdings match A/D's on every measure: two independent bets, and the lead over Nifty 50 is gold and US
+    equity. Only the size differs, ₹11.5-13.5 crore, so exiting the thinnest fund takes 9-13 days.
+- **Verdict.** None of the three breadth lines is a better day to deploy than any other. Only A/D's depth
+  carried a signal. The styles' lead over Nifty 50 comes from gold and US equity, whichever trigger bought it. A
+  deeper A/D line (0.1-0.15) is a new hypothesis drawn from the bins; only data after 2026-12-17 can test it.
 
 ### 🔬 Research — a style picked from the regime: no selector beats the existing styles
 No change to the app. The record is in `research/regime_select.py`.
