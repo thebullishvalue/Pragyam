@@ -244,6 +244,46 @@ average day. The holding beat Nifty 50 by about 4 points of XIRR because of what
 when it bought; with those two factors in the model, alpha is zero. Its 21 positions behave like about two independent
 bets. A deeper threshold (0.1-0.15) is a new hypothesis drawn from these bins, and only data after 2026-12-17 can test
 it.
+
+6 · EXTENSION — two more triggers (pre-registered after the A/D run, before either trigger's return is computed)
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+THE QUESTION (owner, 2026-12-18, after the A/D result): "Also add to the study if portfolio deployed on relative
+    breadth below 0.42 and custom breadth below 0.42 along with the current study."
+
+TRIGGERS. Vyapti's own oscillators on the same universe, read from the same panel (indicators.compute_panel), as the
+    app shows them:
+      RB · Relative Breadth < 0.42, Vyapti's oversold zone line. RB = (Z + CB) ÷ 2, where Z is the mean of CB's 2, 3, 5,
+           8, 13 and 21-session averages.
+      CB · Custom Breadth < 0.42. CB is a 10-session EMA of advancers ÷ (advancers + decliners), seeded with the first
+           10-session average.
+    Both exist from 2016-08-01: the EMA's seed takes the first nine sessions. Vyapti fills RB's averages with what it
+    has (min_periods 1) until 2016-08-29, and those values are used as the app shows them.
+    Known before this was written (no return was looked at):
+      · RB: 492 of the 2,570 window sessions; 36 selloffs (the 20-session gap rule); 104 runs, the longest 25
+        sessions, median 3. Trigger readings run 0.257-0.420, with quartiles 0.368 / 0.392 / 0.407.
+      · CB: 578 sessions; 39 selloffs; 144 runs, the longest 23, median 3. Readings run 0.236-0.420, with quartiles
+        0.355 / 0.384 / 0.403.
+      · Overlap: 463 sessions are both RB and CB triggers. 161 of the 266 A/D days are RB days, and 204 are CB days.
+    Both are smoothed, so triggers come in runs: the program buys every session of an oversold stretch, and puts more
+    money into long stretches (2018-19 hold 178 RB and 190 CB triggers).
+PROGRAM, CONTROLS, TESTS. As sections 2-4, per trigger, with ₹4.92 crore (RB) and ₹5.78 crore (CB) per style.
+    · C2 shifts each trigger's own calendar.
+    · H4 reads the trigger's own value; its bins are ≤ 0.36, 0.36-0.39 and 0.39-0.42.
+    · Holm runs across the six new programs (three styles × two triggers) within each hypothesis: the extension is one
+      new family. The A/D readings stay as recorded above and are not re-tested.
+    · Robustness as before. Nothing compares one trigger with another formally: the three triggers' programs overlap,
+      and they are reported side by side, deciding nothing.
+HOLDING. All of section 5 for each new program. In 5.6 the trigger's own series takes A/D's place in the transfer
+    entropy, and 5.2's absorption ratio is read on that trigger's sessions.
+RUNS. research/etf_breadth_run_rb.pkl and research/etf_breadth_run_cb.pkl, each run once, after a synthetic run of
+    both. The code is generalised to take a trigger. The A/D setup (its flags, tranches, values and forward returns)
+    is checked to come out identical to the recorded run's before either new run, and the A/D run is not repeated.
+PRE-STATED EXPECTATION, written knowing the A/D result: H1 null for both. RB and CB catch most of the deep A/D days, but
+    add over 300 shallower ones, and the A/D run found shallow days no better than average. H2 and H3 as for A/D: they
+    follow what the book holds, not when it bought. H4 weaker than A/D's: the readings are compressed into 0.24-0.42 and
+    smoothed over ten sessions.
+
+RESULT (extension) — recorded after the two runs.
 """
 from __future__ import annotations
 
