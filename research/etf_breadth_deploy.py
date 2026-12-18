@@ -205,17 +205,17 @@ VYAPTI_DATA = os.environ.get("VYAPTI_DATA", "/home/user/vyapti-data")
 CACHE = os.path.join(HERE, ".cache", "vyapti")              # the merged archive Vyapti reads (git-ignored)
 DATA = os.path.join(HERE, "etf_breadth_data.pkl")
 WEIGHTS = os.path.join(HERE, "etf_breadth_weights.pkl")
-RUN = os.path.join(HERE, "etf_breadth_run.pkl")
+RUN = os.path.join(HERE, "etf_breadth_monthly_{}.pkl")       # one run file per trigger (section 2)
 
 FETCH_START, END = "2005-01-01", pd.Timestamp("2026-12-17")
 WIN_START = pd.Timestamp("2016-07-19")
 THRESHOLD, AMOUNT, COST_BP = 0.3, 100_000.0, 10.0
-# Section 6: each trigger's column in Vyapti's panel, its line, H4's bins (upper edges) and its run file.
-TRIGGERS = {"ad": dict(col="AD_Ratio", label="A/D", threshold=THRESHOLD, bins=(0.1, 0.2), run=RUN),
+# Each trigger's column in Vyapti's panel, its line, H4's bins (upper edges) and its run file.
+TRIGGERS = {"ad": dict(col="AD_Ratio", label="A/D", threshold=THRESHOLD, bins=(0.1, 0.2), run=RUN.format("ad")),
             "rb": dict(col="Relative_Breadth", label="Relative Breadth", threshold=0.42, bins=(0.36, 0.39),
-                       run=RUN.replace(".pkl", "_rb.pkl")),
+                       run=RUN.format("rb")),
             "cb": dict(col="Custom_Breadth", label="Custom Breadth", threshold=0.42, bins=(0.36, 0.39),
-                       run=RUN.replace(".pkl", "_cb.pkl"))}
+                       run=RUN.format("cb"))}
 SELLOFF_GAP = 20
 STYLES = ("EW", "ERC", "HRP")
 GROUPS = {"Indian broad": ("NIFTY50", "NIFTY500", "MIDCAP50"),
@@ -416,7 +416,7 @@ def holm(p: dict) -> dict:
 class Setup:
     """The window's sessions, where each curates and buys, and every style's tranche for every session."""
 
-    def __init__(self, D: dict, W: dict, trigger: str = "ad"):
+    def __init__(self, D: dict, W: dict, trigger: str = "ad", rule: str = "month"):
         px = D["px"].loc[:END]
         self.cal = px.index
         self.px_buy = px
@@ -433,7 +433,18 @@ class Setup:
         keep = (ci >= 0) & (bi < len(self.cal))
         self.sess, self.ci, self.bi = sess[keep], ci[keep], bi[keep]
         self.ad = ad.reindex(self.sess).to_numpy(dtype=float)
-        self.flags = np.nan_to_num(self.ad, nan=np.inf) < self.threshold          # no reading yet: no trigger
+        # Every session below the line (no reading yet: none). The program buys on the first of them in each calendar
+        # month (section 2); rule="session" is the earlier every-session rule, kept only for the reproduction check.
+        self.rule = rule
+        self.below = np.nan_to_num(self.ad, nan=np.inf) < self.threshold
+        self.month = pd.factorize(pd.PeriodIndex(self.sess, freq="M"))[0]
+        if rule == "month":
+            nth = pd.Series(self.below.astype(int)).groupby(self.month).cumsum().to_numpy()
+            self.flags = self.below & (nth == 1)
+        elif rule == "session":
+            self.flags = self.below.copy()
+        else:
+            raise ValueError(rule)
         self.n = len(self.sess)
         self.T = len(self.cal)
         self.end_i = self.T - 1
@@ -456,10 +467,14 @@ class Setup:
         self.G = {k: self.U[k] @ np.nan_to_num(self.P[self.end_i]) for k in STYLES}   # each tranche's value at END
         self.GB = {k: self.UB[k] * v[self.end_i] for k, v in self.B.items()}
         self.R = {k: self._fwd(k) for k in STYLES}
-        # Selloffs: a trigger more than SELLOFF_GAP sessions after the previous one starts a new one.
-        pos = np.flatnonzero(self.flags)
+        # Selloffs, on every session below the line: one more than SELLOFF_GAP sessions after the previous one starts a
+        # new selloff. Every tranche (a subset of those sessions) belongs to one.
+        pos = np.flatnonzero(self.below)
         self.episode = np.full(self.n, -1)
         self.episode[pos] = np.cumsum(np.diff(np.r_[-10 ** 6, pos]) > SELLOFF_GAP) - 1
+        # Each month's window sessions are contiguous: its first index and its count (C1, C6).
+        self.m_start = np.flatnonzero(np.r_[True, self.month[1:] != self.month[:-1]])
+        self.m_len = np.diff(np.r_[self.m_start, self.n])
 
     def _fwd(self, k: str) -> np.ndarray:
         out = np.full((self.n, len(HORIZONS)), np.nan)
@@ -531,31 +546,36 @@ def newey_west_t(d: np.ndarray, lag: int = NW_LAG) -> tuple:
     return float(fit.params[0]), float(fit.tvalues[0]), float(fit.pvalues[0])
 
 
-def episodes_first(flags: np.ndarray) -> np.ndarray:
-    pos = np.flatnonzero(flags)
-    first = np.zeros_like(flags)
-    if len(pos):
-        first[pos[np.diff(np.r_[-10 ** 6, pos]) > SELLOFF_GAP]] = True
-    return first
-
-
 def tests(S: Setup) -> dict:
     """H1-H4, the controls and the robustness readings."""
     rng = np.random.default_rng(SEED)
     n, flags = S.n, S.flags
-    out = dict(n_sessions=n, n_triggers=int(flags.sum()), n_selloffs=int(S.episode.max() + 1))
+    out = dict(n_sessions=n, n_triggers=int(flags.sum()), n_selloffs=int(S.episode.max() + 1), rule=S.rule,
+               n_months=int(len(S.m_start)))
     invested = AMOUNT * flags.sum()
-    once = episodes_first(flags)
+    # Once per selloff: the program's first tranche in each selloff.
+    tr = np.flatnonzero(flags)
+    once = np.zeros(n, dtype=bool)
+    once[tr[np.r_[True, S.episode[tr][1:] != S.episode[tr][:-1]]]] = True
     # C4: the last session of each month, buying on the first session of the next.
     month = pd.Series(S.sess).dt.to_period("M").to_numpy()
     sip = np.r_[month[1:] != month[:-1], False]
     sip &= S.sess < pd.Timestamp("2026-12-01")
     sip_amount = invested / sip.sum()
-    # C1's draws and C2's shifts, shared by every style.
-    draws = [np.isin(np.arange(n), rng.choice(n, size=int(flags.sum()), replace=False)) for _ in range(N_RANDOM)]
+    # C1's draws (random months, a random session in each), C6's (the program's months, a random session in each) and
+    # C2's shifts, shared by every style.
+    k_tr, n_m = int(flags.sum()), len(S.m_start)
+
+    def in_months(months: np.ndarray) -> np.ndarray:
+        m = np.zeros(n, dtype=bool)
+        m[S.m_start[months] + (rng.random(len(months)) * S.m_len[months]).astype(int)] = True
+        return m
+    draws = [in_months(rng.choice(n_m, size=k_tr, replace=False)) for _ in range(N_RANDOM)]
+    own_months = S.month[flags]
+    same_months = [in_months(own_months) for _ in range(N_RANDOM)]
     shifts = [np.roll(flags, k) for k in range(1, n)]
     boot = [stationary_indices(n, BLOCK, rng) for _ in range(N_BOOT)]
-    res, p_xirr, p_252, p_h2, p_h4 = {}, {}, {}, {}, {}
+    res, p_xirr, p_c6, p_252, p_h2, p_h4 = {}, {}, {}, {}, {}, {}
     for k in STYLES:
         G = S.G[k]
         r = dict(xirr=S.program_xirr(flags, G), terminal=float(G[flags].sum()), invested=invested)
@@ -564,12 +584,14 @@ def tests(S: Setup) -> dict:
         r["c2"] = np.array([S.program_xirr(m, G) for m in shifts])
         r["p_c1"] = float((1 + np.sum(r["c1"] >= r["xirr"])) / (1 + len(r["c1"])))
         r["p_c2"] = float((1 + np.sum(r["c2"] >= r["xirr"])) / (1 + len(r["c2"])))
+        r["c6"] = np.array([S.program_xirr(m, G) for m in same_months])
+        r["p_c6"] = float((1 + np.sum(r["c6"] >= r["xirr"])) / (1 + len(r["c6"])))
         r["c3"] = {b: S.program_xirr(flags, S.GB[b]) for b in S.B}
         r["c3_multiple"] = {b: float(S.GB[b][flags].sum() / invested) for b in S.B}
         r["c4"] = S.program_xirr(sip, G, amount=sip_amount)
         r["c4_multiple"] = float(G[sip].sum() * sip_amount / AMOUNT / invested)
         r["once"] = dict(xirr=S.program_xirr(once, G), n=int(once.sum()),
-                         c2=np.array([S.program_xirr(episodes_first(m), G) for m in shifts]))
+                         c2=np.array([S.program_xirr(np.roll(once, q), G) for q in range(1, n)]))
         r["once"]["p_c2"] = float((1 + np.sum(r["once"]["c2"] >= r["once"]["xirr"])) / (1 + len(r["once"]["c2"])))
         # Event study.
         R = S.R[k]
@@ -632,13 +654,15 @@ def tests(S: Setup) -> dict:
                                n50=S.program_xirr(flags & ~covid, S.GB["NIFTY50"]))
         res[k] = r
         p_xirr[k], p_252[k], p_h2[k], p_h4[k] = r["p_c2"], ev[252]["p_c2"], r["h2"]["NIFTY50"]["p"], r["dose"]["p"]
+        p_c6[k] = r["p_c6"]
     # H3: ERC and HRP against Equal Weight on the same flows.
     h3 = {}
     for k in ("ERC", "HRP"):
         d = (res[k]["path"]["ret"] - res["EW"]["path"]["ret"]).to_numpy()
         mu, t, p = newey_west_t(d)
         h3[k] = dict(mean_ann=mu * 252, t=t, p=p, xirr_gap=res[k]["xirr"] - res["EW"]["xirr"])
-    out.update(styles=res, h3=h3, holm=dict(h1_xirr=holm(p_xirr), h1_252=holm(p_252), h2=holm(p_h2),
+    # Holm here runs across the three styles; section 4's family of nine is in compare().
+    out.update(styles=res, h3=h3, holm=dict(h1_xirr=holm(p_xirr), h1b=holm(p_c6), h1_252=holm(p_252), h2=holm(p_h2),
                                             h3=holm({k: v["p"] for k, v in h3.items()}), h4=holm(p_h4)),
                sip=dict(n=int(sip.sum()), amount=float(sip_amount)), once_n=int(once.sum()))
     return out
@@ -1161,10 +1185,10 @@ def holding_analysis(S: Setup, T: dict, D: dict, W: dict) -> dict:
     ivol = 1 / daily.tail(252).std(ddof=1)
     n50 = pd.Series(S.B["NIFTY50"], S.cal)
     n50_d = n50.pct_change().loc[WIN_START:]
-    ad = S.series.dropna()                                     # the trigger's own reading (section 6)
+    ad = S.series.dropna()                                     # the trigger's own line (5.6)
     ar = absorption_path(daily)
     ar_z = (ar.rolling(15).mean() - ar.rolling(252).mean()) / ar.rolling(252).std()
-    trig = ad.index[ad < S.threshold]
+    trig = S.sess[S.flags]                                     # the program's trigger sessions (5.2)
     out = dict(ar=ar, ar_z=ar_z, ar_trig=float(ar.reindex(trig).mean()), ar_other=float(ar.drop(trig, errors="ignore").mean()),
                ar_z_trig=float(ar_z.reindex(trig).mean()), ar_z_other=float(ar_z.drop(trig, errors="ignore").mean()),
                corr3=corr3, corrall=corrall, styles={}, info_sleeves=info_sleeves(weekly_all, daily, rng))
@@ -1226,49 +1250,51 @@ def run(synthetic_mode: bool = False, trigger: str = "ad") -> None:
     W = pickle.load(open(WEIGHTS, "rb"))["W"]
     if synthetic_mode:
         D = synthetic(D)
-    S = Setup(D, W, trigger)
+    S = Setup(D, W, trigger, "month")
     T = tests(S)
     print(f"tests done in {time.time() - t0:.0f}s")
     Hd = holding_analysis(S, T, D, W)
     print(f"holding done in {time.time() - t0:.0f}s")
-    res = dict(tests=T, holding=Hd, sess=S.sess, ad=S.ad, flags=S.flags, bi=S.bi, cal=S.cal, synthetic=synthetic_mode,
-               trigger=trigger, at=dt.datetime.now().isoformat(timespec="seconds"))
+    res = dict(tests=T, holding=Hd, sess=S.sess, ad=S.ad, flags=S.flags, below=S.below, bi=S.bi, cal=S.cal,
+               synthetic=synthetic_mode, trigger=trigger, rule=S.rule, at=dt.datetime.now().isoformat(timespec="seconds"))
     pickle.dump(res, open(out, "wb"))
     print(f"saved in {time.time() - t0:.0f}s")
 
 
 def compare(synthetic_mode: bool = False) -> None:
-    """Section 6: the three triggers side by side, and Holm across the six new programs (RB and CB × three styles)."""
+    """The three triggers side by side, and section 4's Holm across the nine programs (six for H3)."""
     runs = {t: pickle.load(open(run_path(t, synthetic_mode), "rb")) for t in TRIGGERS
             if os.path.exists(run_path(t, synthetic_mode))}
     pc = lambda x: f"{100 * x:+.2f}" if np.isfinite(x) else "—"                    # noqa: E731
-    print(f"{'SYNTHETIC — ' if synthetic_mode else ''}THREE TRIGGERS — XIRR %/yr (× money in) · C2 median · p C2")
+    print(f"{'SYNTHETIC — ' if synthetic_mode else ''}THREE TRIGGERS, ONCE A MONTH — XIRR %/yr (× money in) · C2 median · "
+          f"p C2 · C6 median · p C6")
     for t, R in runs.items():
         T = R["tests"]
-        print(f"{TRIGGERS[t]['label']:>17} < {TRIGGERS[t]['threshold']}: {T['n_triggers']} triggers, {T['n_selloffs']} "
-              f"selloffs, ₹{T['n_triggers'] * AMOUNT / 1e7:.2f} cr")
+        print(f"{TRIGGERS[t]['label']:>17} < {TRIGGERS[t]['threshold']}: {T['n_triggers']} tranches in {T['n_months']} "
+              f"months, {T['n_selloffs']} selloffs, ₹{T['n_triggers'] * AMOUNT / 1e7:.2f} cr")
         for k, s in T["styles"].items():
             e = s["event"][252]
             print(f"      {k:4} {pc(s['xirr'])} ({s['multiple']:.2f}) · C2 {pc(np.nanmedian(s['c2']))} p {s['p_c2']:.4f} · "
-                  f"N50 {pc(s['c3']['NIFTY50'])} · SIP {pc(s['c4'])} · 252d {pc(e['trig'])} vs {pc(e['all'])} p {e['p_c2']:.4f}"
-                  f" · H2 {pc(s['h2']['NIFTY50']['mean_ann'])} t {s['h2']['NIFTY50']['t']:.2f} · H4 ρ {s['dose']['rho']:+.3f} "
-                  f"p {s['dose']['p']:.4f}")
-    new = [t for t in ("rb", "cb") if t in runs]
-    if not new:
+                  f"C6 {pc(np.nanmedian(s['c6']))} p {s['p_c6']:.4f} · C1 {pc(np.nanmedian(s['c1']))} p {s['p_c1']:.4f} · "
+                  f"N50 {pc(s['c3']['NIFTY50'])} · SIP {pc(s['c4'])} · 252d {pc(e['trig'])} vs {pc(e['all'])} "
+                  f"p {e['p_c2']:.4f} · H2 {pc(s['h2']['NIFTY50']['mean_ann'])} t {s['h2']['NIFTY50']['t']:.2f} · "
+                  f"H4 ρ {s['dose']['rho']:+.3f} p {s['dose']['p']:.4f}")
+    if not runs:
         return
-    fam = {"h1_xirr": lambda s, T, k: s["p_c2"], "h1_252": lambda s, T, k: s["event"][252]["p_c2"],
-           "h2": lambda s, T, k: s["h2"]["NIFTY50"]["p"], "h4": lambda s, T, k: s["dose"]["p"]}
-    print(f"\nHOLM ACROSS THE {3 * len(new)} NEW PROGRAMS (section 6)")
+    fam = {"h1_xirr": lambda s: s["p_c2"], "h1b": lambda s: s["p_c6"], "h1_252": lambda s: s["event"][252]["p_c2"],
+           "h2": lambda s: s["h2"]["NIFTY50"]["p"], "h4": lambda s: s["dose"]["p"]}
+    n = sum(len(R["tests"]["styles"]) for R in runs.values())
+    print(f"\nHOLM ACROSS THE {n} PROGRAMS (section 4)")
     for name, get in fam.items():
-        ps = {f"{t}·{k}": get(s, runs[t]["tests"], k) for t in new for k, s in runs[t]["tests"]["styles"].items()}
+        ps = {f"{t}·{k}": get(s) for t in runs for k, s in runs[t]["tests"]["styles"].items()}
         adj = holm(ps)
         print(f"  {name:8} " + " · ".join(f"{q} p {ps[q]:.4f} → {adj[q]:.4f}" for q in ps))
-    ps = {f"{t}·{k}": runs[t]["tests"]["h3"][k]["p"] for t in new for k in ("ERC", "HRP")}
+    ps = {f"{t}·{k}": runs[t]["tests"]["h3"][k]["p"] for t in runs for k in ("ERC", "HRP")}
     adj = holm(ps)
     print("  h3       " + " · ".join(f"{q} p {ps[q]:.4f} → {adj[q]:.4f}" for q in ps))
 
 
-def report(path: str = RUN) -> None:
+def report(path: str = TRIGGERS["ad"]["run"]) -> None:
     """The run's readings as text."""
     R = pickle.load(open(path, "rb"))
     T, Hd = R["tests"], R["holding"]
@@ -1278,16 +1304,16 @@ def report(path: str = RUN) -> None:
     om = lambda x: f"{x:.2f}" if np.isfinite(x) and x < 1e6 else "∞ (no sleeve lost)"   # noqa: E731
     tg = TRIGGERS[R.get("trigger", "ad")]
     lab = {"ad": "A/D", "rb": "RB", "cb": "CB"}[R.get("trigger", "ad")]
-    print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{tg['label']} < {tg['threshold']}: "
-          f"{T['n_triggers']} triggers in {T['n_sessions']} sessions, "
+    print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{tg['label']} < {tg['threshold']}, first session of each month: "
+          f"{T['n_triggers']} tranches in {T['n_months']} months ({T['n_sessions']} sessions), "
           f"{T['n_selloffs']} selloffs; once per selloff {T['once_n']}; SIP {T['sip']['n']} months of "
           f"₹{T['sip']['amount']:,.0f}")
-    print("\nPROGRAMS — XIRR %/yr (multiple on money in)")
-    print(f"{'':6}{'program':>16}{'C1 med':>9}{'C2 med':>9}{'p C1':>8}{'p C2':>8}{'Holm':>8}{'Nifty50':>16}{'Nifty500':>16}"
-          f"{'SIP':>16}{'once':>9}{'p once':>8}")
+    print("\nPROGRAMS — XIRR %/yr (multiple on money in); Holm·3 is across the three styles (section 4's nine: compare)")
+    print(f"{'':6}{'program':>16}{'C1 med':>9}{'C2 med':>9}{'C6 med':>9}{'p C1':>8}{'p C2':>8}{'p C6':>8}{'Holm·3':>8}"
+          f"{'Nifty50':>16}{'Nifty500':>16}{'SIP':>16}{'once':>9}{'p once':>8}")
     for k, s in T["styles"].items():
         print(f"{k:6}{pc(s['xirr']):>9} ({s['multiple']:.2f}){pc(np.nanmedian(s['c1'])):>9}{pc(np.nanmedian(s['c2'])):>9}"
-              f"{p(s['p_c1']):>8}{p(s['p_c2']):>8}{p(T['holm']['h1_xirr'][k]):>8}"
+              f"{pc(np.nanmedian(s['c6'])):>9}{p(s['p_c1']):>8}{p(s['p_c2']):>8}{p(s['p_c6']):>8}{p(T['holm']['h1_xirr'][k]):>8}"
               f"{pc(s['c3']['NIFTY50']):>9} ({s['c3_multiple']['NIFTY50']:.2f}){pc(s['c3']['NIFTY500']):>9} "
               f"({s['c3_multiple']['NIFTY500']:.2f}){pc(s['c4']):>9} ({s['c4_multiple']:.2f}){pc(s['once']['xirr']):>9}"
               f"{p(s['once']['p_c2']):>8}")
