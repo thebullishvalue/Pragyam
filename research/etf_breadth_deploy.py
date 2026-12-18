@@ -319,6 +319,12 @@ RUN = os.path.join(HERE, "etf_breadth_run.pkl")
 FETCH_START, END = "2005-01-01", pd.Timestamp("2026-12-17")
 WIN_START = pd.Timestamp("2016-07-19")
 THRESHOLD, AMOUNT, COST_BP = 0.3, 100_000.0, 10.0
+# Section 6: each trigger's column in Vyapti's panel, its line, H4's bins (upper edges) and its run file.
+TRIGGERS = {"ad": dict(col="AD_Ratio", label="A/D", threshold=THRESHOLD, bins=(0.1, 0.2), run=RUN),
+            "rb": dict(col="Relative_Breadth", label="Relative Breadth", threshold=0.42, bins=(0.36, 0.39),
+                       run=RUN.replace(".pkl", "_rb.pkl")),
+            "cb": dict(col="Custom_Breadth", label="Custom Breadth", threshold=0.42, bins=(0.36, 0.39),
+                       run=RUN.replace(".pkl", "_cb.pkl"))}
 SELLOFF_GAP = 20
 STYLES = ("EW", "ERC", "HRP")
 GROUPS = {"Indian broad": ("NIFTY50", "NIFTY500", "MIDCAP50"),
@@ -483,6 +489,13 @@ def synthetic(D: dict, seed: int = 7) -> dict:
                               index=D["bench"].index, columns=D["bench"].columns)
     ad = D["ad"].copy()
     ad["AD_Ratio"] = np.exp(rng.normal(-0.05, 0.9, len(ad)))
+    # Smoothed oscillators with Vyapti's shape: an AR(1) around 0.47, so about a fifth of sessions sit below 0.42.
+    e = np.zeros(len(ad))
+    for i in range(1, len(ad)):
+        e[i] = 0.93 * e[i - 1] + rng.normal(0, 0.022)
+    cb = pd.Series(0.47 + e, index=ad.index)
+    ad["Custom_Breadth"] = cb
+    ad["Relative_Breadth"] = (cb + sum(cb.rolling(n, min_periods=1).mean() for n in (2, 3, 5, 8, 13, 21)) / 6) / 2
     D["ad"] = ad
     ni = D["nse_idx"]
     D["nse_idx"] = pd.DataFrame(1000 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, ni.shape), 0)),
@@ -512,20 +525,24 @@ def holm(p: dict) -> dict:
 class Setup:
     """The window's sessions, where each curates and buys, and every style's tranche for every session."""
 
-    def __init__(self, D: dict, W: dict):
+    def __init__(self, D: dict, W: dict, trigger: str = "ad"):
         px = D["px"].loc[:END]
         self.cal = px.index
         self.px_buy = px
         self.P = px.ffill().to_numpy(dtype=float)                       # valuation: last known price
         self.sleeves = list(px.columns)
-        ad = D["ad"]["AD_Ratio"]
+        # The trigger's reading (A/D, Relative or Custom Breadth); `ad` keeps its name from the A/D study.
+        self.trigger = trigger
+        self.threshold = TRIGGERS[trigger]["threshold"]
+        ad = D["ad"][TRIGGERS[trigger]["col"]]
+        self.series = ad
         sess = ad.index[(ad.index >= WIN_START) & (ad.index < END)]
         ci = self.cal.searchsorted(sess, side="right") - 1
         bi = self.cal.searchsorted(sess, side="right")
         keep = (ci >= 0) & (bi < len(self.cal))
         self.sess, self.ci, self.bi = sess[keep], ci[keep], bi[keep]
         self.ad = ad.reindex(self.sess).to_numpy(dtype=float)
-        self.flags = self.ad < THRESHOLD
+        self.flags = np.nan_to_num(self.ad, nan=np.inf) < self.threshold          # no reading yet: no trigger
         self.n = len(self.sess)
         self.T = len(self.cal)
         self.end_i = self.T - 1
@@ -694,7 +711,8 @@ def tests(S: Setup) -> dict:
             ix = np.concatenate([np.flatnonzero(e == q) for q in pick])
             bs.append(spearmanr(a[ix], y[ix]).statistic)
         bs = np.array(bs, dtype=float)
-        bins = {"≤ 0.1": a <= 0.1, "0.1-0.2": (a > 0.1) & (a <= 0.2), "0.2-0.3": (a > 0.2) & (a < THRESHOLD)}
+        b1, b2 = TRIGGERS[S.trigger]["bins"]
+        bins = {f"≤ {b1:g}": a <= b1, f"{b1:g}-{b2:g}": (a > b1) & (a <= b2), f"{b2:g}-{S.threshold:g}": (a > b2) & (a < S.threshold)}
         r["dose"] = dict(rho=rho, ci90_upper=float(np.nanpercentile(bs, 95)), ci=tuple(np.nanpercentile(bs, [2.5, 97.5])),
                          p=float(np.nanmean(bs >= 0)), n=int(okd.sum()), selloffs=int(len(eps)),
                          bins={b: (int(m.sum()), float(np.mean(y[m])) if m.any() else np.nan) for b, m in bins.items()})
@@ -1252,10 +1270,10 @@ def holding_analysis(S: Setup, T: dict, D: dict, W: dict) -> dict:
     ivol = 1 / daily.tail(252).std(ddof=1)
     n50 = pd.Series(S.B["NIFTY50"], S.cal)
     n50_d = n50.pct_change().loc[WIN_START:]
-    ad = D["ad"]["AD_Ratio"]
+    ad = S.series.dropna()                                     # the trigger's own reading (section 6)
     ar = absorption_path(daily)
     ar_z = (ar.rolling(15).mean() - ar.rolling(252).mean()) / ar.rolling(252).std()
-    trig = ad.index[ad < THRESHOLD]
+    trig = ad.index[ad < S.threshold]
     out = dict(ar=ar, ar_z=ar_z, ar_trig=float(ar.reindex(trig).mean()), ar_other=float(ar.drop(trig, errors="ignore").mean()),
                ar_z_trig=float(ar_z.reindex(trig).mean()), ar_z_other=float(ar_z.drop(trig, errors="ignore").mean()),
                corr3=corr3, corrall=corrall, styles={}, info_sleeves=info_sleeves(weekly_all, daily, rng))
@@ -1303,23 +1321,60 @@ def holding_analysis(S: Setup, T: dict, D: dict, W: dict) -> dict:
     return out
 
 
-def run(synthetic_mode: bool = False) -> None:
-    if not synthetic_mode and os.path.exists(RUN):
-        raise SystemExit("this study has been run once already — see " + RUN)
+def run_path(trigger: str = "ad", synthetic_mode: bool = False) -> str:
+    path = TRIGGERS[trigger]["run"]
+    return path.replace(".pkl", "_synthetic.pkl") if synthetic_mode else path
+
+
+def run(synthetic_mode: bool = False, trigger: str = "ad") -> None:
+    out = run_path(trigger, synthetic_mode)
+    if not synthetic_mode and os.path.exists(out):
+        raise SystemExit("this study has been run once already — see " + out)
     t0 = time.time()
     D = pickle.load(open(DATA, "rb"))
     W = pickle.load(open(WEIGHTS, "rb"))["W"]
     if synthetic_mode:
         D = synthetic(D)
-    S = Setup(D, W)
+    S = Setup(D, W, trigger)
     T = tests(S)
     print(f"tests done in {time.time() - t0:.0f}s")
     Hd = holding_analysis(S, T, D, W)
     print(f"holding done in {time.time() - t0:.0f}s")
     res = dict(tests=T, holding=Hd, sess=S.sess, ad=S.ad, flags=S.flags, bi=S.bi, cal=S.cal, synthetic=synthetic_mode,
-               at=dt.datetime.now().isoformat(timespec="seconds"))
-    pickle.dump(res, open(RUN if not synthetic_mode else RUN.replace(".pkl", "_synthetic.pkl"), "wb"))
+               trigger=trigger, at=dt.datetime.now().isoformat(timespec="seconds"))
+    pickle.dump(res, open(out, "wb"))
     print(f"saved in {time.time() - t0:.0f}s")
+
+
+def compare(synthetic_mode: bool = False) -> None:
+    """Section 6: the three triggers side by side, and Holm across the six new programs (RB and CB × three styles)."""
+    runs = {t: pickle.load(open(run_path(t, synthetic_mode), "rb")) for t in TRIGGERS
+            if os.path.exists(run_path(t, synthetic_mode))}
+    pc = lambda x: f"{100 * x:+.2f}" if np.isfinite(x) else "—"                    # noqa: E731
+    print(f"{'SYNTHETIC — ' if synthetic_mode else ''}THREE TRIGGERS — XIRR %/yr (× money in) · C2 median · p C2")
+    for t, R in runs.items():
+        T = R["tests"]
+        print(f"{TRIGGERS[t]['label']:>17} < {TRIGGERS[t]['threshold']}: {T['n_triggers']} triggers, {T['n_selloffs']} "
+              f"selloffs, ₹{T['n_triggers'] * AMOUNT / 1e7:.2f} cr")
+        for k, s in T["styles"].items():
+            e = s["event"][252]
+            print(f"      {k:4} {pc(s['xirr'])} ({s['multiple']:.2f}) · C2 {pc(np.nanmedian(s['c2']))} p {s['p_c2']:.4f} · "
+                  f"N50 {pc(s['c3']['NIFTY50'])} · SIP {pc(s['c4'])} · 252d {pc(e['trig'])} vs {pc(e['all'])} p {e['p_c2']:.4f}"
+                  f" · H2 {pc(s['h2']['NIFTY50']['mean_ann'])} t {s['h2']['NIFTY50']['t']:.2f} · H4 ρ {s['dose']['rho']:+.3f} "
+                  f"p {s['dose']['p']:.4f}")
+    new = [t for t in ("rb", "cb") if t in runs]
+    if not new:
+        return
+    fam = {"h1_xirr": lambda s, T, k: s["p_c2"], "h1_252": lambda s, T, k: s["event"][252]["p_c2"],
+           "h2": lambda s, T, k: s["h2"]["NIFTY50"]["p"], "h4": lambda s, T, k: s["dose"]["p"]}
+    print(f"\nHOLM ACROSS THE {3 * len(new)} NEW PROGRAMS (section 6)")
+    for name, get in fam.items():
+        ps = {f"{t}·{k}": get(s, runs[t]["tests"], k) for t in new for k, s in runs[t]["tests"]["styles"].items()}
+        adj = holm(ps)
+        print(f"  {name:8} " + " · ".join(f"{q} p {ps[q]:.4f} → {adj[q]:.4f}" for q in ps))
+    ps = {f"{t}·{k}": runs[t]["tests"]["h3"][k]["p"] for t in new for k in ("ERC", "HRP")}
+    adj = holm(ps)
+    print("  h3       " + " · ".join(f"{q} p {ps[q]:.4f} → {adj[q]:.4f}" for q in ps))
 
 
 def report(path: str = RUN) -> None:
@@ -1330,7 +1385,10 @@ def report(path: str = RUN) -> None:
     p = lambda x: f"{x:.4f}"                                                      # noqa: E731
     # Omega and the payoff ratio have no losing sleeve to divide by when every sleeve made money.
     om = lambda x: f"{x:.2f}" if np.isfinite(x) and x < 1e6 else "∞ (no sleeve lost)"   # noqa: E731
-    print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{T['n_triggers']} triggers in {T['n_sessions']} sessions, "
+    tg = TRIGGERS[R.get("trigger", "ad")]
+    lab = {"ad": "A/D", "rb": "RB", "cb": "CB"}[R.get("trigger", "ad")]
+    print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{tg['label']} < {tg['threshold']}: "
+          f"{T['n_triggers']} triggers in {T['n_sessions']} sessions, "
           f"{T['n_selloffs']} selloffs; once per selloff {T['once_n']}; SIP {T['sip']['n']} months of "
           f"₹{T['sip']['amount']:,.0f}")
     print("\nPROGRAMS — XIRR %/yr (multiple on money in)")
@@ -1356,7 +1414,7 @@ def report(path: str = RUN) -> None:
     print("\nH3 — against Equal Weight")
     for k, v in T["h3"].items():
         print(f"{k:6} {pc(v['mean_ann'])}%/yr t {v['t']:.2f} p {p(v['p'])} Holm {p(T['holm']['h3'][k])} · XIRR gap {pc(v['xirr_gap'])}")
-    print("\nH4 — dose: Spearman(A/D, 252-session return)")
+    print(f"\nH4 — dose: Spearman({tg['label']}, 252-session return)")
     for k, s in T["styles"].items():
         d = s["dose"]
         print(f"{k:6} ρ {d['rho']:+.3f} 95% [{d['ci'][0]:+.3f}, {d['ci'][1]:+.3f}] one-sided upper {d['ci90_upper']:+.3f} "
@@ -1418,9 +1476,9 @@ def report(path: str = RUN) -> None:
         inf = h["info"]
         mi = inf["mi_hold_n50"]
         print(f"  5.6 MI(holding, N50) {mi['mi']:.3f} (shuffle {mi['shuffle']:.3f}, p {mi['p']:.3f}; Gaussian {mi['gauss']:.3f}, ρ "
-              f"{mi['rho']:.3f}) · TE A/D→N50 {inf['te_ad_n50']['excess']:+.4f} p {inf['te_ad_n50']['p']:.3f} · N50→A/D "
-              f"{inf['te_n50_ad']['excess']:+.4f} p {inf['te_n50_ad']['p']:.3f} · A/D→holding {inf['te_ad_hold']['excess']:+.4f} "
-              f"p {inf['te_ad_hold']['p']:.3f} · holding→A/D {inf['te_hold_ad']['excess']:+.4f} p {inf['te_hold_ad']['p']:.3f}")
+              f"{mi['rho']:.3f}) · TE {lab}→N50 {inf['te_ad_n50']['excess']:+.4f} p {inf['te_ad_n50']['p']:.3f} · N50→{lab} "
+              f"{inf['te_n50_ad']['excess']:+.4f} p {inf['te_n50_ad']['p']:.3f} · {lab}→holding {inf['te_ad_hold']['excess']:+.4f} "
+              f"p {inf['te_ad_hold']['p']:.3f} · holding→{lab} {inf['te_hold_ad']['excess']:+.4f} p {inf['te_hold_ad']['p']:.3f}")
         print("      VR: " + " · ".join(f"{a} " + ", ".join(f"q{q} {v['vr']:.3f} (z {v['z']:+.2f})" for q, v in b.items())
                                        for a, b in inf["vr"].items())
               + " · Hurst " + " · ".join(f"{a} R/S {b['rs']:.3f} DFA {b['dfa']:.3f}" for a, b in inf["hurst"].items()))
@@ -1455,9 +1513,13 @@ def report(path: str = RUN) -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
+    syn = "--synthetic" in sys.argv
+    trg = sys.argv[sys.argv.index("--trigger") + 1] if "--trigger" in sys.argv else "ad"      # ad · rb · cb
     if cmd == "run":
-        run(synthetic_mode="--synthetic" in sys.argv)
+        run(synthetic_mode=syn, trigger=trg)
     elif cmd == "report":
-        report(RUN.replace(".pkl", "_synthetic.pkl") if "--synthetic" in sys.argv else RUN)
+        report(run_path(trg, syn))
+    elif cmd == "compare":
+        compare(syn)
     else:
         {"build": build, "weights": weights}[cmd]()
