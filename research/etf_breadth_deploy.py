@@ -135,7 +135,115 @@ weak even if 252-session returns lean positive. H2: the gold, silver and US slee
 (sip_test), so the styles likely lead Nifty 50, not significantly. H3: ERC and HRP within noise of Equal Weight, with
 shallower drawdowns. H4: no view.
 
-RESULT — recorded after the single run.
+RESULT — recorded after the single run (2026-12-18; research/etf_breadth_run.pkl, read by
+`python3 research/etf_breadth_deploy.py report`).
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+266 triggers in 2,570 sessions, 38 selloffs, ₹2.66 crore per style; every value read at the close of 2026-12-17.
+
+              XIRR (× money in)   C2 median   p C2   Holm   Nifty 50 same flows   Nifty 500   monthly SIP
+    EW        14.85 % (2.20)      14.76       0.357  1.00   10.99 % (1.78)        12.47 %     14.77 %
+    ERC       15.01 % (2.22)      14.97       0.407  1.00   10.99 % (1.78)        12.47 %     14.98 %
+    HRP       14.83 % (2.20)      14.78       0.363  1.00   10.99 % (1.78)        12.47 %     14.77 %
+
+H1 TIMING — not supported. Each program's XIRR sits in the middle of its 2,569 shifted calendars (p 0.36-0.41, Holm
+    1.00) and of C1's 10,000 random-day draws (p 0.30-0.36). Buying on breadth washouts rather than on other days added
+    0.05-0.09 points a year, and a monthly SIP of the same money earned the same. Event study, tranches bought after a
+    trigger against the average session: +0.2 points at 21 sessions; +0.8-0.9 at 63 (95 % CI about [−0.2, +2.1], p
+    0.14-0.15); +0.06-0.26 at 252 (CI about ±3, p 0.43-0.46, Holm 1.00); −0.5-0.7 at 504. Any bounce lasts about a
+    quarter and is gone within a year. The first trigger of each selloff only: 14.34-14.65 %, with 91-97 % of its
+    shifted calendars at least as good. The first washout day was usually early.
+H2 OVER NIFTY 50 — not significant. The daily time-weighted difference is +1.8 to +2.1 %/yr (Newey-West t 0.77-1.04,
+    Holm 0.90); +0.9 to +1.1 over Nifty 500. On money in the gap is real (2.20× against 1.78×), but over ten years of
+    daily returns it is within noise, and 5.7 places it in the gold and US sleeves.
+H3 STYLE — not supported. ERC −0.04 %/yr (t −0.04), HRP −0.22 %/yr (t −0.23) against Equal Weight; Holm 1.00. As
+    expected, the same return with shallower drawdowns: maximum drawdown −30.0 % (ERC) and −29.6 % (HRP) against
+    −33.7 % (EW), all in the Covid crash, back to the peak in 81 and 80 sessions against 100.
+H4 DOSE — supported, all three styles. Spearman ρ between A/D and the 252-session return is −0.20 (EW), −0.20 (ERC)
+    and −0.21 (HRP). The selloff cluster bootstrap's 95 % interval excludes 0 (EW [−0.34, −0.04]); one-sided p
+    0.004-0.007, Holm 0.011-0.013. EW's means by bin: A/D ≤ 0.1, 37 tranches, +23.5 %; 0.1-0.2, 89 tranches, +17.6 %;
+    0.2-0.3, 110 tranches, +14.9 %; every session +17.0 %. The tranches between 0.2 and 0.3 did worse than an average
+    day. They are the largest bin, and they cancel the deep ones in H1.
+    Post-hoc checks, not pre-registered, which decide nothing:
+      · The ≤ 0.1 bin draws on 19 different selloffs.
+      · Leaving out any one selloff keeps ρ in [−0.24, −0.16]; without March 2020 it is −0.18 to −0.19.
+      · Across selloffs (deepest A/D against mean return, 35 selloffs) ρ is −0.12 to −0.14. Within selloffs (both
+        demeaned) it is −0.11. The pooled −0.20 is both together; neither is strong alone.
+      · Buying only each selloff's deepest day would have earned +19.7 % over 252 sessions, against +17.0 % for every
+        session. That day is known only afterwards.
+ROBUSTNESS. In every era (2016-19, 2020-22, 2023-26) each program beat Nifty 50's XIRR on the same flows by 2.8-6.1
+    points, and its 252-session return matched the era's average day within 0.7. Without March 2020 the XIRR is
+    14.56-14.77 %.
+
+THE HOLDING at END. Values for EW, ERC and HRP: ₹5.86, 5.92 and 5.86 crore on ₹2.66 crore net of cost.
+5.1 Every style holds all 21 sleeves. Effective N 20.2 / 17.7 / 17.3; H/ln N 0.99 / 0.98 / 0.97; Gini 0.11 / 0.19 /
+    0.23; top 5 30 / 40 / 41 %. ERC and HRP tilt to gold (10.8 %), Nasdaq 100 (9.4 / 8.9) and S&P 500 (8.0 / 8.6):
+    precious metals and US equity are 33-34 % of them against 23 % of EW. ERC's Theil index is mostly between groups
+    (0.066 of 0.077), so its tilt is by group, not within one.
+5.2 Weight diversification overstates risk diversification. One principal component carries 91 % (EW), 76 % (ERC)
+    and 78 % (HRP) of the holding's variance. The effective number of bets is 1.42 / 2.03 / 2.07, against 17-20 by
+    weight or by %CTR; diversification ratio 1.60 / 1.73 / 1.74. Realty, metal and PSU banks carry the most of EW's
+    risk (%CTR 9.7, 8.1, 7.9); silver and Nasdaq 100 carry the most of ERC's (9.7, 8.8). The absorption ratio (top 5
+    of 21 eigenvalues) averaged 0.825 on trigger sessions and 0.826 on the rest: breadth washouts did not come with
+    unusually concentrated correlation. Average pairwise correlation 0.45 over three years, 0.47 over the window,
+    where falling weeks read 0.36 against 0.30 in rising ones.
+5.3 Every sleeve made money on its own cost: the least was FMCG (+31-38 %), the most Nasdaq 100 (+227-253 %). Omega
+    and the payoff ratio are therefore unbounded. 18 of 21 sleeves beat Nifty 50 bought with their own flows.
+    Brinson-Fachler against Equal Weight's holding, in points on cost:
+      ERC +2.00 = allocation +4.74, selection −4.00, interaction +1.26.
+      HRP −0.21 = allocation +4.01, selection −5.88, interaction +1.67.
+    Both gained by holding more gold and US equity. Both gave it back inside Indian sectors (selection −4.42 / −6.46),
+    where they favour the lower-volatility sectors, and those rose less.
+5.4 Daily skew −1.2 to −1.3, excess kurtosis 12.5-14.2.
+      · VaR99: historical 2.4 / 2.2 / 2.1 %, Cornish-Fisher 5.0 / 4.8 / 4.7 %. At this kurtosis Cornish-Fisher is
+        outside its valid range and overshoots; historical CVaR99 (3.9 / 3.6 / 3.5 %) is the figure to use.
+      · Ulcer index 6.3 / 5.4 / 5.2.
+      · Weekly β to Nifty 50 0.84 / 0.73 / 0.72; downside β 0.91 / 0.83 / 0.81, higher in falling weeks.
+      · Up/down capture: 0.92 / 0.73 (EW), 0.81 / 0.55 (ERC), 0.80 / 0.54 (HRP).
+      · Lower-tail dependence 0.78-0.80: in four of Nifty 50's five worst-decile weeks, the holding was in its own
+        worst decile. Diversification mostly fails in a crash.
+5.5 The minimum spanning tree (20 edges, length 14.46) has its hubs at Nifty 500, S&P 500 and the PSE index. HRP's
+    tree cuts into three clusters (silhouette 0.34): the 17 Indian indices, the two US indices, and gold with silver.
+    Persistent homology: β0 merges to one component at ε 1.32, and there is a single β1 loop with persistence 0.025.
+    The correlation geometry is a tree, with no real cycles. ERC and HRP put less weight on central sleeves
+    (weight-averaged eigenvector centrality 0.040 against 0.046 for EW's holding).
+5.6 Transfer entropy runs from prices to breadth, not the other way:
+      · Nifty 50 → A/D and holding → A/D are significant (p 0.005).
+      · A/D → Nifty 50 (p 0.42-0.46) and A/D → holding (p 0.08-0.18) are not.
+    A day's breadth tells nothing about the next day's prices that the prices had not already said, which is
+    consistent with H1.
+      · Binned mutual information sits below the Gaussian value for the same ρ (0.50-0.59 against 0.72-0.91 nats; 5
+        bins lose information), so no dependence beyond correlation shows. The largest non-linear excess between
+        sleeves is +0.02.
+      · 122 of the 420 directed sleeve pairs carry significant transfer entropy. The net leaders are S&P 500, Nasdaq
+        100 and silver, which close after India: a time-zone lag.
+      · Variance ratios 1.01-1.17 at q = 2-20, every |z| < 1. Hurst R/S 0.53-0.54, DFA 0.50-0.51. A random walk at
+        these horizons.
+5.7 Five Indian factors: R² 0.91 / 0.83 / 0.84, α +2.3 / +3.6 / +3.6 %/yr (t 1.7 / 2.1 / 2.2). Adding gold and US
+    equity: R² 0.96, α −0.8 / −1.0 / −0.8 %/yr (t −0.9 to −1.3). The apparent alpha is the gold and US exposure (β
+    0.13-0.21, t 12-33). Market carries 73-84 % of the variance; effective factor count 1.3-1.7. Active share against
+    Nifty 50 96 %; tracking error 7.0 / 8.5 / 8.3 %, information ratio 0.29 / 0.24 / 0.22.
+5.8 Liquidity and sizing:
+      · At 20 % of each fund's 20-session traded value, the largest position takes 5.1 / 5.0 / 5.5 days to sell (MNC,
+        MNC, Consumption); 0.7-0.8 days value-weighted. A one-day exit needs a program five times smaller.
+      · Liquidity-adjusted VaR99 is 48-58 % above VaR99 (EW ₹21.1 lakh against ₹14.2 lakh). Spreads read off daily
+        highs and lows (Corwin-Schultz) are noisy and likely overstate it.
+      · Purchases come to 11 %/yr of the average holding; at 10 bp that costs 0.011 %/yr.
+      · James-Stein shrinks the sleeves' means fully to their grand mean (intensity 1.00): ten years cannot tell them
+        apart. Half-Kelly therefore collapses to minimum variance, 56-66 % active against the holdings.
+      · The holdings drifted from their targets: EW is 8.4 % active from 1/N, and ERC is 15.2 % from the app's ERC at
+        END.
+
+AGAINST THE PRE-STATED EXPECTATION: H1 null, as expected (weaker even than expected at 252 sessions); H2 a lead
+without significance, as expected; H3 the same return with shallower drawdowns, as expected. H4 was the open
+question, and it is the one finding.
+
+VERDICT. A whole-market A/D below 0.3 is not a better day to deploy than any other. The program matched random days,
+shifted calendars and a monthly SIP to within 0.1 point of XIRR. Depth matters: the deeper the washout, the better the
+next year (ρ −0.20, significant after Holm). But the 0.2-0.3 days, which are most of the triggers, did worse than an
+average day. The holding beat Nifty 50 by about 4 points of XIRR because of what it holds (gold and US equity), not
+when it bought; with those two factors in the model, alpha is zero. Its 21 positions behave like about two independent
+bets. A deeper threshold (0.1-0.15) is a new hypothesis drawn from these bins, and only data after 2026-12-17 can test
+it.
 """
 from __future__ import annotations
 
@@ -1180,6 +1288,8 @@ def report(path: str = RUN) -> None:
     T, Hd = R["tests"], R["holding"]
     pc = lambda x: f"{100 * x:+.2f}" if np.isfinite(x) else "—"                    # noqa: E731
     p = lambda x: f"{x:.4f}"                                                      # noqa: E731
+    # Omega and the payoff ratio have no losing sleeve to divide by when every sleeve made money.
+    om = lambda x: f"{x:.2f}" if np.isfinite(x) and x < 1e6 else "∞ (no sleeve lost)"   # noqa: E731
     print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{T['n_triggers']} triggers in {T['n_sessions']} sessions, "
           f"{T['n_selloffs']} selloffs; once per selloff {T['once_n']}; SIP {T['sip']['n']} months of "
           f"₹{T['sip']['amount']:,.0f}")
@@ -1241,7 +1351,7 @@ def report(path: str = RUN) -> None:
         print(f"  5.3 sleeves' return on cost: mean {pc(cx['mean'])} median {pc(cx['median'])} sd {100 * cx['std']:.2f} min "
               f"{pc(cx['min'])} ({cx['argmin']}) max {pc(cx['max'])} ({cx['argmax']}) skew {cx['skew']:+.2f} exkurt {cx['exkurt']:+.2f}"
               f" · ρ(cost share, R) {'— (equal cost)' if not np.isfinite(cx['rho_cost']) else format(cx['rho_cost'], '+.3f')} ρ(END w, R) {cx['rho_end']:+.3f} · hit >0 {100 * cx['hit_pos']:.0f}% "
-              f">N50 {100 * cx['hit_n50']:.0f}% · payoff {cx['payoff']:.2f} · Ω0 {cx['omega0']:.2f} ΩN50 {cx['omega_n50']:.2f}"
+              f">N50 {100 * cx['hit_n50']:.0f}% · payoff {om(cx['payoff'])} · Ω0 {om(cx['omega0'])} ΩN50 {om(cx['omega_n50'])}"
               f" · ρ(contrib, %CTR) {cx['rho_contrib_risk']:+.3f} · total on cost {pc(cx['total'])}")
         bf = cx["bf"]
         print("      Brinson-Fachler vs EW (pts on cost): " + "; ".join(

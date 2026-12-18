@@ -8,6 +8,53 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — buying the ETF book on breadth washouts: no timing edge, but depth matters
+No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-registered before the run and run once.
+- **The program.** Each session when the whole market's A/D ratio (Vyapti, India Market · NSE ALL, from the
+  bhavcopy archive) closed below 0.3, every style (EW, ERC, HRP) curated the 21-sleeve ETF index book from the
+  past 400 sessions, and ₹1 lakh bought it at the next close. Every tranche was held to 2026-12-17:
+  - 266 triggers, in 38 selloffs, from 2016-07 on;
+  - ₹2.66 crore in per style, worth ₹5.86-5.92 crore at the end.
+- **The controls.**
+  - every circular shift of the trigger calendar (2,569);
+  - 10,000 random-day draws;
+  - the same flows into Nifty 50 and Nifty 500;
+  - a monthly SIP of the same money.
+- **H1, timing: not supported.** XIRR 14.85% (EW), 15.01% (ERC), 14.83% (HRP), against shifted-calendar medians
+  0.05-0.09 points lower (p 0.36-0.41) and a monthly SIP's 14.77-14.98%. Tranches bought on triggers led the average
+  day by +0.8 points at 63 sessions (not significant) and by nothing at 252 or 504.
+- **H2, over Nifty 50: a lead, not significant.** On the same flows Nifty 50 returned 10.99% (1.78× against
+  2.20×). The daily time-weighted gap is +1.8 to +2.1%/yr, with t at most 1.04.
+- **H3, ERC and HRP against EW: the same return, shallower drawdowns.** The difference is −0.04 and −0.22%/yr.
+  Maximum drawdown is −30% for ERC and HRP against −34% for EW.
+- **H4, dose: supported.** The deeper the washout, the better the next 252 sessions: Spearman ρ −0.20 to −0.21,
+  Holm p ≤ 0.013 with selloffs resampled whole. EW by A/D band:
+
+  | A/D band | Next 252 sessions |
+  | --- | --- |
+  | ≤ 0.1 | +23.5% |
+  | 0.1-0.2 | +17.6% |
+  | 0.2-0.3 (the largest band) | +14.9% |
+  | Every session | +17.0% |
+
+  The 0.2-0.3 band did worse than an average day, and it cancels the deep days in H1. The effect holds with any one
+  selloff left out (post hoc).
+- **The holding, in eight families of measures.**
+  - Weight geometry: all 21 sleeves held, effective N 17-20.
+  - Risk: one principal component carries 76-91% of the variance, so 21 positions are about 1.4-2.1 independent
+    bets. Lower-tail dependence with Nifty 50 is 0.8.
+  - Factors: a five-Indian-factor alpha of +2.3 to +3.6%/yr turns into −0.8 to −1.0 (not significant) once gold
+    and US equity are added. The lead over Nifty 50 is what the book holds, not when it bought.
+  - Brinson-Fachler: ERC and HRP gain on allocation to gold and US equity (+4.0 to +4.7 points on cost) and give it
+    back on selection inside Indian sectors.
+  - Information: transfer entropy runs from prices to breadth, not from breadth to prices.
+  - Dynamics: variance ratios and Hurst exponents read a random walk.
+  - Topology: the correlation network is a tree with no real cycles.
+  - Liquidity: the thinnest fund needs about 5 days to exit at 20% of its traded value.
+- **Verdict.** An A/D washout below 0.3 is not a better day to deploy than any other, and the styles' lead over
+  Nifty 50 comes from gold and US equity. A deeper line (0.1-0.15) is a new hypothesis drawn from these bins; only
+  data after 2026-12-17 can test it.
+
 ### 🔬 Research — a style picked from the regime: no selector beats the existing styles
 No change to the app. The record is in `research/regime_select.py`.
 - **The idea.** Drop the style choice and let the regime choose it. Each month the app's own regime read (the
