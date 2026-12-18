@@ -316,5 +316,998 @@ def weights() -> None:
                        for k, v in W.items()))
 
 
+# ══ ENGINE ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+HORIZONS = (21, 63, 126, 252, 504)
+N_RANDOM, N_BOOT, NW_LAG, BLOCK = 10_000, 5_000, 10, 63
+ERAS = (("2016-19", "2016-01-01", "2020-01-01"), ("2020-22", "2020-01-01", "2023-01-01"),
+        ("2023-26", "2023-01-01", "2027-01-01"))
+SEED = 20261218
+
+
+def synthetic(D: dict, seed: int = 7) -> dict:
+    """The same shapes with invented prices, A/D and indices: for exercising the code before the one real run."""
+    rng = np.random.default_rng(seed)
+    D = dict(D)
+    px = D["px"]
+    r = rng.normal(0.0003, 0.012, px.shape) + rng.normal(0, 0.008, (len(px), 1))
+    D["px"] = pd.DataFrame(100 * np.exp(np.cumsum(r, 0)), index=px.index, columns=px.columns).where(px.notna())
+    D["bench"] = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, D["bench"].shape), 0)),
+                              index=D["bench"].index, columns=D["bench"].columns)
+    ad = D["ad"].copy()
+    ad["AD_Ratio"] = np.exp(rng.normal(-0.05, 0.9, len(ad)))
+    D["ad"] = ad
+    ni = D["nse_idx"]
+    D["nse_idx"] = pd.DataFrame(1000 * np.exp(np.cumsum(rng.normal(0.0003, 0.011, ni.shape), 0)),
+                                index=ni.index, columns=ni.columns).where(ni.notna())
+    return D
+
+
+def xirr(tau: np.ndarray, flows: np.ndarray) -> float:
+    """Annual IRR of `flows` at times `tau` (years)."""
+    from scipy.optimize import brentq
+    f = lambda x: float(np.sum(flows * (1.0 + x) ** (-tau)))          # noqa: E731
+    try:
+        return brentq(f, -0.95, 5.0, xtol=1e-10)
+    except ValueError:
+        return np.nan
+
+
+def holm(p: dict) -> dict:
+    keys = sorted(p, key=lambda k: p[k])
+    m, out, run = len(keys), {}, 0.0
+    for i, k in enumerate(keys):
+        run = max(run, min(1.0, (m - i) * p[k]))
+        out[k] = run
+    return out
+
+
+class Setup:
+    """The window's sessions, where each curates and buys, and every style's tranche for every session."""
+
+    def __init__(self, D: dict, W: dict):
+        px = D["px"].loc[:END]
+        self.cal = px.index
+        self.px_buy = px
+        self.P = px.ffill().to_numpy(dtype=float)                       # valuation: last known price
+        self.sleeves = list(px.columns)
+        ad = D["ad"]["AD_Ratio"]
+        sess = ad.index[(ad.index >= WIN_START) & (ad.index < END)]
+        ci = self.cal.searchsorted(sess, side="right") - 1
+        bi = self.cal.searchsorted(sess, side="right")
+        keep = (ci >= 0) & (bi < len(self.cal))
+        self.sess, self.ci, self.bi = sess[keep], ci[keep], bi[keep]
+        self.ad = ad.reindex(self.sess).to_numpy(dtype=float)
+        self.flags = self.ad < THRESHOLD
+        self.n = len(self.sess)
+        self.T = len(self.cal)
+        self.end_i = self.T - 1
+        self.tau_buy = np.array([(self.cal[b] - WIN_START).days / 365.25 for b in self.bi])
+        self.tau_end = (self.cal[self.end_i] - WIN_START).days / 365.25
+        bench = D["bench"].reindex(self.cal).ffill()
+        self.B = {k: bench[k].to_numpy(dtype=float) for k in bench.columns}
+        net = AMOUNT * (1.0 - COST_BP / 1e4)
+        self.U, self.Wt = {}, {}
+        for k in STYLES:
+            w = W[k].reindex(self.cal[self.ci]).to_numpy(dtype=float)
+            pb = px.to_numpy(dtype=float)[self.bi]
+            w = np.where(np.isfinite(pb) & (pb > 0), np.nan_to_num(w), 0.0)
+            if not (w.sum(axis=1) > 0).all():
+                raise ValueError(f"{k}: a session of the window has no weights")
+            w = w / w.sum(axis=1, keepdims=True)
+            self.Wt[k] = w
+            self.U[k] = np.where(w > 0, net * w / np.where(pb > 0, pb, 1.0), 0.0)
+        self.UB = {k: net / v[self.bi] for k, v in self.B.items()}       # the same flows into an index
+        self.G = {k: self.U[k] @ np.nan_to_num(self.P[self.end_i]) for k in STYLES}   # each tranche's value at END
+        self.GB = {k: self.UB[k] * v[self.end_i] for k, v in self.B.items()}
+        self.R = {k: self._fwd(k) for k in STYLES}
+        # Selloffs: a trigger more than SELLOFF_GAP sessions after the previous one starts a new one.
+        pos = np.flatnonzero(self.flags)
+        self.episode = np.full(self.n, -1)
+        self.episode[pos] = np.cumsum(np.diff(np.r_[-10 ** 6, pos]) > SELLOFF_GAP) - 1
+
+    def _fwd(self, k: str) -> np.ndarray:
+        out = np.full((self.n, len(HORIZONS)), np.nan)
+        base = np.nansum(self.U[k] * self.P[self.bi], axis=1)
+        for j, h in enumerate(HORIZONS):
+            ok = self.bi + h <= self.end_i
+            out[ok, j] = np.nansum(self.U[k][ok] * self.P[self.bi[ok] + h], axis=1) / base[ok] - 1.0
+        return out
+
+    # programs ──────────────────────────────────────────────────────────────────────────────────────────────────────
+    def program_xirr(self, mask: np.ndarray, G: np.ndarray, amount: float = AMOUNT) -> float:
+        idx = np.flatnonzero(mask)
+        if not len(idx):
+            return np.nan
+        scale = amount / AMOUNT
+        tau = np.r_[self.tau_buy[idx], self.tau_end]
+        flows = np.r_[-np.full(len(idx), amount), scale * G[idx].sum()]
+        return xirr(tau, flows)
+
+    def path(self, U: np.ndarray, mask: np.ndarray, P: np.ndarray, scale: float = 1.0) -> pd.DataFrame:
+        """Holding value, money in and the time-weighted return of a program, session by session."""
+        idx = np.flatnonzero(mask)
+        U = U.reshape(len(U), -1)
+        P = P.reshape(len(P), -1)
+        add = np.zeros((self.T, U.shape[1]))
+        np.add.at(add, self.bi[idx], scale * U[idx])
+        cum = add.cumsum(axis=0)
+        v_post = np.nansum(cum * P, axis=1)
+        nbuy = np.bincount(self.bi[idx], minlength=self.T).astype(float)
+        flow = scale * AMOUNT * nbuy
+        prev = np.r_[np.nan, v_post[:-1]]
+        r = np.where(prev > 0, (v_post - flow) / np.where(prev > 0, prev, 1.0) - 1.0, np.nan)
+        df = pd.DataFrame({"value": v_post, "invested": flow.cumsum(), "ret": r}, index=self.cal)
+        first = self.cal[self.bi[idx].min()]
+        df = df.loc[first:]
+        df.loc[first, "ret"] = np.nan
+        df["twr"] = (1.0 + df["ret"].fillna(0.0)).cumprod()
+        return df
+
+    def holding(self, k: str, mask: np.ndarray, scale: float = 1.0) -> dict:
+        idx = np.flatnonzero(mask)
+        units = scale * self.U[k][idx].sum(axis=0)
+        cost = scale * (self.Wt[k][idx] * AMOUNT * (1.0 - COST_BP / 1e4)).sum(axis=0)
+        value = units * self.P[self.end_i]
+        # Nifty 50 bought with each sleeve's own flows (5.3's hit rate against the index).
+        bunits = (self.Wt[k][idx] * AMOUNT * (1.0 - COST_BP / 1e4) / self.B["NIFTY50"][self.bi[idx]][:, None]).sum(axis=0)
+        bval = scale * bunits * self.B["NIFTY50"][self.end_i]
+        s = pd.Index(self.sleeves)
+        return dict(units=pd.Series(units, s), cost=pd.Series(cost, s), value=pd.Series(value, s),
+                    weight=pd.Series(value / value.sum(), s), bench_value=pd.Series(bval, s))
+
+
+def stationary_indices(n: int, block: int, rng) -> np.ndarray:
+    """One stationary-bootstrap resample (Politis-Romano): circular blocks of geometric length, mean `block`."""
+    out = np.empty(n, dtype=int)
+    i = 0
+    while i < n:
+        start = rng.integers(n)
+        length = min(rng.geometric(1.0 / block), n - i)
+        out[i:i + length] = (start + np.arange(length)) % n
+        i += length
+    return out
+
+
+def newey_west_t(d: np.ndarray, lag: int = NW_LAG) -> tuple:
+    import statsmodels.api as sm
+    d = d[np.isfinite(d)]
+    fit = sm.OLS(d, np.ones(len(d))).fit(cov_type="HAC", cov_kwds={"maxlags": lag})
+    return float(fit.params[0]), float(fit.tvalues[0]), float(fit.pvalues[0])
+
+
+def episodes_first(flags: np.ndarray) -> np.ndarray:
+    pos = np.flatnonzero(flags)
+    first = np.zeros_like(flags)
+    if len(pos):
+        first[pos[np.diff(np.r_[-10 ** 6, pos]) > SELLOFF_GAP]] = True
+    return first
+
+
+def tests(S: Setup) -> dict:
+    """H1-H4, the controls and the robustness readings."""
+    rng = np.random.default_rng(SEED)
+    n, flags = S.n, S.flags
+    out = dict(n_sessions=n, n_triggers=int(flags.sum()), n_selloffs=int(S.episode.max() + 1))
+    invested = AMOUNT * flags.sum()
+    once = episodes_first(flags)
+    # C4: the last session of each month, buying on the first session of the next.
+    month = pd.Series(S.sess).dt.to_period("M").to_numpy()
+    sip = np.r_[month[1:] != month[:-1], False]
+    sip &= S.sess < pd.Timestamp("2026-12-01")
+    sip_amount = invested / sip.sum()
+    # C1's draws and C2's shifts, shared by every style.
+    draws = [np.isin(np.arange(n), rng.choice(n, size=int(flags.sum()), replace=False)) for _ in range(N_RANDOM)]
+    shifts = [np.roll(flags, k) for k in range(1, n)]
+    boot = [stationary_indices(n, BLOCK, rng) for _ in range(N_BOOT)]
+    res, p_xirr, p_252, p_h2, p_h4 = {}, {}, {}, {}, {}
+    for k in STYLES:
+        G = S.G[k]
+        r = dict(xirr=S.program_xirr(flags, G), terminal=float(G[flags].sum()), invested=invested)
+        r["multiple"] = r["terminal"] / invested
+        r["c1"] = np.array([S.program_xirr(m, G) for m in draws])
+        r["c2"] = np.array([S.program_xirr(m, G) for m in shifts])
+        r["p_c1"] = float((1 + np.sum(r["c1"] >= r["xirr"])) / (1 + len(r["c1"])))
+        r["p_c2"] = float((1 + np.sum(r["c2"] >= r["xirr"])) / (1 + len(r["c2"])))
+        r["c3"] = {b: S.program_xirr(flags, S.GB[b]) for b in S.B}
+        r["c3_multiple"] = {b: float(S.GB[b][flags].sum() / invested) for b in S.B}
+        r["c4"] = S.program_xirr(sip, G, amount=sip_amount)
+        r["c4_multiple"] = float(G[sip].sum() * sip_amount / AMOUNT / invested)
+        r["once"] = dict(xirr=S.program_xirr(once, G), n=int(once.sum()),
+                         c2=np.array([S.program_xirr(episodes_first(m), G) for m in shifts]))
+        r["once"]["p_c2"] = float((1 + np.sum(r["once"]["c2"] >= r["once"]["xirr"])) / (1 + len(r["once"]["c2"])))
+        # Event study.
+        R = S.R[k]
+        ev = {}
+        for j, h in enumerate(HORIZONS):
+            x = R[:, j]
+            ok = np.isfinite(x)
+            trig, allm = float(np.mean(x[ok & flags])), float(np.mean(x[ok]))
+            sh = np.array([np.mean(x[ok & m]) for m in shifts])
+            x0 = np.where(ok, x, 0.0)
+            bdiff = np.empty(N_BOOT)
+            for b, ix in enumerate(boot):
+                okb, fb, xb = ok[ix], flags[ix], x0[ix]
+                tb = okb & fb
+                bdiff[b] = (xb[tb].mean() if tb.any() else np.nan) - xb[okb].mean()
+            ev[h] = dict(n=int((ok & flags).sum()), trig=trig, all=allm, diff=trig - allm,
+                         p_c2=float((1 + np.sum(sh >= trig)) / (1 + len(sh))), ci=tuple(np.nanpercentile(bdiff, [2.5, 97.5])),
+                         hit=float(np.mean(x[ok & flags] > 0)), hit_all=float(np.mean(x[ok] > 0)))
+        r["event"] = ev
+        # H4: dose.
+        from scipy.stats import spearmanr
+        j252 = HORIZONS.index(252)
+        okd = flags & np.isfinite(R[:, j252])
+        a, y, e = S.ad[okd], R[okd, j252], S.episode[okd]
+        rho = float(spearmanr(a, y).statistic)
+        eps = np.unique(e)
+        bs = []
+        for _ in range(N_BOOT):
+            pick = rng.choice(eps, size=len(eps), replace=True)
+            ix = np.concatenate([np.flatnonzero(e == q) for q in pick])
+            bs.append(spearmanr(a[ix], y[ix]).statistic)
+        bs = np.array(bs, dtype=float)
+        bins = {"≤ 0.1": a <= 0.1, "0.1-0.2": (a > 0.1) & (a <= 0.2), "0.2-0.3": (a > 0.2) & (a < THRESHOLD)}
+        r["dose"] = dict(rho=rho, ci90_upper=float(np.nanpercentile(bs, 95)), ci=tuple(np.nanpercentile(bs, [2.5, 97.5])),
+                         p=float(np.nanmean(bs >= 0)), n=int(okd.sum()), selloffs=int(len(eps)),
+                         bins={b: (int(m.sum()), float(np.mean(y[m])) if m.any() else np.nan) for b, m in bins.items()})
+        # H2 over Nifty 50 (and Nifty 500 beside it): daily TWR differences.
+        own = S.path(S.U[k], flags, S.P)
+        r["path"] = own
+        r["h2"] = {}
+        for b in S.B:
+            other = S.path(S.UB[b], flags, S.B[b])
+            d = (own["ret"] - other["ret"]).to_numpy()
+            mu, t, p = newey_west_t(d)
+            r["h2"][b] = dict(mean_ann=mu * 252, t=t, p=p)
+            r.setdefault("bench_path", {})[b] = other
+        # Robustness.
+        r["eras"] = {}
+        for name, a0, a1 in ERAS:
+            m = (S.sess >= pd.Timestamp(a0)) & (S.sess < pd.Timestamp(a1))
+            x = R[:, j252]
+            ok = np.isfinite(x)
+            r["eras"][name] = dict(n=int((flags & m).sum()), xirr=S.program_xirr(flags & m, G),
+                                   n50=S.program_xirr(flags & m, S.GB["NIFTY50"]),
+                                   r252=float(np.nanmean(x[ok & flags & m])) if (ok & flags & m).any() else np.nan,
+                                   r252_all=float(np.nanmean(x[ok & m])) if (ok & m).any() else np.nan)
+        covid = (S.sess >= pd.Timestamp("2020-03-01")) & (S.sess < pd.Timestamp("2020-04-01"))
+        r["ex_mar2020"] = dict(n=int((flags & ~covid).sum()), xirr=S.program_xirr(flags & ~covid, G),
+                               n50=S.program_xirr(flags & ~covid, S.GB["NIFTY50"]))
+        res[k] = r
+        p_xirr[k], p_252[k], p_h2[k], p_h4[k] = r["p_c2"], ev[252]["p_c2"], r["h2"]["NIFTY50"]["p"], r["dose"]["p"]
+    # H3: ERC and HRP against Equal Weight on the same flows.
+    h3 = {}
+    for k in ("ERC", "HRP"):
+        d = (res[k]["path"]["ret"] - res["EW"]["path"]["ret"]).to_numpy()
+        mu, t, p = newey_west_t(d)
+        h3[k] = dict(mean_ann=mu * 252, t=t, p=p, xirr_gap=res[k]["xirr"] - res["EW"]["xirr"])
+    out.update(styles=res, h3=h3, holm=dict(h1_xirr=holm(p_xirr), h1_252=holm(p_252), h2=holm(p_h2),
+                                            h3=holm({k: v["p"] for k, v in h3.items()}), h4=holm(p_h4)),
+               sip=dict(n=int(sip.sum()), amount=float(sip_amount)), once_n=int(once.sum()))
+    return out
+
+
+# ══ THE HOLDING — section 5 ══════════════════════════════════════════════════════════════════════════════════════════
+def group_of(s: str) -> str:
+    return next(g for g, m in GROUPS.items() if s in m)
+
+
+def _entropy(p: np.ndarray) -> float:
+    p = p[p > 0]
+    return float(-(p * np.log(p)).sum())
+
+
+def geometry(w: pd.Series, ivol: pd.Series) -> dict:
+    """5.1 — weight geometry and concentration."""
+    w = w[w > 0] / w[w > 0].sum()
+    n = len(w)
+    x = np.sort(w.to_numpy())
+    hhi = float((x ** 2).sum())
+    H = _entropy(x)
+    gini = float((2 * np.arange(1, n + 1) - n - 1) @ x / (n * x.sum()))
+    lorenz = np.r_[0.0, np.cumsum(x)]
+    iv = ivol.reindex(w.index).fillna(0.0)
+    iv = iv / iv.sum()
+    kl_u = float((w * np.log(w * n)).sum())
+    kl_iv = float((w * np.log(w / iv.clip(lower=1e-12))).sum())
+    groups = pd.Series({s: group_of(s) for s in w.index})
+    Wg = w.groupby(groups).sum()
+    Ng = groups.value_counts()
+    between = float(sum(Wg[g] * np.log(Wg[g] / (Ng[g] / n)) for g in Wg.index if Wg[g] > 0))
+    within = 0.0
+    for g in Wg.index:
+        wi = w[groups == g] / Wg[g]
+        within += float(Wg[g] * (wi * np.log(wi * len(wi))).sum())
+    desc = np.sort(x)[::-1]
+    return dict(n=n, hhi=hhi, eff_n=1 / hhi, entropy=H, efficiency=H / np.log(n), entropy_eff_n=float(np.exp(H)),
+                gini=gini, lorenz=lorenz.tolist(), kl_uniform=kl_u, kl_invvol=kl_iv, theil=kl_u,
+                theil_between=between, theil_within=within, top1=float(desc[:1].sum()), top3=float(desc[:3].sum()),
+                top5=float(desc[:5].sum()), bottom_half=float(np.sort(x)[: n // 2].sum()),
+                group_weight=Wg.to_dict())
+
+
+def _lw_cov(rets: pd.DataFrame, periods: int) -> pd.DataFrame:
+    from sklearn.covariance import LedoitWolf
+    X = rets.dropna()
+    c = LedoitWolf().fit(X.to_numpy()).covariance_ * periods
+    return pd.DataFrame(c, index=X.columns, columns=X.columns)
+
+
+def risk(w: pd.Series, cov: pd.DataFrame, weekly: pd.DataFrame) -> dict:
+    """5.2 — volatility, covariance and diversification (on an annualised covariance)."""
+    w = w.reindex(cov.index).fillna(0.0)
+    wv = w.to_numpy()
+    C = cov.to_numpy()
+    sd = np.sqrt(np.diag(C))
+    vol = float(np.sqrt(wv @ C @ wv))
+    mctr = C @ wv / vol
+    ctr = wv * mctr
+    pct = ctr / vol
+    pos = np.clip(pct, 0, None)
+    pos = pos / pos.sum()
+    lam, E = np.linalg.eigh(C)
+    lam, E = lam[::-1], E[:, ::-1]
+    b = E.T @ wv
+    share = b ** 2 * lam / vol ** 2
+    share = share / share.sum()
+    k = int(np.ceil(len(lam) / 5))
+    corr = C / np.outer(sd, sd)
+    off = ~np.eye(len(C), dtype=bool)
+    port = weekly.reindex(columns=cov.index).fillna(0.0) @ wv
+    def avg_corr(mask):
+        sub = weekly.loc[mask].reindex(columns=cov.index)
+        cc = sub.corr().to_numpy()
+        ww = np.outer(wv, wv)
+        return float(np.nanmean(cc[off])), float(np.nansum(cc[off] * ww[off]) / ww[off].sum())
+    allc, upc, dnc = avg_corr(port.index == port.index), avg_corr(port > 0), avg_corr(port < 0)
+    return dict(vol=vol, div_ratio=float(wv @ sd / vol),
+                mctr=pd.Series(mctr, cov.index), ctr=pd.Series(ctr, cov.index), pct_ctr=pd.Series(pct, cov.index),
+                negative_ctr=int((pct < 0).sum()), risk_eff_n=float(1 / (pct ** 2).sum()),
+                risk_entropy_eff_n=float(np.exp(_entropy(pos))), enb=float(np.exp(_entropy(share))),
+                pc_share=share[:5].tolist(), absorption=float(lam[:k].sum() / lam.sum()), k=k,
+                corr_all=allc, corr_up=upc, corr_down=dnc, corr_dispersion=float(np.std(corr[off], ddof=1)),
+                corr_mean_shrunk=float(np.mean(corr[off])))
+
+
+def absorption_path(daily: pd.DataFrame, window: int = 252) -> pd.Series:
+    X = daily.to_numpy()
+    out = np.full(len(X), np.nan)
+    for t in range(window, len(X) + 1):
+        sub = X[t - window:t]
+        sub = sub[:, np.isfinite(sub).all(axis=0)]
+        if sub.shape[1] < 10:
+            continue
+        lam = np.linalg.eigvalsh(np.cov(sub, rowvar=False))[::-1]
+        out[t - 1] = lam[: int(np.ceil(len(lam) / 5))].sum() / lam.sum()
+    return pd.Series(out, index=daily.index)
+
+
+def cross_section(h: dict, pct_ctr: pd.Series, ew: dict, n50_return: float) -> dict:
+    """5.3 — the sleeves' returns on their own cost, and Brinson-Fachler against Equal Weight's holding."""
+    from scipy.stats import kurtosis, skew, spearmanr
+    held = h["cost"] > 0
+    R = (h["value"][held] / h["cost"][held] - 1.0)
+    Rb = (h["bench_value"][held] / h["cost"][held] - 1.0)
+    cost_share = h["cost"][held] / h["cost"][held].sum()
+    win, lose = R[R > 0], R[R < 0]
+    omega = lambda tau: float(np.clip(R - tau, 0, None).sum() / max(np.clip(tau - R, 0, None).sum(), 1e-12))  # noqa: E731
+    contrib = (h["value"][held] - h["cost"][held]) / h["cost"][held].sum()
+    # Brinson-Fachler on cost: the groups' cost shares and returns on cost, this holding against Equal Weight's.
+    def by_group(x):
+        g = pd.Series({s: group_of(s) for s in x["cost"].index})
+        c, v = x["cost"].groupby(g).sum(), x["value"].groupby(g).sum()
+        return c / c.sum(), v / c.where(c > 0) - 1.0
+    wp, rp = by_group(h)
+    wb, rb = by_group(ew)
+    Rb_tot = float((wb * rb.fillna(0)).sum())
+    bf = pd.DataFrame({"w_p": wp, "w_b": wb, "r_p": rp, "r_b": rb})
+    bf["allocation"] = (bf.w_p - bf.w_b) * (bf.r_b.fillna(0) - Rb_tot)
+    bf["selection"] = bf.w_b * (bf.r_p.fillna(0) - bf.r_b.fillna(0))
+    bf["interaction"] = (bf.w_p - bf.w_b) * (bf.r_p.fillna(0) - bf.r_b.fillna(0))
+    total_p = float(h["value"].sum() / h["cost"].sum() - 1)
+    return dict(ret=R, mean=float(R.mean()), median=float(R.median()), std=float(R.std(ddof=1)), min=float(R.min()),
+                max=float(R.max()), argmin=R.idxmin(), argmax=R.idxmax(), skew=float(skew(R, bias=False)),
+                exkurt=float(kurtosis(R, bias=False)),
+                rho_cost=float(spearmanr(cost_share, R).statistic), rho_end=float(spearmanr(h["weight"][held], R).statistic),
+                hit_pos=float((R > 0).mean()), hit_n50=float((R > Rb).mean()),
+                payoff=float(win.mean() / abs(lose.mean())) if len(lose) and len(win) else np.inf,
+                omega0=omega(0.0), omega_n50=omega(n50_return), contrib=contrib, total=total_p,
+                rho_contrib_risk=float(spearmanr(contrib, pct_ctr.reindex(contrib.index)).statistic),
+                bf=bf, bf_total=float(bf[["allocation", "selection", "interaction"]].sum().sum()),
+                bf_gap=total_p - float(ew["value"].sum() / ew["cost"].sum() - 1))
+
+
+def tails(path: pd.DataFrame, w: pd.Series, daily: pd.DataFrame, n50: pd.Series) -> dict:
+    """5.4 — tail risk, asymmetry and drawdown."""
+    from scipy.stats import kurtosis, norm, skew
+    r = path["ret"].dropna()
+    mu, sd, S, K = r.mean(), r.std(ddof=1), skew(r), kurtosis(r)
+    out = {}
+    for q in (0.95, 0.99):
+        z = norm.ppf(1 - q)
+        zcf = z + (z ** 2 - 1) * S / 6 + (z ** 3 - 3 * z) * K / 24 - (2 * z ** 3 - 5 * z) * S ** 2 / 36
+        hv = -np.quantile(r, 1 - q)
+        out[q] = dict(var_hist=float(hv), var_norm=float(-(mu + z * sd)), var_cf=float(-(mu + zcf * sd)),
+                      cvar=float(-r[r <= -hv].mean()))
+    # Component CVaR: END weights on the sleeves' daily returns over the window.
+    X = daily.reindex(columns=w.index).fillna(0.0)
+    rp = X @ w
+    comp = {}
+    for q in (0.95, 0.99):
+        tail = rp <= rp.quantile(1 - q)
+        comp[q] = -(X[tail].mean() * w)
+    twr = path["twr"]
+    dd = twr / twr.cummax() - 1
+    trough = dd.idxmin()
+    peak = twr.loc[:trough].idxmax()
+    after = twr.loc[trough:]
+    rec = after.index[after >= twr.loc[peak]]
+    cal = twr.index
+    wk = (1 + r).resample("W-FRI").prod() - 1
+    mk = (1 + n50.pct_change().reindex(r.index)).resample("W-FRI").prod() - 1
+    wk, mk = wk.align(mk, join="inner")
+    down = mk < 0
+    beta_dn = float(np.cov(wk[down], mk[down])[0, 1] / np.var(mk[down], ddof=1))
+    beta = float(np.cov(wk, mk)[0, 1] / np.var(mk, ddof=1))
+    mo = (1 + r).resample("ME").prod() - 1
+    mm = (1 + n50.pct_change().reindex(r.index)).resample("ME").prod() - 1
+    mo, mm = mo.align(mm, join="inner")
+    gm = lambda x: float(np.prod(1 + x) ** (1 / len(x)) - 1)                 # noqa: E731
+    up, dn = mm > 0, mm < 0
+    ltd = {q: float(((wk <= wk.quantile(q)) & (mk <= mk.quantile(q))).sum() / max((mk <= mk.quantile(q)).sum(), 1))
+           for q in (0.10, 0.05)}
+    return dict(var=out, skew=float(S), exkurt=float(K), ccvar={q: c for q, c in comp.items()},
+                cvar_static={q: float(c.sum()) for q, c in comp.items()},
+                ulcer=float(np.sqrt(np.mean((100 * dd) ** 2))), pain=float(np.mean(np.abs(100 * dd))),
+                mdd=float(dd.min()), peak=peak, trough=trough, recovered=rec[0] if len(rec) else None,
+                to_trough=int(cal.get_loc(trough) - cal.get_loc(peak)),
+                to_recover=int(cal.get_loc(rec[0]) - cal.get_loc(trough)) if len(rec) else None,
+                beta=beta, beta_down=beta_dn, up_capture=gm(mo[up]) / gm(mm[up]), down_capture=gm(mo[dn]) / gm(mm[dn]),
+                ltd=ltd, dd=dd)
+
+
+def network(corr: pd.DataFrame, w: pd.Series) -> dict:
+    """5.5 — MST, HRP's tree, centrality and persistent homology on d = √(2(1 − ρ))."""
+    import networkx as nx
+    from ripser import ripser
+    from scipy.cluster.hierarchy import fcluster, leaves_list, linkage
+    from scipy.sparse.csgraph import minimum_spanning_tree
+    from scipy.spatial.distance import squareform
+    from sklearn.metrics import silhouette_score
+    names = list(corr.index)
+    rho = corr.to_numpy()
+    d = np.sqrt(np.clip(2 * (1 - rho), 0, None))
+    np.fill_diagonal(d, 0.0)
+    mst = minimum_spanning_tree(d).toarray()
+    edges = sorted(((names[i], names[j], float(mst[i, j])) for i, j in zip(*np.nonzero(mst))), key=lambda e: e[2])
+    Gm = nx.Graph()
+    Gm.add_weighted_edges_from(edges)
+    deg = dict(Gm.degree())
+    btw = nx.betweenness_centrality(Gm, weight="weight")
+    A = np.abs(rho).copy()
+    np.fill_diagonal(A, 0.0)
+    lam, V = np.linalg.eigh(A)
+    ev = np.abs(V[:, -1])
+    ev = pd.Series(ev / ev.sum(), names)
+    Z = linkage(squareform(d, checks=False), method="single")
+    order = [names[i] for i in leaves_list(Z)]
+    best = (None, -1.0)
+    for kk in range(2, min(9, len(names))):
+        lab = fcluster(Z, kk, criterion="maxclust")
+        if len(set(lab)) < 2:
+            continue
+        s = silhouette_score(d, lab, metric="precomputed")
+        if s > best[1]:
+            best = (lab, s)
+    lab = pd.Series(best[0] if best[0] is not None else np.ones(len(names), dtype=int), names)
+    ww = w.reindex(names).fillna(0.0)
+    clusters = {int(c): dict(members=list(lab.index[lab == c]), weight=float(ww[lab == c].sum())) for c in sorted(set(lab))}
+    cw = np.array([v["weight"] for v in clusters.values()])
+    dgm = ripser(d, distance_matrix=True, maxdim=1)["dgms"]
+    h0 = dgm[0][np.isfinite(dgm[0][:, 1])]
+    h1 = dgm[1]
+    grid = np.quantile(d[np.triu_indices_from(d, 1)], [0.1, 0.25, 0.5, 0.75])
+    betti = [(float(e), int(1 + ((h0[:, 1] > e)).sum()), int(((h1[:, 0] <= e) & (h1[:, 1] > e)).sum())) for e in grid]
+    return dict(mst=edges, mst_length=float(sum(e[2] for e in edges)), degree=deg,
+                hubs=sorted(deg, key=deg.get, reverse=True)[:3], betweenness=pd.Series(btw).reindex(names).fillna(0.0),
+                eigen=ev, w_eigen=float((ww * ev).sum()), w_btw=float((ww * pd.Series(btw).reindex(names).fillna(0)).sum()),
+                ew_eigen=float(ev.mean()), ew_btw=float(pd.Series(btw).reindex(names).fillna(0).mean()),
+                order=order, clusters=clusters, silhouette=float(best[1]),
+                cluster_hhi=float((cw ** 2).sum()), h0=h0.tolist(), h1=h1.tolist(), betti=betti,
+                h1_count=int(len(h1)), h1_max=float((h1[:, 1] - h1[:, 0]).max()) if len(h1) else 0.0)
+
+
+def _bins(x: np.ndarray, b: int) -> np.ndarray:
+    q = np.quantile(x, np.linspace(0, 1, b + 1)[1:-1])
+    return np.searchsorted(q, x, side="right")
+
+
+def mutual_info(x: np.ndarray, y: np.ndarray, b: int = 5) -> float:
+    """Quantile-binned mutual information (nats), Miller-Madow corrected."""
+    bx, by = _bins(x, b), _bins(y, b)
+    n = len(x)
+    j = np.bincount(bx * b + by, minlength=b * b) / n
+    px, py = j.reshape(b, b).sum(1), j.reshape(b, b).sum(0)
+    h = lambda p: -(p[p > 0] * np.log(p[p > 0])).sum()                           # noqa: E731
+    mm = lambda p: (np.count_nonzero(p) - 1) / (2 * n)                           # noqa: E731
+    return float((h(px) + mm(px)) + (h(py) + mm(py)) - (h(j) + mm(j)))
+
+
+def transfer_entropy(x: np.ndarray, y: np.ndarray, b: int = 3) -> float:
+    """TE x → y (nats): what x's last value adds to y's own last value about y's next."""
+    bx, by = _bins(x, b), _bins(y, b)
+    yn, yp, xp = by[1:], by[:-1], bx[:-1]
+    n = len(yn)
+    c3 = np.bincount((yn * b + yp) * b + xp, minlength=b ** 3).reshape(b, b, b) / n
+    c_ypxp = c3.sum(0)
+    c_ynyp = c3.sum(2)
+    c_yp = c3.sum((0, 2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = c3 * np.log((c3 * c_yp[None, :, None]) / (c_ynyp[:, :, None] * c_ypxp[None, :, :]))
+    return float(np.nansum(t))
+
+
+def info_sleeves(weekly: pd.DataFrame, daily: pd.DataFrame, rng) -> dict:
+    """5.6 between the sleeves (the same for every style): mutual information and transfer entropy."""
+    out = {}
+    names = list(weekly.columns)
+    W = weekly.dropna()
+    mi = pd.DataFrame(0.0, names, names)
+    gauss = pd.DataFrame(0.0, names, names)
+    for i, p in enumerate(names):
+        for q in names[i + 1:]:
+            m = mutual_info(W[p].to_numpy(), W[q].to_numpy())
+            r = np.corrcoef(W[p], W[q])[0, 1]
+            mi.loc[p, q] = mi.loc[q, p] = m
+            gauss.loc[p, q] = gauss.loc[q, p] = -0.5 * np.log(1 - r ** 2)
+    off = ~np.eye(len(names), dtype=bool)
+    out.update(mi=mi, mi_mean=float(mi.to_numpy()[off].mean()), mi_gauss_mean=float(gauss.to_numpy()[off].mean()),
+               mi_excess=(mi - gauss))
+    # Transfer entropy between sleeves, daily, with shuffled-source surrogates.
+    Dd = daily.dropna()
+    te = pd.DataFrame(0.0, names, names)
+    sig = pd.DataFrame(False, names, names)
+    for p in names:
+        xp = Dd[p].to_numpy()
+        sur = [rng.permutation(xp) for _ in range(200)]
+        for q in names:
+            if p == q:
+                continue
+            y = Dd[q].to_numpy()
+            t = transfer_entropy(xp, y)
+            s = np.array([transfer_entropy(z, y) for z in sur])
+            te.loc[p, q] = t - s.mean()
+            sig.loc[p, q] = bool((1 + (s >= t).sum()) / 201 < 0.05)
+    out.update(te=te, te_sig=sig, te_net=(te.sum(axis=1) - te.sum(axis=0)).sort_values(ascending=False),
+               te_sig_count=int(sig.to_numpy().sum()), hurst_sleeves=pd.Series({c: hurst_dfa(Dd[c].to_numpy()) for c in names}))
+    return out
+
+
+def info_holding(hold_w: pd.Series, hold_d: pd.Series, n50_w: pd.Series, n50_d: pd.Series, ad: pd.Series, rng) -> dict:
+    """5.6 for the holding: its mutual information with Nifty 50, A/D's transfer entropy, variance ratios, Hurst."""
+    def mi_test(x, y):
+        x, y = np.asarray(x), np.asarray(y)
+        mi = mutual_info(x, y)
+        sh = np.array([mutual_info(rng.permutation(x), y) for _ in range(200)])
+        rho = np.corrcoef(x, y)[0, 1]
+        return dict(mi=mi, shuffle=float(sh.mean()), p=float((1 + (sh >= mi).sum()) / 201),
+                    gauss=float(-0.5 * np.log(1 - rho ** 2)), rho=float(rho))
+    a, b = hold_w.align(n50_w, join="inner")
+    out = dict(mi_hold_n50=mi_test(a.to_numpy(), b.to_numpy()))
+    lad = np.log(ad.clip(lower=1e-3))
+    def te_test(x, y):
+        x, y = x.align(y, join="inner")
+        x, y = x.to_numpy(), y.to_numpy()
+        t = transfer_entropy(x, y)
+        s = np.array([transfer_entropy(rng.permutation(x), y) for _ in range(200)])
+        return dict(te=t, excess=float(t - s.mean()), p=float((1 + (s >= t).sum()) / 201))
+    out["te_ad_n50"], out["te_n50_ad"] = te_test(lad, n50_d), te_test(n50_d, lad)
+    out["te_ad_hold"], out["te_hold_ad"] = te_test(lad, hold_d), te_test(hold_d, lad)
+    out["vr"] = {k: variance_ratios(v) for k, v in (("holding", hold_d), ("Nifty 50", n50_d))}
+    out["hurst"] = {k: dict(rs=hurst_rs(np.log1p(v.to_numpy())), dfa=hurst_dfa(np.log1p(v.to_numpy())))
+                    for k, v in (("holding", hold_d), ("Nifty 50", n50_d))}
+    return out
+
+
+def variance_ratios(r: pd.Series, qs=(2, 5, 10, 20)) -> dict:
+    """Lo-MacKinlay VR(q) on log returns with the heteroskedasticity-robust z*."""
+    x = np.log1p(r.dropna().to_numpy())
+    n = len(x)
+    mu = x.mean()
+    s1 = ((x - mu) ** 2).sum() / (n - 1)
+    out = {}
+    for q in qs:
+        xq = np.convolve(x, np.ones(q), "valid")
+        m = q * (n - q + 1) * (1 - q / n)
+        sq = ((xq - q * mu) ** 2).sum() / m
+        vr = sq / s1
+        e2 = (x - mu) ** 2
+        theta = sum((2 * (q - j) / q) ** 2 * (e2[j:] @ e2[:-j]) / (e2.sum() ** 2) for j in range(1, q))
+        out[q] = dict(vr=float(vr), z=float((vr - 1) / np.sqrt(theta)))
+    return out
+
+
+def hurst_rs(x: np.ndarray) -> float:
+    """Hurst exponent by rescaled range, Anis-Lloyd-Peters corrected."""
+    from math import gamma, pi
+    n = len(x)
+    sizes = np.unique(np.floor(np.logspace(np.log10(16), np.log10(n // 4), 12)).astype(int))
+    def e_rs(m):
+        f = (gamma((m - 1) / 2) / (np.sqrt(pi) * gamma(m / 2))) if m <= 340 else 1 / np.sqrt(m * pi / 2)
+        return f * sum(np.sqrt((m - i) / i) for i in range(1, m)) * ((m - 0.5) / m)
+    lr, le, ln = [], [], []
+    for m in sizes:
+        k = n // m
+        seg = x[: k * m].reshape(k, m)
+        dev = np.cumsum(seg - seg.mean(1, keepdims=True), 1)
+        rs = (dev.max(1) - dev.min(1)) / seg.std(1, ddof=0)
+        lr.append(np.log(np.nanmean(rs)))
+        le.append(np.log(e_rs(m)))
+        ln.append(np.log(m))
+    return float(0.5 + np.polyfit(ln, np.array(lr) - np.array(le), 1)[0])
+
+
+def hurst_dfa(x: np.ndarray) -> float:
+    y = np.cumsum(x - x.mean())
+    n = len(y)
+    sizes = np.unique(np.floor(np.logspace(np.log10(10), np.log10(n // 4), 14)).astype(int))
+    F = []
+    for m in sizes:
+        k = n // m
+        seg = y[: k * m].reshape(k, m)
+        t = np.arange(m)
+        coef = np.polyfit(t, seg.T, 1)
+        fit = np.outer(coef[0], t) + coef[1][:, None]
+        F.append(np.sqrt(np.mean((seg - fit) ** 2)))
+    return float(np.polyfit(np.log(sizes), np.log(F), 1)[0])
+
+
+def factors(nse: pd.DataFrame, px: pd.DataFrame, hold_d: pd.Series) -> dict:
+    """5.7 — weekly loadings on NSE's factor indices, with Gold and US equity added."""
+    import statsmodels.api as sm
+    r = nse.pct_change(fill_method=None)
+    q = r["NIFTY QUALITY 30"].combine_first(r["NIFTY100 QUALITY 30"])
+    q = q.where(q.notna(), r["NIFTY 100"])                           # the day the renamed index has no prior close
+    f = pd.DataFrame({"Market": r["NIFTY 500"], "Size": r["NIFTY SMALLCAP 250"] - r["NIFTY 100"],
+                      "Value": r["NIFTY50 VALUE 20"] - r["NIFTY 50"], "Momentum": r["NIFTY ALPHA 50"] - r["NIFTY 100"],
+                      "Quality": q - r["NIFTY 100"]})
+    sr = px.pct_change(fill_method=None)
+    f["Gold"] = sr["GOLD"]
+    f["US equity"] = sr["SPX_INR"]
+    wk = lambda s: (1 + s.fillna(0)).resample("W-FRI").prod() - 1                 # noqa: E731
+    F = f.apply(wk)
+    y = wk(hold_d)
+    F, y = F.align(y, join="inner", axis=0)
+    first = hold_d.dropna().index[0]
+    F, y = F.loc[first:], y.loc[first:]
+    out = {}
+    for name, cols in (("five", ["Market", "Size", "Value", "Momentum", "Quality"]),
+                       ("seven", ["Market", "Size", "Value", "Momentum", "Quality", "Gold", "US equity"])):
+        X = sm.add_constant(F[cols])
+        fit = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": 4})
+        share = pd.Series({c: float(fit.params[c] * np.cov(F[c], y)[0, 1] / np.var(y, ddof=1)) for c in cols})
+        pos = share.clip(lower=0)
+        out[name] = dict(beta=fit.params[cols], t=fit.tvalues[cols], alpha_ann=float(fit.params["const"] * 52),
+                         alpha_t=float(fit.tvalues["const"]), r2=float(fit.rsquared), share=share,
+                         eff_factors=float(1 / ((pos / pos.sum()) ** 2).sum()) if pos.sum() > 0 else np.nan)
+    return out
+
+
+def corwin_schultz(d: pd.DataFrame) -> pd.Series:
+    h, lo = np.log(d["high"]), np.log(d["low"])
+    beta = (h - lo) ** 2 + (h.shift(-1) - lo.shift(-1)) ** 2
+    gam = (np.maximum(h, h.shift(-1)) - np.minimum(lo, lo.shift(-1))) ** 2
+    k = 3 - 2 * np.sqrt(2)
+    alpha = (np.sqrt(2 * beta) - np.sqrt(beta)) / k - np.sqrt(gam / k)
+    s = 2 * (np.exp(alpha) - 1) / (1 + np.exp(alpha))
+    return s.clip(lower=0).dropna()
+
+
+def liquidity(h: dict, D: dict, var99: float) -> dict:
+    """5.8 — days to liquidate and liquidity-adjusted VaR, through each sleeve's most liquid fund."""
+    rows = {}
+    for s, funds in FUNDS.items():
+        best = None
+        for f in funds:
+            b = D["fund_bhav"].get(f)
+            if b is None or not len(b):
+                continue
+            adv = float((b["close"] * b["volume"]).tail(20).mean())
+            if best is None or adv > best[1]:
+                best = (f, adv)
+        f, adv = best
+        o = D["fund_ohlc"].get(f"{f}.NS")
+        sp = corwin_schultz(o.tail(61)) if o is not None and len(o) > 5 else pd.Series([np.nan])
+        v = float(h["value"].get(s, 0.0))
+        rows[s] = dict(fund=f, adv20=adv, value=v, dtl=v / (0.2 * adv) if adv > 0 else np.inf,
+                       spread_mean=float(sp.mean()), spread_sd=float(sp.std(ddof=1)))
+    t = pd.DataFrame(rows).T
+    for c in ("adv20", "value", "dtl", "spread_mean", "spread_sd"):
+        t[c] = t[c].astype(float)
+    V = float(t["value"].sum())
+    add_on = float((0.5 * t["value"] * (t["spread_mean"].fillna(0) + 2.33 * t["spread_sd"].fillna(0))).sum())
+    held = t[t["value"] > 0]
+    return dict(table=t, dtl_max=float(held["dtl"].max()), dtl_max_sleeve=held["dtl"].idxmax(),
+                dtl_wavg=float((held["dtl"] * held["value"]).sum() / held["value"].sum()),
+                scale_to_one_day=float((0.2 * held["adv20"] / held["value"]).min()),
+                var99=var99 * V, lvar99=var99 * V + add_on, add_on=add_on, value=V)
+
+
+def baselines(w: pd.Series, daily: pd.DataFrame, cov: pd.DataFrame, weekly: pd.DataFrame, W: dict) -> dict:
+    """5.8 — the END weights against Equal Weight, inverse volatility, ERC and half-Kelly."""
+    from scipy.optimize import minimize
+    names = list(cov.index)
+    w = w.reindex(names).fillna(0.0)
+    iv = 1 / daily.tail(252).std(ddof=1).reindex(names)
+    iv = iv / iv.sum()
+    mu = np.log1p(weekly.tail(156)).mean().reindex(names)
+    s2 = np.log1p(weekly.tail(156)).var(ddof=1).reindex(names).mean() / len(weekly.tail(156))
+    gm = mu.mean()
+    c = min(1.0, (len(mu) - 3) * s2 / float(((mu - gm) ** 2).sum()))
+    mu_js = (gm + (1 - c) * (mu - gm)) * 52
+    C = cov.reindex(index=names, columns=names).to_numpy()
+    obj = lambda x: -(mu_js.to_numpy() @ x - (x @ C @ x) / (2 * 0.5))       # noqa: E731
+    cons = ({"type": "eq", "fun": lambda x: x.sum() - 1},)
+    x0 = np.full(len(names), 1 / len(names))
+    kelly = pd.Series(minimize(obj, x0, bounds=[(0, 1)] * len(names), constraints=cons, method="SLSQP").x, names)
+    kelly = kelly.clip(lower=0) / kelly.clip(lower=0).sum()
+    base = {"Equal Weight": pd.Series(1 / len(names), names), "Inverse volatility": iv,
+            "ERC (the app's, END)": W["ERC"].iloc[-1].reindex(names).fillna(0.0), "Half-Kelly": kelly}
+    out = {}
+    for k, b in base.items():
+        bs = (b + 1e-4) / (b + 1e-4).sum()
+        ws = (w + 1e-4) / (w + 1e-4).sum()
+        out[k] = dict(active_share=float(0.5 * (w - b).abs().sum()), l2=float(np.sqrt(((w - b) ** 2).sum())),
+                      kl=float((ws * np.log(ws / bs)).sum()), weights=b)
+    return dict(dev=out, mu_js=mu_js, js_shrink=c)
+
+
+def path_measures(S: Setup, k: str, mask: np.ndarray, weekly: pd.DataFrame) -> pd.DataFrame:
+    """Concentration and diversification month by month as the holding grew."""
+    idx = np.flatnonzero(mask)
+    add = np.zeros((S.T, len(S.sleeves)))
+    np.add.at(add, S.bi[idx], S.U[k][idx])
+    cum = add.cumsum(axis=0)
+    rows = {}
+    months = pd.Series(S.cal, index=S.cal).groupby([S.cal.year, S.cal.month]).last()
+    for t in months:
+        i = S.cal.get_loc(t)
+        v = cum[i] * S.P[i]
+        if np.nansum(v) <= 0:
+            continue
+        w = pd.Series(np.nan_to_num(v) / np.nansum(v), S.sleeves)
+        g = w[w > 0]
+        wk = weekly.loc[:t].tail(156)
+        if len(wk) < 52:
+            continue
+        cov = _lw_cov(wk, 52)
+        C = cov.to_numpy()
+        wv = w.reindex(cov.index).fillna(0).to_numpy()
+        vol = np.sqrt(wv @ C @ wv)
+        lam, E = np.linalg.eigh(C)
+        sh = (E.T @ wv) ** 2 * lam / vol ** 2
+        rows[t] = dict(hhi=float((g ** 2).sum()), eff_n=float(1 / (g ** 2).sum()), entropy_eff_n=float(np.exp(_entropy(g.to_numpy()))),
+                       top5=float(g.sort_values().iloc[-5:].sum()), div_ratio=float(wv @ np.sqrt(np.diag(C)) / vol),
+                       enb=float(np.exp(_entropy(sh / sh.sum()))), value=float(np.nansum(v)))
+    return pd.DataFrame(rows).T
+
+
+def holding_analysis(S: Setup, T: dict, D: dict, W: dict) -> dict:
+    rng = np.random.default_rng(SEED + 1)
+    px = D["px"].loc[:END]
+    daily = px.pct_change(fill_method=None).loc[WIN_START:]
+    weekly_all = np.log(px.resample("W-FRI").last()).diff().loc[WIN_START:]
+    weekly = weekly_all.tail(156)
+    cov3, covall = _lw_cov(weekly, 52), _lw_cov(weekly_all, 52)
+    corr3 = cov3 / np.outer(np.sqrt(np.diag(cov3)), np.sqrt(np.diag(cov3)))
+    corrall = covall / np.outer(np.sqrt(np.diag(covall)), np.sqrt(np.diag(covall)))
+    ivol = 1 / daily.tail(252).std(ddof=1)
+    n50 = pd.Series(S.B["NIFTY50"], S.cal)
+    n50_d = n50.pct_change().loc[WIN_START:]
+    ad = D["ad"]["AD_Ratio"]
+    ar = absorption_path(daily)
+    ar_z = (ar.rolling(15).mean() - ar.rolling(252).mean()) / ar.rolling(252).std()
+    trig = ad.index[ad < THRESHOLD]
+    out = dict(ar=ar, ar_z=ar_z, ar_trig=float(ar.reindex(trig).mean()), ar_other=float(ar.drop(trig, errors="ignore").mean()),
+               ar_z_trig=float(ar_z.reindex(trig).mean()), ar_z_other=float(ar_z.drop(trig, errors="ignore").mean()),
+               corr3=corr3, corrall=corrall, styles={}, info_sleeves=info_sleeves(weekly_all, daily, rng))
+    flags = S.flags
+    holdings = {k: S.holding(k, flags) for k in STYLES}
+    n50_ret = float((holdings["EW"]["bench_value"].sum()) / holdings["EW"]["cost"].sum() - 1)
+    for k in STYLES:
+        h = holdings[k]
+        path = T["styles"][k]["path"]
+        rk = risk(h["weight"], cov3, weekly)
+        r_all = risk(h["weight"], covall, weekly_all)
+        tl = tails(path, h["weight"], daily, n50)
+        hold_d = path["ret"]
+        hold_w = ((1 + hold_d.fillna(0)).resample("W-FRI").prod() - 1).loc[path.index[1]:]
+        n50_w = ((1 + n50_d.fillna(0)).resample("W-FRI").prod() - 1)
+        bpath = T["styles"][k]["bench_path"]["NIFTY50"]["ret"]
+        d = (path["ret"] - bpath).dropna()
+        d5 = (path["ret"] - T["styles"][k]["bench_path"]["NIFTY500"]["ret"]).dropna()
+        ew_w = holdings["EW"]["weight"]
+        out["styles"][k] = dict(
+            holding=h, geometry=geometry(h["weight"], ivol), risk=rk, risk_all=r_all,
+            cross=cross_section(h, rk["pct_ctr"], holdings["EW"], n50_ret), tails=tl,
+            network=network(corr3, h["weight"]), network_all=network(corrall, h["weight"]),
+            info=info_holding(hold_w, hold_d.dropna(), n50_w, n50_d.dropna(), ad, rng),
+            factors=factors(D["nse_idx"], px, hold_d),
+            active=dict(uniform=float(0.5 * (h["weight"] - 1 / len(h["weight"])).abs().sum()),
+                        ew_holding=float(0.5 * (h["weight"] - ew_w).abs().sum()),
+                        nifty50=float(1 - h["weight"].get("NIFTY50", 0.0))),
+            te=dict(n50=dict(te=float(d.std(ddof=1) * np.sqrt(252)), ir=float(d.mean() * 252 / (d.std(ddof=1) * np.sqrt(252)))),
+                    n500=dict(te=float(d5.std(ddof=1) * np.sqrt(252)), ir=float(d5.mean() * 252 / (d5.std(ddof=1) * np.sqrt(252))))),
+            group_hhi=float(sum(v ** 2 for v in geometry(h["weight"], ivol)["group_weight"].values())),
+            liquidity=liquidity(h, D, tl["var"][0.99]["var_hist"]),
+            baselines=baselines(h["weight"], daily, cov3, weekly_all, W),
+            path_measures=path_measures(S, k, flags, weekly_all))
+        # Turnover against marginal alpha: purchases only (nothing is sold).
+        years = (S.cal[S.end_i] - S.cal[S.bi[flags].min()]).days / 365.25
+        avg_hold = float(path["value"].mean())
+        to = AMOUNT * flags.sum() / years / avg_hold
+        st = T["styles"][k]
+        target = W[k].iloc[-1].reindex(h["weight"].index).fillna(0.0)
+        out["styles"][k]["turnover"] = dict(annual=to, cost_drag=to * COST_BP / 1e4,
+                                            alpha_c2=st["xirr"] - float(np.nanmedian(st["c2"])),
+                                            alpha_n50=st["xirr"] - st["c3"]["NIFTY50"],
+                                            rebalance_to_target=float(0.5 * (h["weight"] - target).abs().sum()))
+    return out
+
+
+def run(synthetic_mode: bool = False) -> None:
+    if not synthetic_mode and os.path.exists(RUN):
+        raise SystemExit("this study has been run once already — see " + RUN)
+    t0 = time.time()
+    D = pickle.load(open(DATA, "rb"))
+    W = pickle.load(open(WEIGHTS, "rb"))["W"]
+    if synthetic_mode:
+        D = synthetic(D)
+    S = Setup(D, W)
+    T = tests(S)
+    print(f"tests done in {time.time() - t0:.0f}s")
+    Hd = holding_analysis(S, T, D, W)
+    print(f"holding done in {time.time() - t0:.0f}s")
+    res = dict(tests=T, holding=Hd, sess=S.sess, ad=S.ad, flags=S.flags, bi=S.bi, cal=S.cal, synthetic=synthetic_mode,
+               at=dt.datetime.now().isoformat(timespec="seconds"))
+    pickle.dump(res, open(RUN if not synthetic_mode else RUN.replace(".pkl", "_synthetic.pkl"), "wb"))
+    print(f"saved in {time.time() - t0:.0f}s")
+
+
+def report(path: str = RUN) -> None:
+    """The run's readings as text."""
+    R = pickle.load(open(path, "rb"))
+    T, Hd = R["tests"], R["holding"]
+    pc = lambda x: f"{100 * x:+.2f}" if np.isfinite(x) else "—"                    # noqa: E731
+    p = lambda x: f"{x:.4f}"                                                      # noqa: E731
+    print(f"{'SYNTHETIC — ' if R['synthetic'] else ''}{T['n_triggers']} triggers in {T['n_sessions']} sessions, "
+          f"{T['n_selloffs']} selloffs; once per selloff {T['once_n']}; SIP {T['sip']['n']} months of "
+          f"₹{T['sip']['amount']:,.0f}")
+    print("\nPROGRAMS — XIRR %/yr (multiple on money in)")
+    print(f"{'':6}{'program':>16}{'C1 med':>9}{'C2 med':>9}{'p C1':>8}{'p C2':>8}{'Holm':>8}{'Nifty50':>16}{'Nifty500':>16}"
+          f"{'SIP':>16}{'once':>9}{'p once':>8}")
+    for k, s in T["styles"].items():
+        print(f"{k:6}{pc(s['xirr']):>9} ({s['multiple']:.2f}){pc(np.nanmedian(s['c1'])):>9}{pc(np.nanmedian(s['c2'])):>9}"
+              f"{p(s['p_c1']):>8}{p(s['p_c2']):>8}{p(T['holm']['h1_xirr'][k]):>8}"
+              f"{pc(s['c3']['NIFTY50']):>9} ({s['c3_multiple']['NIFTY50']:.2f}){pc(s['c3']['NIFTY500']):>9} "
+              f"({s['c3_multiple']['NIFTY500']:.2f}){pc(s['c4']):>9} ({s['c4_multiple']:.2f}){pc(s['once']['xirr']):>9}"
+              f"{p(s['once']['p_c2']):>8}")
+    print("\nEVENT STUDY — mean forward return % of a tranche (triggers vs every session), p from C2, 95% CI block bootstrap")
+    for k, s in T["styles"].items():
+        for h, e in s["event"].items():
+            print(f"{k:6}{h:>5}  n {e['n']:>4}  trig {pc(e['trig']):>7}  all {pc(e['all']):>7}  diff {pc(e['diff']):>7}  "
+                  f"CI [{pc(e['ci'][0])}, {pc(e['ci'][1])}]  p {p(e['p_c2'])}  hit {100 * e['hit']:.0f}% vs {100 * e['hit_all']:.0f}%")
+    print("\nHolm H1 252:", {k: round(v, 4) for k, v in T["holm"]["h1_252"].items()})
+    print("\nH2 — over Nifty 50 on the same flows (daily TWR difference, NW t) · Nifty 500 beside it")
+    for k, s in T["styles"].items():
+        a, b = s["h2"]["NIFTY50"], s["h2"]["NIFTY500"]
+        print(f"{k:6} {pc(a['mean_ann'])}%/yr t {a['t']:.2f} p {p(a['p'])} Holm {p(T['holm']['h2'][k])} · N500 "
+              f"{pc(b['mean_ann'])} t {b['t']:.2f}")
+    print("\nH3 — against Equal Weight")
+    for k, v in T["h3"].items():
+        print(f"{k:6} {pc(v['mean_ann'])}%/yr t {v['t']:.2f} p {p(v['p'])} Holm {p(T['holm']['h3'][k])} · XIRR gap {pc(v['xirr_gap'])}")
+    print("\nH4 — dose: Spearman(A/D, 252-session return)")
+    for k, s in T["styles"].items():
+        d = s["dose"]
+        print(f"{k:6} ρ {d['rho']:+.3f} 95% [{d['ci'][0]:+.3f}, {d['ci'][1]:+.3f}] one-sided upper {d['ci90_upper']:+.3f} "
+              f"p {p(d['p'])} Holm {p(T['holm']['h4'][k])} n {d['n']} selloffs {d['selloffs']} · "
+              + " · ".join(f"{b}: {n} {pc(m)}" for b, (n, m) in d["bins"].items()))
+    print("\nROBUSTNESS")
+    for k, s in T["styles"].items():
+        print(f"{k:6} " + " · ".join(f"{e}: n {v['n']} XIRR {pc(v['xirr'])} (N50 {pc(v['n50'])}) 252d {pc(v['r252'])} vs {pc(v['r252_all'])}"
+                                    for e, v in s["eras"].items())
+              + f" · ex-Mar-2020 n {s['ex_mar2020']['n']} {pc(s['ex_mar2020']['xirr'])} (N50 {pc(s['ex_mar2020']['n50'])})")
+    print(f"\nABSORPTION RATIO: trigger sessions {Hd['ar_trig']:.3f} vs others {Hd['ar_other']:.3f}; "
+          f"ΔAR z {Hd['ar_z_trig']:+.2f} vs {Hd['ar_z_other']:+.2f}; at END {float(Hd['ar'].dropna().iloc[-1]):.3f}")
+    for k, h in Hd["styles"].items():
+        g, rk, ra, cx, tl, nw, fc = h["geometry"], h["risk"], h["risk_all"], h["cross"], h["tails"], h["network"], h["factors"]
+        print(f"\n━━ {k} — holding ₹{h['holding']['value'].sum():,.0f} on ₹{h['holding']['cost'].sum():,.0f} net cost ━━")
+        w = h["holding"]["weight"].sort_values(ascending=False)
+        print("  weights %:", ", ".join(f"{s} {100 * v:.1f}" for s, v in w.items()))
+        print(f"  5.1 HHI {g['hhi']:.4f} · eff N {g['eff_n']:.2f} · H {g['entropy']:.3f} · H/lnN {g['efficiency']:.3f} · "
+              f"exp(H) {g['entropy_eff_n']:.2f} · Gini {g['gini']:.3f} · KL(1/N) {g['kl_uniform']:.4f} · KL(ivol) "
+              f"{g['kl_invvol']:.4f} · Theil {g['theil']:.4f} = between {g['theil_between']:.4f} + within {g['theil_within']:.4f}"
+              f" · top1/3/5 {100 * g['top1']:.1f}/{100 * g['top3']:.1f}/{100 * g['top5']:.1f} · bottom half {100 * g['bottom_half']:.1f}"
+              f" · groups " + ", ".join(f"{a} {100 * b:.1f}" for a, b in g["group_weight"].items()))
+        print(f"  5.2 vol {100 * rk['vol']:.2f}% · DR {rk['div_ratio']:.3f} · risk eff N {rk['risk_eff_n']:.2f} · exp(H %CTR) "
+              f"{rk['risk_entropy_eff_n']:.2f} · ENB {rk['enb']:.2f} · PC shares " + "/".join(f"{100 * x:.1f}" for x in rk["pc_share"])
+              + f" · AR(top {rk['k']}) {rk['absorption']:.3f} · ρ̄ all/up/down (eq) {rk['corr_all'][0]:.3f}/{rk['corr_up'][0]:.3f}/"
+              f"{rk['corr_down'][0]:.3f} (w) {rk['corr_all'][1]:.3f}/{rk['corr_up'][1]:.3f}/{rk['corr_down'][1]:.3f} · disp "
+              f"{rk['corr_dispersion']:.3f} · negative %CTR {rk['negative_ctr']}")
+        print(f"      full window: vol {100 * ra['vol']:.2f}% DR {ra['div_ratio']:.3f} ENB {ra['enb']:.2f} AR {ra['absorption']:.3f} "
+              f"ρ̄ {ra['corr_all'][0]:.3f} up {ra['corr_up'][0]:.3f} down {ra['corr_down'][0]:.3f}")
+        top = rk["pct_ctr"].sort_values(ascending=False)
+        print("      %CTR:", ", ".join(f"{s} {100 * v:.1f}" for s, v in top.items()))
+        print(f"  5.3 sleeves' return on cost: mean {pc(cx['mean'])} median {pc(cx['median'])} sd {100 * cx['std']:.2f} min "
+              f"{pc(cx['min'])} ({cx['argmin']}) max {pc(cx['max'])} ({cx['argmax']}) skew {cx['skew']:+.2f} exkurt {cx['exkurt']:+.2f}"
+              f" · ρ(cost share, R) {'— (equal cost)' if not np.isfinite(cx['rho_cost']) else format(cx['rho_cost'], '+.3f')} ρ(END w, R) {cx['rho_end']:+.3f} · hit >0 {100 * cx['hit_pos']:.0f}% "
+              f">N50 {100 * cx['hit_n50']:.0f}% · payoff {cx['payoff']:.2f} · Ω0 {cx['omega0']:.2f} ΩN50 {cx['omega_n50']:.2f}"
+              f" · ρ(contrib, %CTR) {cx['rho_contrib_risk']:+.3f} · total on cost {pc(cx['total'])}")
+        bf = cx["bf"]
+        print("      Brinson-Fachler vs EW (pts on cost): " + "; ".join(
+            f"{gname}: A {100 * r.allocation:+.2f} S {100 * r.selection:+.2f} I {100 * r.interaction:+.2f}" for gname, r in bf.iterrows())
+              + f" · Σ {100 * cx['bf_total']:+.2f} = gap {100 * cx['bf_gap']:+.2f}")
+        v95, v99 = tl["var"][0.95], tl["var"][0.99]
+        print(f"  5.4 daily VaR95 hist/norm/CF {100 * v95['var_hist']:.2f}/{100 * v95['var_norm']:.2f}/{100 * v95['var_cf']:.2f} · "
+              f"VaR99 {100 * v99['var_hist']:.2f}/{100 * v99['var_norm']:.2f}/{100 * v99['var_cf']:.2f} · CVaR95/99 "
+              f"{100 * v95['cvar']:.2f}/{100 * v99['cvar']:.2f} · static CVaR95/99 {100 * tl['cvar_static'][0.95]:.2f}/"
+              f"{100 * tl['cvar_static'][0.99]:.2f} · skew {tl['skew']:+.2f} exkurt {tl['exkurt']:.2f} · Ulcer {tl['ulcer']:.2f} "
+              f"Pain {tl['pain']:.2f} · MDD {pc(tl['mdd'])} {tl['peak']:%Y-%m-%d}→{tl['trough']:%Y-%m-%d} "
+              f"({tl['to_trough']} sessions) " + (f"recovered {tl['recovered']:%Y-%m-%d} ({tl['to_recover']} sessions)"
+                                                  if tl["recovered"] is not None else "not recovered by END"))
+        cc = tl["ccvar"][0.95].sort_values(ascending=False)
+        print(f"      β {tl['beta']:.3f} downside β {tl['beta_down']:.3f} · up/down capture {tl['up_capture']:.3f}/"
+              f"{tl['down_capture']:.3f} · LTD 10%/5% {tl['ltd'][0.10]:.2f}/{tl['ltd'][0.05]:.2f} · component CVaR95 top: "
+              + ", ".join(f"{s} {100 * v:.3f}" for s, v in cc.head(5).items()))
+        print(f"  5.5 MST length {nw['mst_length']:.3f} hubs {nw['hubs']} · clusters (silhouette {nw['silhouette']:.2f}): "
+              + "; ".join(f"{v['members']} {100 * v['weight']:.1f}%" for v in nw["clusters"].values())
+              + f" · cluster HHI {nw['cluster_hhi']:.3f} · w·eigen {nw['w_eigen']:.4f} (EW {nw['ew_eigen']:.4f}) · w·btw "
+              f"{nw['w_btw']:.3f} (EW {nw['ew_btw']:.3f}) · β1 bars {nw['h1_count']} max persistence {nw['h1_max']:.3f} · "
+              f"Betti (ε, β0, β1) {[(round(a, 3), b, c) for a, b, c in nw['betti']]}")
+        print("      MST edges: " + ", ".join(f"{a}-{b} {d:.2f}" for a, b, d in nw["mst"]))
+        inf = h["info"]
+        mi = inf["mi_hold_n50"]
+        print(f"  5.6 MI(holding, N50) {mi['mi']:.3f} (shuffle {mi['shuffle']:.3f}, p {mi['p']:.3f}; Gaussian {mi['gauss']:.3f}, ρ "
+              f"{mi['rho']:.3f}) · TE A/D→N50 {inf['te_ad_n50']['excess']:+.4f} p {inf['te_ad_n50']['p']:.3f} · N50→A/D "
+              f"{inf['te_n50_ad']['excess']:+.4f} p {inf['te_n50_ad']['p']:.3f} · A/D→holding {inf['te_ad_hold']['excess']:+.4f} "
+              f"p {inf['te_ad_hold']['p']:.3f} · holding→A/D {inf['te_hold_ad']['excess']:+.4f} p {inf['te_hold_ad']['p']:.3f}")
+        print("      VR: " + " · ".join(f"{a} " + ", ".join(f"q{q} {v['vr']:.3f} (z {v['z']:+.2f})" for q, v in b.items())
+                                       for a, b in inf["vr"].items())
+              + " · Hurst " + " · ".join(f"{a} R/S {b['rs']:.3f} DFA {b['dfa']:.3f}" for a, b in inf["hurst"].items()))
+        for name in ("five", "seven"):
+            f = fc[name]
+            print(f"  5.7 {name}: α {pc(f['alpha_ann'])}%/yr (t {f['alpha_t']:.2f}) R² {f['r2']:.3f} eff factors {f['eff_factors']:.2f} · "
+                  + ", ".join(f"{c} β {f['beta'][c]:+.3f} (t {f['t'][c]:+.1f}) share {100 * f['share'][c]:.1f}%" for c in f["beta"].index))
+        a, te = h["active"], h["te"]
+        print(f"      active share vs 1/N {100 * a['uniform']:.1f}% · vs EW holding {100 * a['ew_holding']:.1f}% · vs Nifty 50 "
+              f"{100 * a['nifty50']:.1f}% · TE/IR vs N50 {100 * te['n50']['te']:.2f}%/{te['n50']['ir']:+.3f} · vs N500 "
+              f"{100 * te['n500']['te']:.2f}%/{te['n500']['ir']:+.3f} · group HHI {h['group_hhi']:.3f}")
+        lq, to, bl = h["liquidity"], h["turnover"], h["baselines"]
+        print(f"  5.8 DTL max {lq['dtl_max']:.3f} days ({lq['dtl_max_sleeve']}) value-weighted {lq['dtl_wavg']:.3f} · program could "
+              f"grow ×{lq['scale_to_one_day']:.2f} before any sleeve needs a day · VaR99 ₹{lq['var99']:,.0f} LVaR99 ₹{lq['lvar99']:,.0f}"
+              f" (+{100 * lq['add_on'] / lq['var99']:.1f}%) · turnover {100 * to['annual']:.1f}%/yr (cost {100 * to['cost_drag']:.3f}"
+              f"%/yr) · α over C2 median {pc(to['alpha_c2'])} over N50 {pc(to['alpha_n50'])} · rebalance-to-target "
+              f"{100 * to['rebalance_to_target']:.1f}%")
+        print("      deviation from: " + " · ".join(f"{b}: AS {100 * v['active_share']:.1f}% L2 {v['l2']:.3f} KL {v['kl']:.3f}"
+                                                  for b, v in bl["dev"].items()) + f" · JS shrink {bl['js_shrink']:.2f}")
+        pm = h["path_measures"]
+        print(f"      path (monthly): eff N {pm['eff_n'].iloc[0]:.1f} → {pm['eff_n'].iloc[-1]:.1f} (min {pm['eff_n'].min():.1f}) · "
+              f"ENB {pm['enb'].iloc[0]:.2f} → {pm['enb'].iloc[-1]:.2f} · DR {pm['div_ratio'].iloc[0]:.2f} → {pm['div_ratio'].iloc[-1]:.2f}")
+    isl = Hd["info_sleeves"]
+    print(f"\nSLEEVES 5.6: mean MI {isl['mi_mean']:.3f} vs Gaussian {isl['mi_gauss_mean']:.3f} · TE significant pairs "
+          f"{isl['te_sig_count']} of {len(isl['te']) * (len(isl['te']) - 1)} · net TE leaders: "
+          + ", ".join(f"{s} {v:+.4f}" for s, v in isl["te_net"].head(4).items())
+          + " · followers: " + ", ".join(f"{s} {v:+.4f}" for s, v in isl["te_net"].tail(3).items()))
+    print("  DFA Hurst by sleeve:", ", ".join(f"{s} {v:.2f}" for s, v in isl["hurst_sleeves"].sort_values().items()))
+    ex = isl["mi_excess"].where(~np.eye(len(isl["mi_excess"]), dtype=bool)).stack().sort_values(ascending=False)
+    print("  most non-linear pairs (MI − Gaussian):", ", ".join(f"{a}-{b} {v:+.3f}" for (a, b), v in ex.iloc[::2].head(5).items()))
+
+
 if __name__ == "__main__":
-    {"build": build, "weights": weights}[sys.argv[1]]()
+    cmd = sys.argv[1]
+    if cmd == "run":
+        run(synthetic_mode="--synthetic" in sys.argv)
+    elif cmd == "report":
+        report(RUN.replace(".pkl", "_synthetic.pkl") if "--synthetic" in sys.argv else RUN)
+    else:
+        {"build": build, "weights": weights}[cmd]()
