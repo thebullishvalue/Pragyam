@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round seven: twelve signals combined, signs from theory; better rebalanced, not held
+No change to the app. The record is in `research/style_hunt7.py` (pre-registered, run once).
+- **The idea** (Rapach, Strauss & Zhou 2010): predictors that each fail out of sample can work averaged together,
+  because averaging cancels their instability. Round five's twelve signals, each signed as its paper says, averaged
+  with equal weights and used to tilt ERC; nothing fitted to the data.
+- **Monthly rebalanced, the most consistent result of the series:** ahead of Equal Weight, ERC and HRP on CAGR,
+  SIP XIRR and Sharpe in all three eras of the ETF book; 15.28 %/yr and Sharpe 0.77 over 2012-26 against ERC's
+  14.91 and 0.73 (p 0.09). It missed the bar on max drawdown by 0.2 points (−30.2 against HRP's −30.0).
+- **Failed the point-in-time test:** bought and held, ahead of the best of the three from 27-34% of ETF-book starts
+  and 18-25% of the live starts. The edge is a small monthly one that compounds when the tilt is refreshed and goes
+  stale in a book held for a year. On the fresh global book its Sharpe led (0.63 against 0.59) but its return did
+  not.
+
 ### 🔬 Research — style hunt, round six: follow what has been working; nothing persists
 No change to the app. The record is in `research/style_hunt6.py` (pre-registered, run once).
 - **The logic.** Round five found every signal's sign flipping between 2012-18 and 2020-25. A rule that follows

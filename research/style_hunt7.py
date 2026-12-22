@@ -32,7 +32,32 @@ PRE-STATED EXPECTATION. Round five's post-hoc table showed the signals flipping 
 2020-25 (ten of twelve negative after 2020), so averaging may cancel less than it did for RSZ's equity-premium
 predictors: likely ahead in 2012-19, behind after.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER. The combination is the most CONSISTENT improvement found in seven rounds on the monthly-rebalanced book,
+and it fails the owner's point-in-time test.
+
+T1 · ETF book, monthly rebalanced (CAGR · XIRR · Sharpe · MaxDD):
+        2012-15  COMBO 14.91 · 10.81 · 0.65 · −10.4   best baseline HRP 14.43 · 10.44 · 0.62 · −10.3
+        2016-19  COMBO 10.96 ·  9.32 · 0.55 · −11.2   best baseline ERC 10.90 ·  9.21 · 0.52 · −11.0
+        2020-26  COMBO 18.26 · 17.60 · 0.94 · −30.2   best baseline ERC 18.10 · 17.43 · 0.92 · −30.7
+        2012-26  COMBO 15.28 · 15.30 · 0.77 · −30.2   ERC 14.91 · 15.11 · 0.73 · −30.7; HRP −30.0
+    Ahead of all three on CAGR, XIRR and Sharpe in every era and over the span; T1 fails only on max drawdown
+    (−30.2 against HRP's −30.0). Sharpe against ERC: p 0.09 (bar 0.025). COMBO-T the same within 0.05.
+T2 · point in time, ETF: held 12 months ahead of the best from 27% of starts (margin −1.61); to the end 32%
+    (−2.98). COMBO-T 28% / 34%.
+T3 · LIVE: ahead of the best from 18% of the 28 starts (−0.89); COMBO-T 25% (−0.83).
+T4 · FRESH 2008-26: Sharpe 0.63 against HRP's 0.59, CAGR 7.21 against EW's 7.72: fails on CAGR.
+
+WHY IT HELPS THE REBALANCED BOOK AND NOT THE HELD ONE (post hoc). Combined, the twelve signals tilt ERC a little
+toward what is about to do well over the NEXT MONTH — refreshed every month, those small edges compound (+0.37%/yr
+over ERC, every era). Bought once and held for a year, the tilt goes stale after the first month while the book's
+fate is set by its large positions; from a single start it is ahead of the best of the three about a third of the
+time. RSZ's combination works here in the sense it was built for — a steadier, slightly better forecast — but the
+edge is a monthly-rebalancing edge, too small to beat the best of three on a buy-and-hold test.
+
+VERDICT: nothing ships under the bar fixed before the run. COMBO is recorded as the strongest monthly-rebalanced
+result of the series (ahead of all three baselines on CAGR, XIRR and Sharpe in every era, p 0.09).
 
 Run:   python research/style_hunt7.py synthetic | run | report
 """
