@@ -1,8 +1,8 @@
 """
-PRAGYAM — portfolio curation: Equal Weight · ERC · HRP
+PRAGYAM — portfolio curation: Equal Weight · ERC · HRP · HERC
 ══════════════════════════════════════════════════════════════════════════════
 
-The system's only curation stack. Three selectable styles (METHOD_ORDER), and every
+The system's only curation stack. Four selectable styles (METHOD_ORDER), and every
 one travels the same pipeline — eligibility, weights over the allocation universe,
 top-N by weight, the per-position cap, integer units, the same risk diagnostics —
 so any difference on screen is the weight formula and nothing else:
@@ -10,8 +10,10 @@ so any difference on screen is the weight formula and nothing else:
     EQUAL   1/N. Reads nothing; the default and the bar.
     ERC     equal risk contribution on a shrunk (Ledoit-Wolf) covariance.
     HRP     hierarchical risk parity: recursive bisection on cluster variance.
+    HERC    hierarchical equal risk contribution: equal risk between the clusters the
+            correlation tree finds (ONC count), inverse volatility within.
 
-None of them makes a return forecast of any kind: ERC and HRP select and weight
+None of them makes a return forecast of any kind: ERC, HRP and HERC select and weight
 from the return covariance structure, Equal Weight from nothing. Each is measured
 against Equal Weight and the others (METHOD_SPECS[...]["evidence"]; README).
 
@@ -406,6 +408,87 @@ def hrp_weights(cov: np.ndarray, corr: np.ndarray) -> np.ndarray:
     return w / total if total > 1e-12 else np.full(n, 1.0 / n)
 
 
+HERC_MAX_CLUSTERS = 10
+
+
+def onc_cluster_count(d: np.ndarray, Z: np.ndarray, max_clusters: int = HERC_MAX_CLUSTERS) -> int:
+    """López de Prado's ONC criterion (SSRN 3167017): the cut of the Ward tree Z whose
+    silhouette scores on the correlation distance d have the largest mean / s.d.
+
+    Chosen over Raffinot's gap statistic, which research/style_hunt2.py measured as
+    degenerate on 252-session returns (k = 10, the maximum, on every date of two books).
+    ONC found India / US / metals on the ETF book and equities / bonds / metals on a
+    global multi-asset book, with no list supplied. Never below 2 while n >= 3.
+    """
+    from scipy.cluster.hierarchy import fcluster
+    from sklearn.metrics import silhouette_samples
+    n = d.shape[0]
+    best, best_k = -np.inf, 2
+    for k in range(2, min(max_clusters, n - 1) + 1):
+        lab = fcluster(Z, k, criterion="maxclust")
+        if len(np.unique(lab)) < 2:
+            continue
+        sc = silhouette_samples(d, lab, metric="precomputed")
+        q = float(sc.mean() / sc.std()) if sc.std() > 0 else -np.inf
+        if q > best:
+            best, best_k = q, k
+    return best_k
+
+
+def herc_weights(cov: np.ndarray, corr: np.ndarray) -> Tuple[np.ndarray, int]:
+    """Hierarchical Equal Risk Contribution (Raffinot 2018, SSRN 3237540), as measured in
+    research/style_hunt2.py. Returns (weights, k).
+
+    Ward linkage on the correlation distance; the tree is cut at k clusters (ONC). From
+    the root down to those k clusters, every split gives its two branches equal risk:
+    capital in inverse proportion to the volatility of each branch's inverse-volatility
+    book. Inside a cluster, inverse volatility. The groups are found from the correlation
+    structure each time — no list, so a change of constituents needs no regrouping.
+    Inverts nothing. Measured performance: METHOD_SPECS["HERC"]["evidence"].
+    """
+    n = cov.shape[0]
+    if n == 1:
+        return np.ones(1), 1
+    if not (np.isfinite(cov).all() and np.isfinite(corr).all()):
+        raise ValueError("herc_weights: non-finite covariance or correlation")
+    if n == 2:
+        vol = np.sqrt(np.clip(np.diag(cov), 1e-18, None))
+        w = (1.0 / vol) / (1.0 / vol).sum()
+        return w, 2
+    from scipy.cluster.hierarchy import fcluster, linkage, to_tree
+    from scipy.spatial.distance import squareform
+
+    d = correlation_distance(corr)
+    Z = linkage(squareform(d, checks=False), method="ward")
+    k = onc_cluster_count(d, Z)
+    labels = fcluster(Z, k, criterion="maxclust")
+    vol = np.sqrt(np.clip(np.diag(cov), 1e-18, None))
+
+    def ivp(ix: List[int]) -> np.ndarray:
+        x = 1.0 / vol[ix]
+        return x / x.sum()
+
+    def branch_vol(ix: List[int]) -> float:
+        x = ivp(ix)
+        return float(np.sqrt(max(x @ cov[np.ix_(ix, ix)] @ x, 1e-18)))
+
+    w = np.zeros(n)
+    stack = [(to_tree(Z), 1.0)]
+    while stack:
+        node, mass = stack.pop()
+        ix = node.pre_order()
+        if node.is_leaf() or len(np.unique(labels[ix])) == 1:
+            w[ix] += mass * ivp(ix)
+            continue
+        left, right = node.get_left(), node.get_right()
+        il, ir = 1.0 / branch_vol(left.pre_order()), 1.0 / branch_vol(right.pre_order())
+        a = il / (il + ir)
+        stack.append((left, mass * a))
+        stack.append((right, mass * (1.0 - a)))
+    total = w.sum()
+    return (w / total if total > 1e-12 else np.full(n, 1.0 / n)), int(k)
+
+
 # ── Method registry ───────────────────────────────────────────────────────────
 #
 # One record per shipped weighting method. Everything the UI needs to describe,
@@ -501,6 +584,31 @@ METHOD_SPECS = {
                      "max drawdown -49.3% / -36.4%"),
         "sip_default": False,
     },
+    "HERC": {
+        "label": "Hierarchical Equal Risk (HERC)",
+        "short": "HERC",
+        "family": "balanced",
+        "formula": "equal risk between correlation clusters, inverse volatility within",
+        "tagline": "Finds the book's clusters itself and gives each the same risk",
+        # False: HERC cuts its own Ward tree at the ONC count, which the cluster panel's
+        # mean-silhouette count need not match.
+        "uses_clusters": False,
+        "uses_momentum": False,
+        "rc_target": "cluster",
+        "needs_covariance": True,
+        "evidence": ("Raffinot (2018) with López de Prado's ONC cluster count "
+                     "(research/style_hunt2.py, pre-registered, run once). On the 21-sleeve "
+                     "ETF book (2012-26, monthly, 10 bp) it beat Equal Weight, ERC and HRP on "
+                     "CAGR, SIP XIRR, Sharpe and max drawdown in all three eras: 16.14%/yr "
+                     "against ERC's 14.91, Sharpe 0.83 against 0.73, +1.02%/yr over ERC (t "
+                     "2.04). It did NOT carry over to a fresh 19-fund global multi-asset book "
+                     "(2008-26): -0.15%/yr against ERC, -1.14% against Equal Weight. It pays "
+                     "where one correlated block dominates the count (17 Indian sleeves beside "
+                     "gold, silver and US equity); on balanced books it is another risk parity."),
+        "long_run": ("+1.02%/yr over ERC on the ETF book 2012-26 (t 2.04), ahead in every era; "
+                     "-0.15%/yr against ERC on a fresh global multi-asset book 2008-26"),
+        "sip_default": False,
+    },
     # ── Implemented, deliberately NOT surfaced in the UI ─────────────────────
     # ERC + momentum was carried as the lead ship candidate until a defect was
     # found in the ERC solver (it renormalised inside the descent loop, so it
@@ -532,7 +640,7 @@ METHOD_SPECS = {
 # Selectable styles, in display order: the default first, then the
 # risk-reduction family ordered by how well it does its job per unit of trading.
 # ERC_MOM is implemented but intentionally absent — see its spec above.
-METHOD_ORDER = ("EQUAL", "ERC", "HRP")
+METHOD_ORDER = ("EQUAL", "ERC", "HRP", "HERC")
 METHODS = METHOD_ORDER
 
 # Momentum tilt strength. 0.5 is the measured setting; the parameter surface is
@@ -873,6 +981,7 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     # weight formula rather than a stylistic choice.
     mom = pd.Series(np.nan, index=alloc_names)
     _hrp_windows: Optional[List[int]] = None
+    _herc_k: Optional[int] = None
     # The covariance the ALLOCATOR optimised against. The convergence diagnostic
     # below must be measured on this matrix, not on the sample covariance used
     # for reporting: ERC solves on the shrunk estimate, so scoring its solution
@@ -891,6 +1000,8 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
         return empty
     elif _m == "HRP":
         w, _hrp_windows = hrp_staggered(history, est_names, cov, corr, lookback)
+    elif _m == "HERC":
+        w, _herc_k = herc_weights(cov, corr)
     elif _m in ("ERC", "ERC_MOM"):
         solver_cov = ledoit_wolf(R)
         w = erc_weights(solver_cov)
@@ -1094,6 +1205,9 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     if _hrp_windows is not None:
         # The staggered windows HRP averaged (sessions back = HRP_STEP × each entry).
         out.attrs["nco_hrp_windows"] = list(_hrp_windows)
+    if _herc_k is not None:
+        # The number of clusters HERC cut its Ward tree at (ONC), not the panel's count.
+        out.attrs["nco_herc_clusters"] = int(_herc_k)
     out.attrs["nco_dead_quotes"] = dict(rets.attrs.get("dead", {}))
     out.attrs["nco_degenerate"] = dict(rets.attrs.get("degenerate", {}))
     # The set the ALLOCATOR worked over, and the (possibly smaller) set the risk

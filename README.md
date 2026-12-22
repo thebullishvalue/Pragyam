@@ -4,7 +4,7 @@
 
 **प्रज्ञम्**
 
-Portfolio Curation · Equal Weight · ERC · HRP · Live NSE Data
+Portfolio Curation · Equal Weight · ERC · HRP · HERC · Live NSE Data
 
 [![Version](https://img.shields.io/badge/version-13.1.2-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
@@ -16,8 +16,8 @@ Portfolio Curation · Equal Weight · ERC · HRP · Live NSE Data
 ## Overview
 
 Portfolio curation over a chosen universe — the ETF book by default, or an index,
-commodity, crypto or custom list, in three styles: Equal Weight, Equal Risk
-Contribution and Hierarchical Risk Parity. None of them forecasts a return; they
+commodity, crypto or custom list, in four styles: Equal Weight, Equal Risk
+Contribution, Hierarchical Risk Parity and Hierarchical Equal Risk Contribution. None of them forecasts a return; they
 are built to **spread risk**, not to predict returns.
 
 ## What It Does
@@ -29,6 +29,7 @@ are built to **spread risk**, not to predict returns.
 | **Equal Weight** *(default)* | baseline | Identical `1/N` per holding. The default because nothing beat it reproducibly; see below. Lowest turnover of any style. |
 | **Equal Risk Contribution** | preservation | Solves so every holding contributes the same share of portfolio variance. The preferred risk-reduction style on return: beats HRP on the any-date hit rate in 6 of 6 cells across two stock universes, at about 0.6x its turnover. In-repo (every name held, net, 2007-26): −0.49 %/yr against Equal Weight on Nifty 50 and −1.27 on Dow 30, at volatility 20.1 / 15.3 against 22.2 / 16.5. |
 | **Risk Parity (HRP)** | preservation | Clusters by correlation distance, then splits capital by recursive bisection on cluster variance. Inverts no matrix. Averaged over three staggered estimation windows (v12.2). The deepest volatility and drawdown cut of the styles (volatility 18.8 / 14.2, max drawdown −49.3% / −36.4% on Nifty 50 / Dow 30), at −0.54 / −2.47 %/yr against Equal Weight and about 1.7× ERC's turnover. Measured holding every name: at 30 of 50 positions it is the 30 lowest-variance names (19.11 %/yr against 19.56). |
+| **Hierarchical Equal Risk (HERC)** | balanced | Ward-clusters the correlation distance, cuts the tree where the clusters are most distinct (López de Prado's ONC count), gives each branch equal risk and each holding inverse volatility within its cluster (Raffinot 2018). The groups are found each run — no list to maintain. On the 21-sleeve ETF book (2012-26) it beat Equal Weight, ERC and HRP on CAGR, SIP XIRR, Sharpe and drawdown in every era: 16.14 %/yr against ERC's 14.91, Sharpe 0.83 against 0.73 (+1.02 %/yr over ERC, t 2.04). On a fresh global multi-asset book (2008-26) it did not: −0.15 %/yr against ERC, −1.14 against Equal Weight (`research/style_hunt2.py`). |
 
 Every style travels the identical pipeline — same eligibility filter, same
 clustering diagnostics, same risk decomposition — so any difference on screen is
@@ -60,7 +61,7 @@ streamlit run app.py
 
 ```
 app.py          Streamlit UI + 2-phase pipeline
-nco.py          Equal Weight / ERC / HRP curation
+nco.py          Equal Weight / ERC / HRP / HERC curation
 regime.py       8-factor regime detection (context only)
 backdata.py     yfinance fetch + indicator panel
 analytics.py    portfolio-vs-benchmark metrics
