@@ -75,7 +75,32 @@ two largest bets, and beating the best of three alternatives from most starts ne
 momentum styles (FIP, IMOM, G52) should do best where trends persisted (2020-24) and worst at reversals (the 2026
 metals fall); ENS cannot beat the best of its own members from most starts; SCHUR and DRP sit near ERC/HRP.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER AND NO ETF-BOOK WINNER. All six fail T1, T2 and T3; FIP and IMOM pass T4 only.
+
+T1 · ETF book 2012-26 (CAGR · XIRR · Sharpe · MaxDD): EW 14.16 · 14.46 · 0.61 · −34.6; ERC 14.91 · 15.11 · 0.73 ·
+    −30.7; HRP 14.50 · 14.41 · 0.72 · −30.0. Closest: G52 14.85 · 14.85 · 0.74 · −30.1 (Sharpe ahead in D1 and
+    H, not D2; CAGR and XIRR short of ERC; p 0.37). DRP 14.73 · 0.71; FIP 14.73 · 0.62; ENS 14.54 · 0.69;
+    SCHUR 14.21 · 0.67; IMOM 13.59 · 0.55.
+T2 · point in time, ETF book (share of starts ahead of the best of EW/ERC/HRP · mean margin, points):
+        held 12 months (168 starts)   IMOM 41% −2.07 · FIP 39% −2.18 · G52 31% −1.59 · SCHUR 16% · DRP 4% · ENS 0%
+        held to the end (180 starts)  IMOM 37% −7.38 · G52 34% −2.29 · FIP 32% · SCHUR 9% · DRP 9% · ENS 0%
+T3 · point in time, LIVE 30 funds, 28 starts held to 2026-12-22: FIP 50% but margin −1.21; IMOM 46% −1.00;
+    SCHUR 29% −0.26; G52 25% −0.57; DRP and ENS 0%. Mean return: HRP 11.53, SCHUR 11.52, G52 11.21, EW 10.11.
+T4 · FRESH 2008-26: FIP 9.23%/yr, Sharpe 0.61 and IMOM 9.03 / 0.60 above every baseline (best EW 7.72 / HRP
+    0.59), at max drawdown −38.0 and −28.5 and 1.7-2.0x turnover a year; G52 Sharpe 0.60 at CAGR 6.78.
+
+WHY THE POINT-IN-TIME BAR IS SO HARD (post hoc, decides nothing). "Ahead of the best of the three" is ahead of
+an oracle that picks the winning baseline after the fact. No baseline passes it either: on the ETF book held 12
+months the best of three was EW from 43% of starts, HRP 29%, ERC 28%; held to the end ERC 37%, HRP 37%, EW 26%;
+on LIVE, HRP 79%. Against ONE baseline at a time, G52 beat ERC from 59% of 12-month starts and HRP from 60%, EW
+from 67% of hold-to-end starts, and EW 79% / ERC 68% on LIVE, but HRP only 29% there. A rule close to the three
+beats each about half the time; beating the best of the three from most starts needs a different book, and the
+different books here (FIP, IMOM) won big in some starts and lost big in others: mean margins all negative.
+
+VERDICT: nothing ships. Equal Weight, ERC and HRP remain the styles. The one idea that improves the long-run
+record a little (G52: ERC tilted toward names near their 52-week high) is within noise of ERC (p 0.37).
 
 Run:   python research/style_hunt3.py synthetic | run | report
 """
@@ -298,8 +323,8 @@ def run(synthetic_mode: bool = False) -> None:
         if synthetic_mode:                           # baselines rebuilt on the synthetic prices (a short span)
             days = days[-24:]
             B = H1.base_weights(px, days)
-        out[name] = book_tests(name, px, cash_r, days, B, U["eras"] if not synthetic_mode else
-                               (("ALL", str(px.index[days[0]].date()), "2027-01-01"),) * 1, U["cost"])
+        eras = U["eras"] if not synthetic_mode else (("ALL", str(px.index[days[0]].date()), "2027-01-01"),)
+        out[name] = book_tests(name, px, cash_r, days, B, eras, U["cost"])
     t0 = time.time()
     lpx = lpx.ffill(limit=5)
     Wl, starts = live_books(lpx)

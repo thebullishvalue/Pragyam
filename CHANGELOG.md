@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round three: six more literature styles on the point-in-time test; no winner
+No change to the app. The record is in `research/style_hunt3.py` (pre-registered, run once).
+- **Six styles not tried before in this repo,** each building its book from prices alone: Schur-complementary
+  allocation (Cotton 2024), downside risk parity (ERC on the semicovariance), a 52-week-high tilt of ERC (George &
+  Hwang 2004), frog-in-the-pan momentum (Da, Gurun & Warachka 2014), ETF industry momentum (Moskowitz & Grinblatt
+  1999), and an average of Equal Weight, ERC and HRP (Tu & Zhou 2011).
+- **The bar included the owner's point-in-time test:** from every start, the book bought and held, against the
+  best of Equal Weight, ERC and HRP from the same start, on the ETF book (12 months, and to the end) and on the
+  live 30 funds (28 starts since September 2024, held to 22 December 2026); plus the long run on the ETF book and
+  a fresh global book.
+- **None passed.** The best long-run record, the 52-week-high tilt (14.85 %/yr, Sharpe 0.74 against ERC's 14.91
+  and 0.73), is within noise of ERC (p 0.37). On the point-in-time test no candidate was ahead of the best of the
+  three from more than 41% of starts with a positive average margin; frog-in-the-pan reached 50% of the live
+  starts at a −1.21 point average margin. The two momentum styles beat every baseline on the fresh global book
+  (9.2 and 9.0 %/yr against 7.7) but not on the ETF book.
+- **Why the test is hard:** the best of the three is a different style from different starts (on the ETF book
+  held 12 months, Equal Weight 43%, HRP 29%, ERC 28%), so no single style, existing or new, beats it from most
+  starts unless it holds a different book, and different books here won big from some starts and lost big from
+  others.
+
 ### 🔬 Research — style hunt, round two: six literature styles that group the book themselves; no winner on a fresh book
 No change to the app. The record is in `research/style_hunt2.py`, pre-registered and run once. Six styles from
 the literature need no hand-made groups: HERC (Raffinot 2018) with clusters found by López de Prado's ONC, the
