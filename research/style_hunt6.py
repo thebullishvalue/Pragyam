@@ -53,7 +53,27 @@ PRE-STATED EXPECTATION. Round five's ICs flipped once between two seven-year hal
 12-month record to catch. On 21 sleeves the monthly IC is noisy (one month's IC has a standard error of ~0.23), so
 screen A may not reach 2.24. Style persistence among three styles that are 0.98 correlated is likely small.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════════
+BOTH SCREENS FAIL, so both styles are ruled out; their results below confirm it. No style ships.
+
+SCREENS, discovery 2013-18 (72 months):
+    A signal persistence: mean slope of this month's IC on the last 12 months' +0.019, t +0.08. A signal's record
+      over the past year says nothing about its next month on this book.
+    B style persistence: the trailing-12-month best of EW / ERC / HRP earned −0.019%/month against the three's
+      mean next month, t −0.30. The leading style does not keep leading.
+
+THE STYLES, for the record (2020-26 / full span CAGR · Sharpe): SIGMOM 17.51 · 0.86 / 14.49 · 0.69; STYMOM
+    18.25 · 0.90 / 14.75 · 0.69; ERC 18.10 · 0.92 / 14.91 · 0.73. Point in time, ahead of the best of the three:
+    ETF 12 months from 2020 SIGMOM 19%, STYMOM 0%; to the end 21% / 0%; LIVE 7% / 0%. FRESH Sharpe 0.59 / 0.58
+    against HRP 0.59.
+
+WHAT SIX ROUNDS NOW SHOW. Rounds one-four: no risk formula beats the best of the three from most starts, and the
+ones that win the long run do it by leaning to gold and the US. Round five: no price signal ranks the sleeves with a
+stable sign. Round six: the signs do not persist month to month either, and neither does the lead among the three
+styles. On this book the ordering of returns, of signals and of styles is, at these horizons, indistinguishable
+from noise — which is the condition under which no price-based style can beat the best of Equal Weight, ERC and
+HRP from most starts.
 
 Run:   python research/style_hunt6.py synthetic | run | report
 """

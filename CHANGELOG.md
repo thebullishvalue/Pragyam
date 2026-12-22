@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round six: follow what has been working; nothing persists
+No change to the app. The record is in `research/style_hunt6.py` (pre-registered, run once).
+- **The logic.** Round five found every signal's sign flipping between 2012-18 and 2020-25. A rule that follows
+  the sign could still work if the flips are slow, as the anomaly-momentum, factor-momentum and style-momentum
+  literature claims (Seyhun & Xu; Gupta & Kelly; Chen & De Bondt; Haddad, Kozak & Santosh) and "Factor timing is
+  hard" (Asness et al.) disputes. So persistence was measured on 2012-18 before any style was judged.
+- **Both screens failed.** A signal's last-12-month record did not predict its next month (t 0.08); the best of
+  Equal Weight, ERC and HRP over the last 12 months did not lead the next (−0.02 %/month, t −0.30).
+- **The two follow-the-record styles,** run for the record, were ahead of the best of the three from 0-21% of
+  starts on the ETF book since 2020 and 0-7% of the live starts.
+- **Six rounds:** on this book the ordering of the sleeves' returns, of the signals and of the styles is, at
+  these horizons, indistinguishable from noise; no price-based style can be expected to beat the best of the
+  three from most starts.
+
 ### 🔬 Research — style hunt, round five: twelve forecasting signals screened first; none survives, none kept its sign
 No change to the app. The record is in `research/style_hunt5.py` (pre-registered, run once).
 - **The logic.** Bought and held, a style beats a baseline only if the funds it overweights go on to earn more:
