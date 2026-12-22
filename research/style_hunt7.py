@@ -59,6 +59,15 @@ edge is a monthly-rebalancing edge, too small to beat the best of three on a buy
 VERDICT: nothing ships under the bar fixed before the run. COMBO is recorded as the strongest monthly-rebalanced
 result of the series (ahead of all three baselines on CAGR, XIRR and Sharpe in every era, p 0.09).
 
+POST HOC, after round seven (2026-12-22, decides nothing): the combined signal's rank IC by horizon, ETF book —
+                   2012-19          2020-26          2012-26
+        1 month    0.072 (t 1.60)   0.043 (t 1.15)   0.059 (t 1.96)
+        3 months   0.109 (t 1.85)  −0.002 (t −0.04)  0.058 (t 1.44)
+        6 months   0.136 (t 1.77)  −0.051 (t −0.70)  0.052 (t 0.92)
+       12 months   0.170 (t 1.77)  −0.145 (t −1.64)  0.035 (t 0.44)
+    Only the one-month forecast keeps its sign after 2020; from three months on it reverses. A book bought and held
+    for months, the owner's test, has no price-based forecast behind it on this book.
+
 Run:   python research/style_hunt7.py synthetic | run | report
 """
 from __future__ import annotations
