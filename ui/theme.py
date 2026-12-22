@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.1.2"
+VERSION = "v13.1.10"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -106,6 +106,7 @@ LIGHT_TOKENS = """
        below clears WCAG AA on both --surface-1 and --surface-2. */
     --bg:            #F4F6F8;
     --surface-1:     #FFFFFF;
+    --well:          var(--surface-1);   /* a field's fill: white (theme.css, ONE INPUT SET) */
     --surface-2:     #EEF1F5;
     --surface-3:     #E2E7EE;
 
@@ -350,10 +351,15 @@ def grid_rgba(alpha: float = 1.0) -> str:
 #:     chart_layout(), which is the only place that knows which theme is on.
 #: It now sits BELOW the plot, right-aligned: clear of the toolbar, clear of
 #: the y-axis, and reading as a caption to the chart rather than a header.
+#: It stands on the figure's bottom edge (``yref="container"``), not at a
+#: distance under the axis: Plotly then keeps room for the legend as it is drawn
+#: at that width, so a legend that wraps to two or three rows on a phone takes
+#: its rows from the plot instead of being pushed up over it (see chart_layout).
 PLOTLY_LEGEND = dict(
     orientation="h",
-    yanchor="top",
-    y=-0.16,
+    yref="container",
+    yanchor="bottom",
+    y=0,
     xanchor="right",
     x=1,
     font=dict(size=10, family="JetBrains Mono, monospace"),
@@ -365,6 +371,9 @@ PLOTLY_LEGEND = dict(
 #: t=20 this used to be clipped every legended chart in the app while wasting
 #: the same 20px on every chart without one.
 PLOTLY_MARGIN = dict(t=28, l=60, r=24, b=38)
+#: Axis to legend, in px: the bottom margin of a legended chart. Plotly adds the
+#: legend's own drawn height under it, whatever the width wraps it to.
+LEGEND_GAP = 30
 
 # ── The one Plotly config, passed to EVERY st.plotly_chart in the app ────────
 # This existed as PLOTLY_MODEBAR and was never wired to a single call site, so
@@ -416,7 +425,14 @@ def chart_layout(
     # area; unlegended ones should not pay for it.
     _margin = dict(PLOTLY_MARGIN)
     if show_legend:
-        _margin["b"] = 58        # the legend now sits under the x-axis
+        # The legend stands on the figure's bottom edge and Plotly adds its drawn
+        # height to this margin, so `b` is only the strip between the axis and
+        # the legend: the dates, then the legend's first row, as before.
+        # It used to be placed under the axis in a fixed 58px gutter, which
+        # holds one row. A legend that wrapped (a phone, or a turn to landscape)
+        # did not fit; Plotly pulled it back inside the figure, over the lowest
+        # pane and its dates, and after a turn kept the margin of the old width.
+        _margin["b"] = LEGEND_GAP
     else:
         _margin["t"] = 12
     base = dict(
@@ -496,7 +512,8 @@ def style_axes(fig, y_title: str = "", x_title: str = "", y_range=None, row=None
         gridwidth=0.5,
         zeroline=False,
         linecolor=ct["axis_line"],
-        title_text=x_title,
+        title_text=x_title or None,     # none, not "": Plotly keeps ~40px under the axis for any
+                                        # title but its own default, an empty one too
         title_font=dict(**_AXIS_TITLE_FONT, color=ct["tick"]),
         tickfont=dict(**_AXIS_TICK_FONT, color=ct["tick"]),
         # Crosshair. It was rendering as a hard white rule across the plot,

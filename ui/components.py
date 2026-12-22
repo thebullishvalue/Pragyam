@@ -793,7 +793,10 @@ def _fmt_cell(value, precision: int) -> str:
     if isinstance(value, float):
         if value != value:            # NaN
             return "—"
-        return f"{value:,.{precision}f}".replace("-", "\u2212")
+        s = f"{value:,.{precision}f}"
+        if not _NONZERO.search(s):                 # rounds to zero: no sign, as it takes no colour
+            s = s.lstrip("-")
+        return s.replace("-", "\u2212")
     if isinstance(value, (int,)) and not isinstance(value, bool):
         return f"{value:,}".replace("-", "\u2212")
     try:
@@ -805,6 +808,7 @@ def _fmt_cell(value, precision: int) -> str:
 
 
 _SIGNED = _re.compile(r"(?<![\w.])-(?=\d)")     # a hyphen-minus that signs a number
+_NONZERO = _re.compile(r"[1-9]")                  # a figure with no other digit reads as zero
 
 
 # A number written as text: optional sign or ≈/±, optional currency, digits with
@@ -985,6 +989,11 @@ def render_data_table(
     def _value_html(c: str, val) -> str:
         p = col_precision.get(c, precision)
         text = _fmt_cell(val, p)
+        if c in sign_cols and text != "—" and not _NONZERO.search(text):
+            # Zero on screen is zero: no sign and no colour, whatever the unrounded value was
+            # (+0.004 shown as 0.00 took the gain colour, a row of "zeros" read as a split).
+            shown = text[1:] if text[:1] in "+-\u2212" else text
+            return f'<span style="color:{t["ink_tertiary"]};font-weight:600;">{shown}</span>'
         if c in sign_cols and c in text_numeric and text != "—":
             # A formatted number carries its sign as its first character.
             s = str(val).strip()[:1]

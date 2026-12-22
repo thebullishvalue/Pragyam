@@ -2232,6 +2232,20 @@
     font-family: var(--mono); font-size: var(--fs-2xs);
 }
 [data-testid="stFileUploaderDeleteBtn"] svg { color: var(--ink-quaternary) !important; }
+/* The chosen file's size is Streamlit's own <small>: 14px, off the scale, in the dark base's faded
+   ink, which on Paper measured 1.04:1 against the rail. It reads as the name's quieter half, as in
+   Nivesa. */
+[data-testid="stFileUploaderFile"] small {
+    color: var(--ink-tertiary) !important; font-family: var(--mono) !important; font-size: var(--fs-2xs) !important;
+}
+/* In the rail (200px on a phone or tablet) the chosen file's row is a 37px file glyph, the name behind a
+   16px indent, and the delete button; the name and its size were left 1px to 17px and never showed.
+   The glyph repeats what the dropzone above says, so the rail drops it and the name takes the room. */
+[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:first-child:has(> svg) { display: none !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:has(> [data-testid="stFileUploaderFileName"]) {
+    padding-left: 0 !important;
+}
+[data-testid="stSidebar"] [data-testid="stFileUploaderDeleteBtn"] button { padding: var(--s2) !important; }
 
 /* Slider track. The thumb was claimed; the rail it runs on was not, so the
    unfilled half kept Streamlit's base grey — visible on Paper as a dark bar
@@ -2639,20 +2653,29 @@
     line-height: 1.6 !important;
     box-shadow: none !important;
 }
-[data-testid="stAlertContainer"][kind="error"]   { background: var(--short-fill) !important; }
-[data-testid="stAlertContainer"][kind="warning"] { background: var(--caution-fill) !important; }
-[data-testid="stAlertContainer"][kind="info"]    { background: var(--system-fill) !important; }
-[data-testid="stAlertContainer"][kind="success"] { background: var(--long-fill) !important; }
+/* Streamlit marks an alert's kind on an inner stAlertContent<Kind>, not as a `kind` attribute on the
+   box: keyed on the attribute, the kind rules below never matched, and every alert wore the same edge
+   and fill (an error and a success read alike). They key on the inner mark. The message is Streamlit
+   markdown, and its wrapper sets Streamlit's own 16px Source Sans (off the scale) between the box and
+   the text, so the text never took the box's type; the wrapper and its text are given it. */
+[data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"],
+[data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"] :is(p, li) {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important; line-height: 1.6 !important;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"])   { background: var(--short-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: var(--caution-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"])    { background: var(--system-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: var(--long-fill) !important; }
 /* The icon is muted and inherits the severity colour, rather than arriving
    as a filled glyph two weights heavier than every other icon on screen. */
 [data-testid="stAlertDynamicIcon"] {
     font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20 !important;
     opacity: 0.8;
 }
-[data-testid="stAlertContainer"][kind="error"] [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
-[data-testid="stAlertContainer"][kind="warning"] [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
-[data-testid="stAlertContainer"][kind="info"] [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
-[data-testid="stAlertContainer"][kind="success"] [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
 
 /* Spinners: Streamlit's is a rotating ring. It is used in exactly one place
    (resolving a free-form stock symbol, sub-second) and cannot be removed
@@ -3590,6 +3613,10 @@ input, textarea { caret-color: var(--ink) !important; }
    follows the colour, and the colour is the family's quiet ink, brighter on hover. */
 [data-testid="stTooltipIcon"] svg { stroke: currentColor !important; color: var(--ink-quaternary) !important; }
 [data-testid="stTooltipIcon"]:hover svg { color: var(--ink-secondary) !important; }
+/* At Streamlit's 16px the mark was a 13px ring beside the family's 9px uppercase label, more than twice
+   its capitals, and the largest thing in a rail of quiet labels. It is drawn at 12px, the size of the
+   family's own (?) on a metric card, and stays centred on the label's line. */
+[data-testid="stTooltipIcon"] svg { width: 12px !important; height: 12px !important; }
 
 /* ── Text keeps its size on a phone ───────────────────────────────────────────────
    iOS Safari enlarges the text of a block it judges too wide to read on the screen
@@ -3610,3 +3637,172 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 .panel-hdr .ph-title { flex: 0 1 auto; min-width: 0; }
 .panel-hdr .ph-context { flex: 1 1 14rem; min-width: 0; }
 .panel-hdr .ph-right:empty { display: none; }
+
+/* Whole words on a button. A label broke anywhere once its column was narrower
+   than one of its words: four tickers to a row in a dialog read "BANKNI / FTY", a
+   download in a four-up row on a phone "POSITI / ONS", the rail's two-up pair
+   "REFRES / H". Measured under every app's theme at 320, 390 and 834px. A label
+   breaks only between words; a column with a button of its own may still shrink,
+   as (9) above lets it, but never below that button's longest word (a column
+   holding a chart, a table or code keeps its track), and when a word cannot fit
+   the row wraps rather than squeeze it. */
+:is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton) :is(button, a) :is(p, span, div) {
+    overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important;
+}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)) {
+    flex-wrap: wrap !important; row-gap: var(--s4) !important;
+}
+[data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)):not(:has(.stPlotlyChart, [data-testid="stDataFrame"], [data-testid="stTable"], table, pre, iframe, img, canvas)) {
+    min-width: min-content !important;
+}
+
+/* ── ONE INPUT SET ────────────────────────────────────────────────────────────────
+   Each app styled only the inputs it used, so any other input fell through to Streamlit's
+   static dark base: on Paper a date picker, a multi-select, a number's steppers and a notes
+   box were near-black slabs. And the fields an app did style disagreed from app to app: a
+   white or a grey fill (Vyāpti's "As of" was grey under a white "Judge against"), 34, 35,
+   38 or 40px tall, values at 11, 12 or 16px. One set, in every app, used yet or not:
+   · a field is ONE bordered box (a select's control, an input's BaseWeb root, a number's
+     container): white on Paper and the recessed well on Slate, a hairline, the 6px radius,
+     the accent on focus. What sits inside it (BaseWeb's wrappers, the <input>, a number's
+     steppers) is flat, so no field draws two rings;
+   · a single-line field is 40px, a select's own height, and its value is in the data face;
+   · a multi-select's chosen values are quiet chips, and the calendar is painted from tokens;
+   · a checkbox or toggle names its option in the reading face, with no square behind its (?).
+   The set sits in a cascade layer: an !important declaration in a layer outranks every
+   unlayered !important one whatever its specificity, so no app's own field rule, written
+   for its own markup and Streamlit version, repaints a field. */
+:root { --well: var(--bg); }   /* Slate; each app's LIGHT_TOKENS names white for Paper */
+@layer family-inputs {
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"],
+[data-testid="stNumberInputContainer"] {
+    background: var(--well) !important;
+    border: 1px solid var(--line-strong) !important;
+    border-radius: var(--r-md) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    transition: border-color var(--fast) var(--ease) !important;
+}
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div:hover,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"]:hover,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:hover,
+[data-testid="stNumberInputContainer"]:hover { border-color: var(--ink-quaternary) !important; }
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div:focus-within,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within,
+[data-testid="stNumberInputContainer"]:focus-within { border-color: var(--accent) !important; }
+
+/* Inside the box, nothing paints. */
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stTextArea"]) [data-baseweb="base-input"],
+[data-testid="stNumberInputContainer"] :is([data-baseweb="input"], [data-baseweb="base-input"]),
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input,
+[data-testid="stTextArea"] textarea {
+    background: transparent !important;
+    border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; outline: none !important;
+}
+
+/* One height, one inset, one face. */
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"]) [data-baseweb="select"] > div { min-height: 40px !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"]) [data-baseweb="input"],
+[data-testid="stNumberInputContainer"] { height: 40px !important; min-height: 40px !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input {
+    height: 38px !important; min-height: 0 !important;
+    padding: 0 var(--s3) !important; line-height: normal !important;
+}
+[data-testid="stTextArea"] textarea { padding: var(--s2) var(--s3) !important; line-height: 1.5 !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"] :is(div[value], span, input),
+[data-testid="stMultiSelect"] [data-baseweb="select"] input,
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input,
+[data-testid="stTextArea"] textarea {
+    font-family: var(--mono) !important; font-size: var(--fs-xs) !important; color: var(--ink) !important;
+}
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder { color: var(--ink-quaternary) !important; opacity: 1 !important; }
+:is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input:disabled,
+[data-testid="stTextArea"] textarea:disabled {
+    color: var(--ink-tertiary) !important; -webkit-text-fill-color: var(--ink-tertiary) !important;
+}
+:is([data-testid="stSelectbox"], [data-testid="stMultiSelect"], [data-testid="stDateInput"]) svg { color: var(--ink-quaternary) !important; }
+[data-testid="stSelectbox"] [data-baseweb="select"]:focus-within svg { color: var(--accent) !important; }
+
+/* A number's steppers sit inside its box, ruled off by a hairline, achromatic. */
+[data-testid="stNumberInputContainer"] { overflow: hidden !important; }
+[data-testid="stNumberInputContainer"] button {
+    background: transparent !important; color: var(--ink-tertiary) !important;
+    border: 0 !important; border-left: 1px solid var(--line) !important; border-radius: 0 !important;
+    box-shadow: none !important; height: 38px !important;
+}
+[data-testid="stNumberInputContainer"] button:hover:not(:disabled) { background: var(--surface-2) !important; color: var(--ink) !important; }
+[data-testid="stNumberInputContainer"] button:disabled { color: var(--ink-quaternary) !important; opacity: 0.5 !important; }
+
+/* A multi-select's chosen values: quiet chips, the value face. */
+[data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background: var(--surface-2) !important; border: 1px solid var(--line-strong) !important;
+    border-radius: var(--r-sm) !important; color: var(--ink) !important;
+}
+[data-testid="stMultiSelect"] [data-baseweb="tag"] span { color: var(--ink) !important; }
+[data-testid="stMultiSelect"] [data-baseweb="tag"] svg { color: var(--ink-tertiary) !important; }
+
+/* Checkbox and toggle. The option is prose: the reading face, sentence case. The box is
+   the well; the toggle's track is a surface step, the accent when on. */
+[data-testid="stCheckbox"] label [data-testid="stMarkdownContainer"] p {
+    font-family: var(--sans) !important; font-size: var(--fs-sm) !important; font-weight: 500 !important;
+    line-height: 1.5 !important; text-transform: none !important; letter-spacing: 0 !important;
+    color: var(--ink-secondary) !important;
+}
+[data-testid="stCheckbox"] label:hover [data-testid="stMarkdownContainer"] p { color: var(--ink) !important; }
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child {
+    background-color: var(--well) !important; border: 1px solid var(--line-strong) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > span:first-child {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child {
+    background-color: var(--surface-3) !important; border: 1px solid var(--line-strong) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > div:first-child {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child > div {
+    background-color: var(--ink-tertiary) !important; box-shadow: none !important;
+}
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) > div:first-child > div {
+    background-color: var(--surface-1) !important;
+}
+[data-testid="stCheckbox"] :is([data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"]) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+/* The box and the track sit centred on the option's first line. Streamlit's 4px top margin
+   centres a 16px mark on its own 24px line; the family's option line is 18px (12px at 1.5),
+   so the mark sat 3.5px low. Still start-aligned: a wrapping option keeps it on line one. */
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > span:first-child,
+[data-testid="stCheckbox"] label[data-baseweb="checkbox"] > div:first-child {
+    margin-top: calc((var(--fs-sm) * 1.5 - 16px) / 2) !important;
+}
+
+/* The calendar (Pragyam's, as Nivesa carries it). BaseWeb paints it from the static
+   config, so the root is painted, every descendant and its ::before/::after made
+   transparent, and the two filled states put back: a hovered day and the chosen one. */
+[data-baseweb="calendar"] {
+    background: var(--surface-1) !important; color: var(--ink) !important;
+    border-color: var(--line) !important; box-shadow: var(--shadow-pop) !important;
+}
+[data-baseweb="calendar"] *,
+[data-baseweb="calendar"] *::before,
+[data-baseweb="calendar"] *::after { background-color: transparent !important; }
+[data-baseweb="calendar"] :is(button, [role="gridcell"], [role="gridcell"] > div) { color: var(--ink-secondary) !important; }
+[data-baseweb="calendar"] :is(button:hover, [role="gridcell"]:hover > div) { background-color: var(--surface-2) !important; }
+[data-baseweb="calendar"] :is([aria-disabled="true"], [aria-disabled="true"] > div) { color: var(--ink-quaternary) !important; }
+[data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"])::after {
+    background-color: var(--accent) !important; border-color: var(--accent) !important;
+}
+[data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"]) > div {
+    background-color: transparent !important; color: #FFFFFF !important;
+}
+[data-baseweb="calendar"] [data-baseweb="select"] > div { background-color: var(--surface-2) !important; border-color: var(--line) !important; }
+[data-baseweb="calendar"] [data-baseweb="select"] :is(div, span, svg),
+[data-baseweb="calendar"] [data-baseweb="button"] svg { color: var(--ink-secondary) !important; }
+}

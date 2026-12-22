@@ -339,6 +339,103 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.1.10] - 2026-12-16
+### Fixed
+- **A button keeps its words whole.** A button's label broke anywhere once its column was narrower than one of
+  its words, so a squeezed row could read "REFRES / H", "POSITI / ONS" or "BANKNI / FTY". A label now breaks only between
+  words; a column holding a button may still shrink, but never below that button's longest word, and when a
+  word cannot fit, the row wraps instead of squeezing it. The rule sits in the family's shared block, measured
+  under every app's theme at 320, 390, 834 and 1024px in Paper and Slate.
+
+---
+
+## [13.1.9] - 2026-12-16
+### Fixed
+- **A checkbox's box sits level with its option.** Streamlit sets the box 4px under the top of its label,
+  which centres a 16px box on a 24px line; the family's options are 12px type on an 18px line, so the box hung
+  3.5px below its text and below the option's (?) mark. It now sits on the centre of the option's first line,
+  1px down, worked out from the option's type size, with the option's line height set to match; a toggle's
+  track moves the same way, and an option that wraps keeps its box on the first line.
+
+---
+
+## [13.1.8] - 2026-12-15
+### Fixed
+- **Legends stay under the chart on a phone.** A legend was placed a fixed distance under the axis, in a 58px
+  strip that holds one row. When it wrapped to two or three rows (a phone, and above all a phone turned to
+  landscape) Plotly pulled it back inside the figure, over the lowest pane and its dates, and after a turn it
+  kept the room it had made at the old width. It now stands on the figure's bottom edge, and Plotly keeps room
+  for every row it is drawn with, at every width and after every turn: one row sits where it did, just under
+  the dates; more rows take their height from the plot. The risk-contribution chart keeps its legend above the
+  plot, now placed against the plot by name, as the rest now stand on the figure.
+- **No room kept for an x title that is not there.** Every chart without an x title was given an empty one,
+  and Plotly keeps about 40px under the axis for any title but its own default, an empty one too. That room is
+  gone: a chart ends under its dates as its margin says, and a legend sits just under them.
+
+---
+
+## [13.1.7] - 2026-12-15
+### Fixed
+- **One input set across the family.** Each app styled only the inputs it used, and any other input fell to
+  Streamlit's static dark base: a near-black slab on Paper (a date picker in four apps, a multi-select in
+  eight, a number's − and + in eight, a notes box in nine). The inputs an app did style disagreed between
+  apps: white or grey fills (Vyāpti's As of was grey under a white Judge against), 34 to 40px tall, values at
+  11, 12 or 16px. The shared block now carries one set for every app, used yet or not. A field is one bordered
+  box, white on Paper and the recessed well on Slate, 40px tall, its value in the data face at 11px, the
+  accent on focus; a number's − and + sit inside its box; a multi-select's values are quiet chips; the
+  calendar is painted from tokens; a checkbox or toggle names its option in the reading face, with no square
+  behind its (?). The set sits in a cascade layer, so no app's own field rule repaints a field, and Paper's
+  white is a new `--well` token in LIGHT_TOKENS. In Pragyam the rail's date box is 40px (it was 34px) and the
+  date and capital values are 11px (12px); the capital box keeps no − and +, by Pragyam's own rule.
+
+---
+
+## [13.1.6] - 2026-12-15
+### Fixed
+- **The help mark at the label's scale.** Streamlit draws the (?) that a `help=` puts beside a control's label
+  at 16px: a 13px ring beside the family's 9-10px uppercase labels, more than twice their capitals and the
+  largest thing in a rail of quiet labels (Vyāpti's Judge against and As of showed it). It is drawn at 12px,
+  the size of the family's own (?) on a metric card, centred on the label's line.
+
+---
+
+## [13.1.5] - 2026-12-14
+### Fixed
+- **An alert reads in the family's type.** Streamlit's alerts (an error, a warning, a note, a success) were
+  given the family's type on their box, sans at the small size, but the message inside is Streamlit markdown,
+  and its wrapper sets Streamlit's own 16px Source Sans between the box and the text, so every message read in
+  Streamlit's type, off the scale. The message now takes the box's type.
+- **An alert shows its kind.** The rules that colour an alert by kind keyed on a `kind` attribute Streamlit
+  does not set (it marks the kind on an inner element), so none of them matched, and every alert wore the
+  box's own fill, the error's: "Loaded 3 symbols" under a custom list read as an error. They key on the inner
+  mark now: an error takes the short fill, a warning the caution fill, a note the system fill, a success the
+  long fill.
+
+---
+
+## [13.1.4] - 2026-12-14
+### Fixed
+- **The chosen file's size can be read.** Streamlit draws an uploaded file's size ("25.0B") in its own
+  `<small>`: 14px, off the scale, in the dark base's faded ink, which on Paper measured 1.04:1 against the
+  rail (Custom List's symbol file); the same small type on Broker Sync's JSON templates. It now reads as the
+  name's quieter half (mono at the smallest size in tertiary ink: 4.91:1 on Paper, 6.21:1 on Slate), as
+  Nivesa's Import Statement does since 3.9.1.
+- **The chosen file's name shows in the rail.** On a phone or tablet the rail is 200px, and the file's row was
+  a 37px file glyph, the name behind a 16px indent, and the delete button: the name and its size had 1px and
+  never showed. In the rail the glyph goes (the dropzone above already says file), so does the indent, and the
+  delete button is the same 8px-padded square in both apps: the name has 70px on a phone and 125px at desktop.
+
+---
+
+## [13.1.3] - 2026-12-08
+### Fixed
+- **A figure that rounds to zero reads as zero.** A table coloured a signed cell by its unrounded value:
+  +0.004 printed as 0.00 took the gain colour, and a column of zeros could read as a split between gains and
+  losses (Pragyam's Style Attribution showed one). A cell that shows zero now takes no colour and no sign
+  ("−0.00" is "0.00", "+0.0%" is "0.0%"), in the shared table and in every column it sign-colours.
+
+---
+
 ## [13.1.2] - 2026-12-08
 ### Changed
 - **Style Attribution reads in the Portfolio tab's order.** Rows follow the book as the Portfolio

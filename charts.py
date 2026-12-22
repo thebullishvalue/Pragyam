@@ -394,7 +394,9 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
     ))
     fig.update_layout(
         barmode="group", bargap=0.25, bargroupgap=0.08,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02,
+        # yref="paper": chart_layout's legend now stands on the figure's bottom
+        # edge (yref="container"), and this one is placed against the plot.
+        legend=dict(orientation="h", yref="paper", yanchor="bottom", y=1.02,
                     xanchor="right", x=1, bgcolor="rgba(0,0,0,0)",
                     font=dict(size=10, family="JetBrains Mono, monospace"),
                     itemsizing="constant"),
