@@ -8,22 +8,6 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
-### ✨ Added — Hierarchical Equal Risk Contribution (HERC) as a fourth style
-`nco.herc_weights` (Raffinot 2018, SSRN 3237540): Ward linkage on the correlation distance, the tree cut at the
-cluster count López de Prado's ONC criterion picks (the k whose silhouette scores have the largest mean / s.d.,
-2 ≤ k ≤ 10), equal risk between the two branches of every split down to those clusters, inverse volatility
-within a cluster. The groups come from the correlations on every run, so a change of constituents needs no
-regrouping. Selectable as "Hierarchical Equal Risk (HERC)" in the style list; the run log records the cluster
-count it used (`nco_herc_clusters`).
-- **Why:** `research/style_hunt2.py` (pre-registered, run once). On the 21-sleeve ETF book, 2012-26, it beat
-  Equal Weight, ERC and HRP on CAGR, SIP XIRR, Sharpe and max drawdown in each of 2012-15, 2016-19 and 2020-26:
-  16.14 %/yr against ERC's 14.91, Sharpe 0.83 against 0.73, +1.02 %/yr over ERC (t 2.04).
-- **Limit, stated in the app:** on a fresh 19-fund global multi-asset book (2008-26) it did not beat them
-  (−0.15 %/yr against ERC, −1.14 against Equal Weight). It pays where one correlated block dominates the count;
-  on balanced books it is another risk parity. Equal Weight stays the default.
-- **Checked:** the app's weights reproduce the research run's exactly (15 rebalances, 0.000 one-way gap); a live
-  curation of the ETF universe built 27 positions on 3 clusters.
-
 ### 🔬 Research — style hunt, round two: six literature styles that group the book themselves; no winner on a fresh book
 No change to the app. The record is in `research/style_hunt2.py`, pre-registered and run once. Six styles from
 the literature need no hand-made groups: HERC (Raffinot 2018) with clusters found by López de Prado's ONC, the
@@ -338,6 +322,23 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   this correlated within noise of 1/N.
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
+
+## [13.2.0] - 2026-12-22
+### ✨ Added — Hierarchical Equal Risk Contribution (HERC) as a fourth style
+`nco.herc_weights` (Raffinot 2018, SSRN 3237540): Ward linkage on the correlation distance, the tree cut at the
+cluster count López de Prado's ONC criterion picks (the k whose silhouette scores have the largest mean / s.d.,
+2 ≤ k ≤ 10), equal risk between the two branches of every split down to those clusters, inverse volatility
+within a cluster. The groups come from the correlations on every run, so a change of constituents needs no
+regrouping. Selectable as "Hierarchical Equal Risk (HERC)" in the style list; the run log records the cluster
+count it used (`nco_herc_clusters`).
+- **Why:** `research/style_hunt2.py` (pre-registered, run once). On the 21-sleeve ETF book, 2012-26, it beat
+  Equal Weight, ERC and HRP on CAGR, SIP XIRR, Sharpe and max drawdown in each of 2012-15, 2016-19 and 2020-26:
+  16.14 %/yr against ERC's 14.91, Sharpe 0.83 against 0.73, +1.02 %/yr over ERC (t 2.04).
+- **Limit, stated in the app:** on a fresh 19-fund global multi-asset book (2008-26) it did not beat them
+  (−0.15 %/yr against ERC, −1.14 against Equal Weight). It pays where one correlated block dominates the count;
+  on balanced books it is another risk parity. Equal Weight stays the default.
+- **Checked:** the app's weights reproduce the research run's exactly (15 rebalances, 0.000 one-way gap); a live
+  curation of the ETF universe built 27 positions on 3 clusters.
 
 ## [13.1.10] - 2026-12-16
 ### Fixed
