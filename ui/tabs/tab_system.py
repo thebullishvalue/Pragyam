@@ -218,12 +218,6 @@ def _render_system_tab(training_window: List):
                                     'between sub-clusters in inverse proportion to their variance. '
                                     'No matrix is inverted, which is what makes it robust when '
                                     'correlations are high and the sample is short.'),
-                            "HERC": ('Hierarchical Equal Risk Contribution: the correlation tree '
-                                     'is cut where its clusters are most distinct (López de Prado\'s '
-                                     'ONC count), each split of the tree gives its two branches the '
-                                     'same risk, and inside a cluster weights go by inverse '
-                                     'volatility. The groups are found afresh each run &mdash; no '
-                                     'list, so changing constituents needs no regrouping.'),
                           }.get(_m_spec["short"], html_module.escape(str(_m_spec["formula"])))
                     + '</div>'
                 '</div>'

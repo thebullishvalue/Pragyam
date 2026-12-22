@@ -2,11 +2,11 @@
 PRAGYAM — Portfolio Intelligence (Streamlit App)
 ══════════════════════════════════════════════════════════════════════════════
 
-Portfolio curation in four weighting styles, over ETF, index, commodity,
+Portfolio curation in three weighting styles, over ETF, index, commodity,
 currency, crypto or uploaded universes.
 
 Architecture:
-  nco.py            → Equal Weight / ERC / HRP / HERC curation
+  nco.py            → Equal Weight / ERC / HRP curation
   regime.py         → MarketRegimeDetector (fixed 8-factor) — context only
   backdata.py       → generate_historical_data(), compute_volume_profile()
   analytics.py      → portfolio-vs-benchmark performance metrics
@@ -27,8 +27,8 @@ All three were removed after measurement, not preference:
 
 Grinold's Fundamental Law bounds excess return from FORECASTING at
 IR = IC x sqrt(BR) x TC — roughly 1%/yr here, since 30 ETFs at rho 0.517 are
-only ~1.9 effective independent bets. Equal Weight, ERC, HRP and HERC forecast
-nothing: Equal Weight reads nothing, and ERC, HRP and HERC allocate from the
+only ~1.9 effective independent bets. Equal Weight, ERC and HRP forecast
+nothing: Equal Weight reads nothing, and ERC and HRP allocate from the
 covariance structure, which is estimable where expected returns are not. ERC
 and HRP target RISK, and do not claim excess return: measured across
 two disjoint periods, HRP gives up ~1%/yr against equal weight and buys a ~20%
@@ -523,10 +523,9 @@ def _render_header() -> None:
 #: The landing page's three segments, as data: Engines, Inputs & Scope, Run Outputs, in the
 #: order Arthagati reads them. Plain words first; a method's name only where it helps.
 _ENGINES = (
-    ("Portfolio", "The allocator · four styles",
-     "Builds the book in one of four ways: equal weights, an equal share of the risk for "
-     "every holding, risk balanced across groups of holdings that move together, or an equal "
-     "share of the risk for each group the correlations reveal. None of "
+    ("Portfolio", "The allocator · three styles",
+     "Builds the book in one of three ways: equal weights, an equal share of the risk for "
+     "every holding, or risk balanced across groups of holdings that move together. None of "
      "them predicts returns; each is built to spread risk across distinct exposures rather "
      "than to pick winners.",
      (("Weighting", "Equal · equal risk · grouped"),
@@ -1201,7 +1200,7 @@ def _run_analysis(
 
         # PHASE 2: CURATION
         #
-        # Four styles, one pipeline. Equal Weight reads nothing; ERC, HRP and HERC
+        # Three styles, one pipeline. Equal Weight reads nothing; ERC and HRP
         # weight from the return covariance. There is no conviction score, no
         # regime passport and no
         # strategy layer — all three were removed after measurement showed the
@@ -1227,7 +1226,6 @@ def _run_analysis(
                 "EQUAL":  ("Measuring Risk Structure", "1/N · clustering for diagnostics only"),
                 "ERC":    ("Solving Equal Risk Contribution", "cyclical coordinate descent"),
                 "HRP":    ("Clustering Risk Structure", "correlation-distance hierarchy"),
-                "HERC":   ("Finding Correlation Clusters", "Ward tree · ONC cluster count"),
             }.get(_method, ("Measuring Risk Structure", _spec["formula"]))
             progress_bar(progress_container, 40, _stage40[0],
                          f"{_spec['short']} · {_stage40[1]}")
@@ -1279,7 +1277,6 @@ def _run_analysis(
                     _t.ok(f"{len(_nco_hist)} trading days")
 
                 _stage60 = ("Bisecting by Cluster Variance" if _method == "HRP"
-                            else "Equalising Risk Across Clusters" if _method == "HERC"
                             else "Allocating Across Clusters" if _spec["uses_clusters"]
                             else "Balancing Risk Contributions" if _spec["rc_target"] == "equal"
                             else "Sizing Positions")
@@ -1421,9 +1418,6 @@ def _run_analysis(
                          if _at.get("nco_cov_estimable", True)
                          else "not estimable for this window")
                         + ("" if _spec["uses_clusters"] else " · diagnostic only"))
-                if _at.get("nco_herc_clusters") is not None:
-                    _t.item("HERC clusters",
-                            f"{_at['nco_herc_clusters']} (ONC cut of the Ward tree; these drive the weights)")
                 # Dispersion is the coefficient of variation of the risk
                 # contributions: 0.00 is perfect equal-risk. "—" rather than
                 # "nan" — a book whose holdings have no covariance estimate has
@@ -1682,7 +1676,7 @@ def main():
             options=STYLE_LABELS,
             index=0,                      # Equal Weight — nothing measured beat it reproducibly
             help=(
-                "No style forecasts returns: ERC, HRP and HERC weight from the "
+                "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
                 "return covariance, and Equal Weight reads nothing at all.\n\n"
                 "**Equal Weight** (default) — 1/N. Across 36 candidate allocators on "
                 "three universes, nothing produced a reproducible return improvement "
@@ -1698,13 +1692,6 @@ def main():
                 "Dow 30 against Equal Weight) and about 1.7x its turnover. Every "
                 "figure holds every name; at 30 of 50 positions the book is the 30 "
                 "lowest-variance names.\n\n"
-                "**Hierarchical Equal Risk (HERC)** — finds the book's clusters from the "
-                "correlations each run (no list to maintain) and gives each cluster the "
-                "same risk, inverse volatility within. On the ETF book (2012-26) it beat "
-                "Equal Weight, ERC and HRP on return, SIP XIRR, Sharpe and drawdown in "
-                "every era (+1.0%/yr over ERC). It did not on a fresh global multi-asset "
-                "book: it pays where one correlated block dominates, and is otherwise "
-                "another risk parity.\n\n"
                 "Every style returns exactly the number of positions you select. "
                 "Max Diversification was evaluated and withdrawn: it is a corner-solution "
                 "optimiser that zeroes names out, so it returned 10 holdings when 15 were "

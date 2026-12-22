@@ -323,6 +323,19 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.2.1] - 2026-12-22
+### 🗑️ Removed — HERC, the fourth style added in 13.2.0
+The styles are back to Equal Weight, ERC and HRP; `nco.py`, the app and the README are as they were before
+13.2.0. The research (`research/style_hunt2.py`) is kept.
+- **Why:** HERC built on the live 30-fund ETF universe at the first session of each month, September 2024 to
+  December 2026, and held to 22 December 2026, beat all three styles from 6 of 28 starts, none of them after
+  January 2026. From every start since February 2026 (11) it trailed the best of the three by 0.4 to 7.2 points.
+- **Cause:** equal risk per cluster gives a small cluster that stands apart a large share of the book. Gold and
+  silver form one; at k = 2 they took half the book's risk (2 March 2026: GOLDIETF 10.0%, SILVERIETF 9.7%,
+  against HRP's 5.4% and 1.3%). Silver then fell 48% and gold 27%. Its 2012-26 lead on the ETF book came from
+  the same concentration paying, and it had already failed on a fresh global multi-asset book. Not re-tuned
+  to the 2026 dates, which would fit the test it failed.
+
 ## [13.2.0] - 2026-12-22
 ### ✨ Added — Hierarchical Equal Risk Contribution (HERC) as a fourth style
 `nco.herc_weights` (Raffinot 2018, SSRN 3237540): Ward linkage on the correlation distance, the tree cut at the

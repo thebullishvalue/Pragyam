@@ -54,7 +54,7 @@ SHADOW_LABEL = "EW Shadow"
 
 # The dash each style's book is drawn with as a comparison line. Fixed per
 # style rather than by position, so a style looks the same whichever one ran.
-PEER_DASH = {"EQUAL": "solid", "ERC": "dashdot", "HRP": "longdash", "HERC": "dot"}
+PEER_DASH = {"EQUAL": "solid", "ERC": "dashdot", "HRP": "longdash"}
 
 # Below this many daily returns the gap between two books is not read for
 # noise at all: a t-statistic over a couple of weeks is itself mostly noise.
