@@ -86,7 +86,27 @@ drawdowns on both books, and on FRESH — where bonds can carry a falling-equity
 Sharpe; on CAGR they are likely behind Equal Weight through 2009-26's long equity rally. Most likely no WINNER, at
 most one UNPROVEN.
 
-RESULT — recorded below after the run, never before.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════
+HERC's clusters, found with no list: ETF k 2-6 (median 2), FRESH k 2-5 (median 3).
+CAGR · SIP XIRR · Sharpe · max drawdown:
+  ETF 2020-26      EW 17.40 · 16.92 · 0.81 · −34.6   ERC 18.10 · 17.43 · 0.92 · −30.7   HRP 17.29 · 15.95 · 0.89 · −30.0
+                   HERC 18.73 · 18.39 · 0.97 · −29.9 (STRICT) · HERC·SMA10 14.63 · 13.81 · 0.97 · −11.3
+  ETF 2012-26      ERC 14.91 · 15.11 · 0.73 · −30.7  HERC 16.14 · 16.13 · 0.83 · −29.9 — ahead of all three in D1,
+                   D2 and H
+  FRESH 2008-26    EW 7.72 · 8.94 · 0.52 · −40.2     ERC 6.97 · 7.69 · 0.58 · −30.6    HRP 7.11 · 7.74 · 0.59 · −29.4
+                   HERC 6.79 · 7.45 · 0.57 · −30.6 · AAA 8.30 · 8.97 · 0.58 · −30.8 · EAA 6.48 · 6.91 · 0.62 · −10.6
+VERDICT, by the rule in 3: NO WINNER, and no UNPROVEN WINNER. No candidate is FRESH (ahead of all three on all four
+over 2008-26). HERC clears ETF-H; AAA and EAA lead on Sharpe in two of FRESH's three eras; every Sharpe p ≥ 0.45.
+PBO: ETF 0.09, FRESH 0.74.
+Reported after the run, ruling nothing — HERC against each existing style, monthly gap and Sharpe-lead bootstrap p:
+  ETF    +1.02%/yr over ERC (t 2.04, p 0.005) · +1.41 over HRP (t 2.33, p 0.008) · +1.43 over EW (t 1.21, p 0.001);
+         ahead of the best of the three in 70% of rolling 3-year windows; on average 18% metals and 19% US.
+  FRESH  −0.15 to ERC (t −0.53) · −0.30 to HRP · −1.14 to EW; ahead in 4% of 3-year windows.
+  Read: on a book where one block (17 Indian sleeves) dominates the count, letting the correlation tree split risk
+  between blocks found the allocation that paid; on a book whose blocks are already balanced (FRESH), it is
+  another risk parity. The ETF figures are the series' strongest yet, but on a book every study has now read.
+AGAINST EXPECTATION: as expected, no winner; HERC on ETF was not expected.
 """
 from __future__ import annotations
 

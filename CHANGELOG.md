@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round two: six literature styles that group the book themselves; no winner on a fresh book
+No change to the app. The record is in `research/style_hunt2.py`, pre-registered and run once. Six styles from
+the literature need no hand-made groups: HERC (Raffinot 2018) with clusters found by López de Prado's ONC, the
+minimum correlation algorithm, adaptive asset allocation, elastic asset allocation, HERC with a trend filter and
+Clare et al.'s momentum-with-trend. They ran on the ETF book and on a fresh 19-fund global multi-asset book (US
+sectors, Treasuries, credit, world equity, REITs, commodities, gold, silver; 2008-26) that no study here had run.
+
+- **No winner.** No style beat EW, ERC and HRP on all four measures on the fresh book.
+- **HERC on the ETF book is the strongest result of the series, but it does not carry over.** It finds India /
+  US / metals with no list and beat all three in every era: 2012-26 CAGR 16.14 vs ERC 14.91, Sharpe 0.83 vs 0.73,
+  +1.02%/yr over ERC (t 2.04). On the fresh book it trails ERC (−0.15%/yr) and EW (−1.14%/yr).
+- **Trend and momentum styles cut drawdowns** (EAA −10.6% vs −29 to −40% on the fresh book) but gave up return.
+
 ### 🔬 Research — a style hunt with cash allowed: group risk parity edges EW, ERC and HRP, unproven
 No change to the app. The record is in `research/style_hunt.py`, pre-registered and run once. Twelve candidates,
 every parameter a published default: group risk parity (GRP: equal risk across India, metals and US), Faber's
