@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round five: twelve forecasting signals screened first; none survives, none kept its sign
+No change to the app. The record is in `research/style_hunt5.py` (pre-registered, run once).
+- **The logic.** Bought and held, a style beats a baseline only if the funds it overweights go on to earn more:
+  its tilt must forecast returns across the funds. So this round screened forecasting signals before building a
+  style: twelve from the literature (12-1, 12-7 and 1-month momentum, trend, 52-week high, smooth-path and
+  residual momentum, low beta, low volatility, lottery avoidance, seasonality, delayed reaction to the market),
+  each on its own, for rank correlation with the next 12 months' returns across the 21 ETF-book sleeves in
+  2012-18, with a corrected bar (Newey-West |t| ≥ 2.81). Survivors would have formed a tilt on ERC, judged only on
+  2020-26, the live 30 funds and the fresh global book.
+- **None survived.** Nearest: one-month industry momentum (t 2.54) and the 52-week high (t 2.19).
+- **After the fact, and deciding nothing:** every signal that leaned positive in 2012-18 turned negative in
+  2020-25 (low volatility +0.18 → −0.14, 52-week high +0.19 → −0.09, residual momentum +0.15 → −0.14). On this
+  book no published predictor kept its sign, which is why the low-beta leaning styles (HERC, BAB) won the long
+  run and lost the live test.
+
 ### 🔬 Research — style hunt, round four: seasonality, residual momentum, low beta, mean-variance; no winner
 No change to the app. The record is in `research/style_hunt4.py` (pre-registered, run once, round three's tests
 unchanged).

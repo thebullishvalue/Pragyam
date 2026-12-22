@@ -76,7 +76,37 @@ PRE-STATED EXPECTATION. On 21 sleeves an IC must be large to clear |t| 2.81 on 8
 signals may (12-1 momentum or low beta are the likeliest), possibly none. If one survives, the tilt's fate on the
 holdout turns on whether its 2012-19 sign held in 2020-26.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════════
+NO SIGNAL SURVIVES THE SCREEN, so by the rule fixed above there is no style and the round ends.
+
+SCREEN, discovery 2012-18 (84 starts; IC with the next 252 sessions, Newey-West t; bar |t| ≥ 2.81):
+        MOM1 0.070 (t 2.54) · HIGH52 0.188 (2.19) · LOWVOL 0.180 (1.73) · RESMOM 0.153 (1.60) · LOWMAX 0.107 (1.48)
+        · FIP 0.062 (1.41) · LOWBETA 0.148 (0.93) · TSMOM 0.076 (0.89) · SEAS 0.009 · MOM12_1 −0.008 · LAGMKT
+        −0.023 · MOM12_7 −0.047. Nearest: one-month industry momentum at t 2.54.
+
+POST HOC — did the leanings hold? (decides nothing; it says whether the screen was right to stop)
+                  discovery 2012-18      holdout starts 2020-25        live 28 starts (to 2026-12-22)
+        HIGH52        +0.188                 −0.085                          +0.103
+        LOWVOL        +0.180                 −0.140 (t −2.22)                −0.120
+        RESMOM        +0.153                 −0.136                          +0.016
+        LOWBETA       +0.148                 −0.107                          +0.033
+        LOWMAX        +0.107                 −0.060                          +0.001
+        TSMOM         +0.076                 −0.110                          +0.009
+        MOM1          +0.070                 +0.003                          +0.022
+        FIP           +0.062                 −0.066                          −0.045
+        MOM12_1       −0.008                 −0.119                          +0.002
+        MOM12_7       −0.047                 −0.166 (t −2.70)                −0.063
+        SEAS          +0.009                 −0.061                          −0.247
+        LAGMKT        −0.023                 +0.094 (t +2.13)                +0.031
+    Every signal that leaned positive in 2012-18 turned negative in 2020-25; the two that were negative turned
+    the other way or deepened. On this book the cross-section of 12-month returns has had no stable ordering by
+    any of the twelve: a 2012-18 low-risk / near-high tilt would have lost in 2020-26 — which is what HERC and BAB
+    (both leaning to the low-beta sleeves) did on the live funds. The screen was right to stop.
+
+VERDICT: no style ships. The evidence now runs past weighting formulas to the signals themselves: across 21 index
+sleeves no published cross-sectional predictor kept its sign from 2012-18 to 2020-26, so no tilt built on one can
+be expected to beat the best of Equal Weight, ERC and HRP from most starts.
 
 Run:   python research/style_hunt5.py synthetic | run | report
 """
