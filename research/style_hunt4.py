@@ -45,7 +45,30 @@ PRE-STATED EXPECTATION. Round three: nothing beats the best of the three from mo
 momentum are the families with the strongest published out-of-sample record in equities; on 21 sleeves their
 signal is thin. BAB and ZMV lean to gold and other low-correlation sleeves; RBMV sits near ERC.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER AND NO ETF-BOOK WINNER. The nearest of all four rounds is BAB, which fails T3 outright.
+
+T1 · ETF book 2012-26 (CAGR · XIRR · Sharpe · MaxDD): ERC 14.91 · 15.11 · 0.73 · −30.7 (best baseline);
+    BAB 15.55 · 15.72 · 0.81 · −29.2 — strict on all four over the full span and Sharpe ahead in all three eras
+    (D1 0.63 / HRP 0.62, D2 0.65 / ERC 0.52, H 0.99 / ERC 0.92): PASS. Bootstrap p against ERC 0.0103, just
+    outside 0.05 / 5 = 0.010. RBMV 15.09 · 0.74, ZMV 14.65 · 0.73, RMOM 13.92 · 0.61, SEAS 13.06 · 0.52.
+T2 · point in time, ETF book (ahead of the best of EW/ERC/HRP · mean margin):
+        held 12 months (168)   ZMV 49% −1.76 · BAB 48% −1.30 · RMOM 45% −1.21 · SEAS 33% · RBMV 23%
+        held to the end (180)  BAB 68% +2.26 (PASS) · RMOM 42% −0.73 · SEAS 39% · ZMV 38% · RBMV 28%
+T3 · LIVE, 28 starts held to 2026-12-22: RMOM 46% −1.10 · RBMV 43% · ZMV 36% · SEAS 18% · BAB 0% −0.92. BAB
+    beat ERC and EW from 57% of the live starts but HRP from none (margin to the best: median −0.71, worst −4.51).
+T4 · FRESH 2008-26: RMOM 9.26%/yr Sharpe 0.67 and ZMV 8.33 / 0.73 beat every baseline (EW 7.72 / HRP 0.59);
+    BAB's Sharpe 0.63 is above but its CAGR 6.89 is not.
+
+WHAT BAB HOLDS (post hoc). Weights ∝ 1 / β to the book's equal-weight return lean to the sleeves the Indian block
+moves least with: average weight GOLD 9.7%, SPX 9.0%, NDX 8.5%, SILVER 7.7% against ERC's 9.7 / 7.3 / 6.3 / 5.3 —
+the same direction as HERC and round one's group parity, less concentrated. Its long-run lead is that lean paying
+2012-26; on the live funds, where HRP was the best of the three from 79% of the starts, it never beat HRP.
+
+VERDICT: nothing ships. BAB is the best-supported idea of the four rounds on the ETF book's own history (passes
+T1 and T2-to-the-end, p 0.0103) and is recorded as the candidate to re-test on fresh data as it accrues — not now:
+it fails the owner's live test against HRP from every start.
 
 Run:   python research/style_hunt4.py synthetic | run | report
 """

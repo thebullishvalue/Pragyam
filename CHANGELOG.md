@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — style hunt, round four: seasonality, residual momentum, low beta, mean-variance; no winner
+No change to the app. The record is in `research/style_hunt4.py` (pre-registered, run once, round three's tests
+unchanged).
+- **Five styles:** same-calendar-month seasonality (Heston & Sadka 2008), residual momentum (Blitz, Huij &
+  Martens 2011), long-only betting against beta (Frazzini & Pedersen 2014), long-only maximum Sharpe from sample
+  means (Zakamulin 2025), and risk budgets set by momentum (after "Risk-Budgeted Mean-Variance", 2026).
+- **None passed.** The nearest of all four rounds is betting against beta: on the ETF book 2012-26 it beat Equal
+  Weight, ERC and HRP on CAGR (15.55 %/yr against ERC's 14.91), SIP XIRR, Sharpe (0.81 against 0.73) and max
+  drawdown, in every era, and from 68% of the starts held to the end (p 0.0103, just outside the 0.010 bar). On
+  the live 30 funds it never beat HRP from any of the 28 starts.
+- **Why:** it leans to the sleeves the Indian block moves least with (gold, the US indices, silver), the same
+  lean as HERC, less concentrated; that lean paid over 2012-26 and has not paid since September 2024. Kept on
+  record to re-test as fresh data accrues.
+- Residual momentum and the mean-variance book beat every baseline on the fresh global book (9.26 and 8.33 %/yr
+  against 7.72) but not on the ETF book.
+
 ### 🔬 Research — style hunt, round three: six more literature styles on the point-in-time test; no winner
 No change to the app. The record is in `research/style_hunt3.py` (pre-registered, run once).
 - **Six styles not tried before in this repo,** each building its book from prices alone: Schur-complementary
