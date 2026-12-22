@@ -100,7 +100,29 @@ the 2020-26 holdout was a strong market for every cluster, where stepping aside 
 three RISK WINNERS, possibly one STRICT candidate on the cluster-balanced books (GRP), nothing PROVEN — seven years
 cannot make a Sharpe gap of a few tenths significant after twelve tries.
 
-RESULT — recorded below after the run, never before.
+RESULT (run 2026-12-22, once; recorded after it)
+═══════════════════════════════════════════════
+Holdout H, 2020-01 → 2026-12-17 (CAGR · SIP XIRR · Sharpe · max drawdown):
+    EW   17.40 · 16.92 · 0.81 · −34.6        ERC 18.10 · 17.43 · 0.92 · −30.7        HRP 17.29 · 15.95 · 0.89 · −30.0
+    GRP  18.59 · 18.20 · 0.95 · −29.97       ← ahead of all three on all four: STRICT, and ROBUST (it holds no cash)
+    the SMA10 books 13.8-14.9 · 12.2-14.3 · 0.87-0.96 · −10 to −12   (cash 26-28% on average)
+    ABS12 11.4-12.2 / 0.66-0.69 · PAA 14.82 / 0.85 / −14.5 · VT 15.3-15.8 / 0.82-0.85 / −26.5 to −27.3
+VERDICT, by the rule in 7:
+    GRP is an UNPROVEN WINNER. Its Sharpe lead over ERC (the holdout's best existing) has one-sided p 0.40 against
+    the bar 0.0042; its drawdown lead over HRP is 0.08 points. It was behind in D1 (12.44 against HRP's 14.43) and
+    ahead in D2. Reported after the run, ruling nothing: over the full span 2012-26 its monthly gap to ERC is
+    0.00%/yr (t 0.01), +0.40 over HRP (t 0.53), +0.42 over EW (t 0.35); it beat the best of the three in 43% of
+    rolling 3-year windows. In substance GRP is ERC with India held to 60% and gold, silver, Nasdaq 100 and S&P 500
+    at the 10% cap — the allocation the breadth study said drove the decade.
+    No other candidate is STRICT. Five are RISK WINNERS — ERC·SMA10, HRP·SMA10, GRP·SMA10, ERC·SMA10·VT,
+    GRP·SMA10·VT: the 10-month trend filter cut the holdout's worst drawdown from 30-35% to 10-12% at an equal or
+    slightly higher Sharpe ratio, for 3-4 points of CAGR and 3-5 of SIP XIRR. Their full-span Sharpe ratio is lower
+    than the existing styles' (0.60-0.61 against 0.72-0.73): in 2012-19 they gave up return without a crash to
+    repay it. Absolute momentum, PAA and volatility targeting did not help on any measure that matters.
+    Probability of backtest overfitting across the fifteen styles: 0.65 — choosing among them by past Sharpe ratio
+    picks a below-median style out of sample more often than not.
+AGAINST EXPECTATION: as expected, nothing PROVEN and several RISK WINNERS; GRP turned STRICT, as the expectation
+allowed, by margins of 0.03-0.8 on three measures and 0.08 points of drawdown on the fourth.
 """
 from __future__ import annotations
 

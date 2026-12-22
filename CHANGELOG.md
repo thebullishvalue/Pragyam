@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — a style hunt with cash allowed: group risk parity edges EW, ERC and HRP, unproven
+No change to the app. The record is in `research/style_hunt.py`, pre-registered and run once. Twelve candidates,
+every parameter a published default: group risk parity (GRP: equal risk across India, metals and US), Faber's
+10-month trend filter, absolute momentum, Keller's Protective Asset Allocation and volatility targeting, alone and
+combined, with a liquid fund (repo − 0.25) for cash. Judged on a 2020-26 holdout against EW, ERC and HRP on CAGR,
+SIP XIRR, Sharpe and max drawdown together.
+
+| Holdout 2020-26 | CAGR | SIP XIRR | Sharpe | Max DD |
+|---|---|---|---|---|
+| EW | 17.40 | 16.92 | 0.81 | −34.6 |
+| ERC | 18.10 | 17.43 | 0.92 | −30.7 |
+| HRP | 17.29 | 15.95 | 0.89 | −30.0 |
+| **GRP** | **18.59** | **18.20** | **0.95** | **−29.97** |
+| ERC · 10-month trend filter | 14.24 | 12.95 | 0.96 | −10.5 |
+
+- **GRP beats all three on all four measures in the holdout, but is unproven:** Sharpe test p 0.40 (bar 0.0042),
+  drawdown lead 0.08 points, behind in 2012-15, and level with ERC over 2012-26 (0.00%/yr, t 0.01).
+- **The trend filter is a different product, not a winner:** drawdowns of 10-12% instead of 30-35% at the same
+  Sharpe, for 3-4 points of CAGR.
+- **Absolute momentum, PAA and volatility targeting did not help.** Probability of backtest overfitting: 0.65.
+
 ### 🔬 Research — buying the ETF book once a month on a breadth washout (A/D, Relative and Custom Breadth): no timing edge
 No change to the app. The record is in `research/etf_breadth_deploy.py`, pre-registered before the runs and run
 once. It replaces an earlier version that bought on every session below the line; at the owner's request that
