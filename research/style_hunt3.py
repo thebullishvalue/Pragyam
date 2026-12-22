@@ -235,7 +235,7 @@ def hold(pf: pd.DataFrame, cash_g: pd.Series, w: pd.Series, i: int, j: int) -> f
 
 
 def pit(px, cash_g, days, W, horizon) -> pd.DataFrame:
-    """Point in time: from every start, each style's buy-and-hold return to start + horizon (None = the last session)."""
+    """Point in time: from every start, each buy-and-hold return to start + horizon (None: the last session)."""
     rows = []
     pf = px.ffill()
     last = len(px) - 1
