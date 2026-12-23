@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.2.2"
+VERSION = "v13.2.3"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -936,6 +936,21 @@ def fix_hover_formats(fig) -> None:
         tr.customdata = rows
         for a, t in new.items():
             setattr(tr, a, t)
+    # A series named in <extra> reads "Read: −20" in a shared hover, as every other line of it does; Plotly
+    # writes that name with a space before the colon, "Read : −20" (Nishkarsh's Read, Tattva's Consensus).
+    if getattr(fig.layout, "hovermode", None) in ("x unified", "y unified"):
+        for tr in fig.data:
+            t = getattr(tr, "hovertemplate", None)
+            m = re.fullmatch(r"(.*)<extra>([^<]+)</extra>", t, re.S) if isinstance(t, str) else None
+            if m:
+                tr.hovertemplate = f"{m.group(2)}: {m.group(1)}<extra></extra>"
+    # A chart of horizontal bars hovers one bar: a shared x hover is headed by the x value, which on a bar
+    # lying down is its own length, "7.237" over "Agriculture: 7.2%" (Tattva's drivers, Samhita's contributions).
+    hm0 = getattr(fig.layout, "hovermode", None)
+    if hm0 in ("x", "x unified") and fig.data and all(
+            getattr(tr, "type", "") == "bar" and getattr(tr, "orientation", None) == "h"
+            for tr in fig.data if getattr(tr, "hoverinfo", None) != "skip"):
+        fig.layout.hovermode = "closest"
     # A date in a hover reads as the family writes dates: "09 Dec 2026", or "Mar 2026" for a monthly series.
     # Plotly's own reads "Aug 11, 2026" (Vaaydo's Health chart). An axis that names its own format keeps it.
     for letter_ in ("x", "y"):
