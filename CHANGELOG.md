@@ -427,6 +427,36 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.2.4] - 2026-12-24
+### Fixed
+- **The shared default hover names a bar lying down.** A horizontal bar with no hover of its own was given the
+  shared default, which formats the y value: on a bar lying down that is its name, so the hover printed "—"
+  where the holding belonged (Samhita's Risk & Return Contribution read "— · −0.10%", fixed there in its own
+  chart). The default now reads the figure from x and names the bar, "GOLDIETF: −0.28", so a chart added later
+  without a hover cannot fall into it. Upright bars and hand-written hovers are unchanged.
+
+---
+
+## [13.2.3] - 2026-12-24
+### Fixed
+- **A bar lying down hovers as itself.** A chart of horizontal bars took the shared x hover, which is headed
+  by the x value: on a bar lying down that is its own length, so a hover read "7.237" over "Agriculture:
+  7.2%". Such a chart now hovers one bar, named. A series named beside its hover reads "Read: −20", as every
+  other line does, not Plotly's "Read : −20". Both rules sit in the shared chart helpers.
+
+---
+
+## [13.2.2] - 2026-12-23
+### Fixed
+- **A chart's hover reads as the family writes.** A date in a hover read as Plotly writes it, "Aug 11, 2026";
+  it now reads "11 Aug 2026", "Mar 2026" for a monthly series, with the time for an intraday one, on every
+  chart whose axis does not name its own format. A value that rounds to zero no longer carries a sign: "−0.00"
+  and "+0.0%" read "0.00" and "0.0%", as in the family's tables. A value in the default hover keeps its
+  thousands separator, "13,294.10" as on its axis, not "13294.10". The rules sit in the shared chart helpers,
+  so every chart passes through them; they come from Vaaydo 7.5.1's Health chart.
+
+---
+
 ## [13.2.1] - 2026-12-22
 ### 🗑️ Removed — HERC, the fourth style added in 13.2.0
 The styles are back to Equal Weight, ERC and HRP; `nco.py`, the app and the README are as they were before

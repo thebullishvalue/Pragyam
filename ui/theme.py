@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.2.1"
+VERSION = "v13.2.4"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -605,7 +605,10 @@ def apply_default_hover(fig, precision: int = 2) -> None:
         _ht = getattr(tr, "hovertemplate", None)
         if _ht and ("%{x" in _ht or "%{customdata" in _ht):
             continue
-        y = getattr(tr, "y", None)
+        # A bar lying down carries its figure on x and its name on y: the figure is x, and the hover names the bar
+        # ("GOLDIETF: −0.28"). Formatting y gave "—", the name read as a missing number.
+        lying = getattr(tr, "type", "") == "bar" and getattr(tr, "orientation", None) == "h"
+        y = getattr(tr, "x" if lying else "y", None)
         if y is None:
             continue
         cd = []
@@ -614,7 +617,7 @@ def apply_default_hover(fig, precision: int = 2) -> None:
                 if v is None or (isinstance(v, float) and v != v):
                     cd.append("—")
                 else:
-                    cd.append(f"{float(v):.{precision}f}".replace("-", "\u2212"))   # the typographic minus
+                    cd.append(_zero_unsigned(f"{float(v):,.{precision}f}".replace("-", "\u2212")))   # the typographic minus; 12,601.80 as the axis
             except (TypeError, ValueError):
                 cd.append("—")           # non-numeric (category/text) → dash
         try:
@@ -623,7 +626,10 @@ def apply_default_hover(fig, precision: int = 2) -> None:
             continue
         has_text = getattr(tr, "text", None) is not None
         name = getattr(tr, "name", None)
-        if has_text:
+        if lying:
+            tr.hovertemplate = ("%{y} · %{text}<extra></extra>" if has_text
+                                else "%{y}: %{customdata[0]}<extra></extra>")
+        elif has_text:
             tr.hovertemplate = "%{customdata[0]} · %{text}<extra></extra>"
         elif name:
             tr.hovertemplate = "%{fullData.name}: %{customdata[0]}<extra></extra>"
@@ -804,7 +810,15 @@ def _fmt_d3(v, spec: str):
         s += tail
     if sym == "$":
         s = s[0] + "$" + s[1:] if s[:1] in "+- " else "$" + s
-    return s.replace("-", "\u2212")       # the typographic minus, as every family number
+    return _zero_unsigned(s.replace("-", "\u2212"))       # the typographic minus, as every family number
+
+
+def _zero_unsigned(s: str) -> str:
+    """A figure that rounds to zero carries no sign, as in the family's tables: "−0.00" is "0.00", "+0.0%" is
+    "0.0%". A hover printed "−0.000" for an IC of −0.0004 (Vaaydo's Health chart)."""
+    if s[:1] in ("+", "-", "\u2212") and not re.search(r"[1-9]", s.split("e")[0]):
+        return s[1:]
+    return s
 
 
 def _is_2d(vals) -> bool:
@@ -928,6 +942,38 @@ def fix_hover_formats(fig) -> None:
         tr.customdata = rows
         for a, t in new.items():
             setattr(tr, a, t)
+    # A series named in <extra> reads "Read: −20" in a shared hover, as every other line of it does; Plotly
+    # writes that name with a space before the colon, "Read : −20" (Nishkarsh's Read, Tattva's Consensus).
+    if getattr(fig.layout, "hovermode", None) in ("x unified", "y unified"):
+        for tr in fig.data:
+            t = getattr(tr, "hovertemplate", None)
+            m = re.fullmatch(r"(.*)<extra>([^<]+)</extra>", t, re.S) if isinstance(t, str) else None
+            if m:
+                tr.hovertemplate = f"{m.group(2)}: {m.group(1)}<extra></extra>"
+    # A chart of horizontal bars hovers one bar: a shared x hover is headed by the x value, which on a bar
+    # lying down is its own length, "7.237" over "Agriculture: 7.2%" (Tattva's drivers, Samhita's contributions).
+    hm0 = getattr(fig.layout, "hovermode", None)
+    if hm0 in ("x", "x unified") and fig.data and all(
+            getattr(tr, "type", "") == "bar" and getattr(tr, "orientation", None) == "h"
+            for tr in fig.data if getattr(tr, "hoverinfo", None) != "skip"):
+        fig.layout.hovermode = "closest"
+    # A date in a hover reads as the family writes dates: "09 Dec 2026", or "Mar 2026" for a monthly series.
+    # Plotly's own reads "Aug 11, 2026" (Vaaydo's Health chart). An axis that names its own format keeps it.
+    for letter_ in ("x", "y"):
+        refs_ = {getattr(tr, f"{letter_}axis", None) or letter_ for tr in fig.data if hasattr(tr, f"{letter_}axis")}
+        for ref in sorted(refs_):
+            ax = fig.layout[f"{letter_}axis{ref[1:]}"]
+            if ax.hoverformat or ax.type not in (None, "-", "date"):
+                continue
+            vals = []
+            for tr in fig.data:
+                if hasattr(tr, f"{letter_}axis") and (getattr(tr, f"{letter_}axis", None) or letter_) == ref:
+                    v = getattr(tr, letter_, None)
+                    if v is not None and not isinstance(v, str):
+                        vals.extend(list(v)[:400])
+            fmt = _date_hover_format(vals) if (vals or ax.type == "date") else None
+            if fmt:
+                ax.hoverformat = fmt
     # A unified hover's header is the axis value, formatted by the axis.
     hm = getattr(fig.layout, "hovermode", None)
     letter = "x" if hm in ("x", "x unified") else "y" if hm in ("y", "y unified") else None
@@ -946,6 +992,35 @@ def fix_hover_formats(fig) -> None:
                     vals.extend(list(v)[:200])
         if vals and _numeric_floats(vals):
             ax.hoverformat = ",.3~f"
+
+def _date_hover_format(vals) -> "str | None":
+    """The hover format for an axis of dates, or None if its values are not dates."""
+    import datetime as _dt
+    ts = []
+    for v in vals:
+        if v is None:
+            continue
+        if isinstance(v, str):
+            if not _re_iso_date.match(v):
+                return None
+            ts.append(_dt.datetime.fromisoformat(v[:19].replace(" ", "T")))
+        elif hasattr(v, "year") and hasattr(v, "month") and hasattr(v, "day"):
+            ts.append(v if isinstance(v, _dt.datetime) else _dt.datetime(v.year, v.month, v.day))
+        elif type(v).__name__ == "datetime64":
+            ts.append(_dt.datetime.fromisoformat(str(v)[:19]))
+        else:
+            return None
+    if not ts:
+        return None
+    if any(getattr(t, "hour", 0) or getattr(t, "minute", 0) for t in ts):
+        return "%d %b %Y %H:%M"
+    days = sorted({(t.year, t.month, t.day) for t in ts})
+    if len(days) > 1 and all(d[2] == 1 for d in days):
+        return "%b %Y"
+    return "%d %b %Y"
+
+
+_re_iso_date = re.compile(r"^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?$")
 
 
 # ── The typographic minus, at the render layer ───────────────────────────────
