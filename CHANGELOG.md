@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — tape atlas: Anumaan's four tapes on every Vyapti washout, against what came next
+No change to the app. The record is in `research/tape_atlas.py` (pre-registered, run once).
+- **The question:** on each of 107 washout dates (2016-26), record the four tapes of the 21 index sleeves and rank
+  the sleeves by what they returned next. Which tape readings mark the leaders? The pattern was found on 2016-20 and
+  tested on 2021-26.
+- **One stable pattern:** the sleeve with the weakest inner trend tape on the washout did best held to the end, in
+  both halves.
+- **Nothing else held up:**
+  - The stretch ladder ranked sleeves a little at one year, too weakly after 2021 to count.
+  - Risk momentum and the risk percentile changed sign between halves.
+  - Every fitted combination (ridge regression, pair interactions, boosting) did worse than chance on years it had
+    not seen.
+- **As a weighting:** the chosen rule did not beat Equal Weight, ERC and HRP on 2021-26 washout purchases (44% ahead).
+- **The ceiling:** perfect hindsight would have earned 17.35% a year against the best style's 14.33%; the tapes
+  recover none of that gap.
+
 ### 🔬 Research — washout hunt on NSE stocks: buying the deepest drawdowns leads, carried by five stocks
 No change to the app. The record is in `research/washout_hunt3.py`, `research/washout_hunt3_checks.py` and
 `research/washout_hunt4.py`. Each round was pre-registered and run once; the checks were written after round three.

@@ -68,7 +68,29 @@ positive (the sleeves whose risk is high relative to their own history are the p
 2021-26, when gold and US equity led the recoveries, is the question; round five showed signals flipping sign after
 2020.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER. 107 dates (46 discovery, 61 holdout), 21 sleeves; 96 with 252 sessions held.
+A · rank IC with the later return rank, discovery / holdout (NW t):
+                   63 sessions        252 sessions        to END
+        LAD     +0.03 / −0.01      +0.10 (2.4) / +0.05 (0.9)    −0.09 (−2.5) / −0.00
+        T       +0.06 / −0.01      +0.08 (0.7) / −0.04 (−0.4)   −0.26 (−3.5) / −0.12 (−1.3)
+        RMOM    +0.05 / +0.03      −0.00 / +0.07 (2.4)          +0.01 / +0.07 (1.8)
+        PRK     +0.04 / +0.07      −0.02 / −0.08 (−1.6)         +0.03 / −0.07 (−1.6)
+    One sign holds in both halves at every reading: the inner trend tape T against the return held to the end (the
+    sleeve trending least on the washout did best afterwards; positive on only 17% / 30% of dates). The stretch ladder
+    is the only tape with a positive 252-session IC in both halves, too weak in the holdout to count. Risk momentum
+    turns positive after 2021 only; the risk percentile helps over three months and hurts over a year.
+B · terciles: the highest third of LAD ranks 0.566 / 0.548 at 252 sessions against 0.495 / 0.507 for the lowest.
+    The pairs show no cell that repeats across the halves beyond what LAD alone gives.
+C · purged CV (252 sessions): S-LAD +0.104 · S-T −0.086 · S-RMOM −0.081 · S-PRK −0.047 · SUM −0.050 · RIDGE −0.046
+    · RIDGE2 −0.096 · GBM −0.095 → S-LAD. Every fitted model (ridge, interactions, boosting) is negative out of fold:
+    with 46 dates the combinations learn noise.
+D · holdout IC of S-LAD +0.052, t 0.92 → fail.
+E · holdout purchases (61): XIRR EW 14.11 · ERC 14.33 · HRP 14.21 · S-LAD 14.03; ahead of the best on 44% held to
+    END (mean −2.38) → fail.
+F · the ceiling — perfect hindsight, the ten best sleeves of the next 252 sessions: XIRR 17.35. A perfect alignment is
+    worth about 3 points a year over the best style; the tapes recover none of it.
 
 Run:   python research/tape_atlas.py build | synthetic | run
 """
