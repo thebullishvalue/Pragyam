@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the four live styles as a monthly SIP on the ETF index book: ERC leads
+No change to the app. `research/sip_four.py`: the 21-sleeve ETF book through its indices, 2010-08 → 2026-12, monthly
+rebalance with the app's own styles, 10 bp, one unit a month against the Nifty 50 price index.
+- **SIP XIRR:** Equal Weight 14.14 · ERC 14.90 · HRP 14.25 · Trend Reversal 13.70 · Nifty 11.01.
+- **5-year SIPs:** ERC beats the Nifty in 85% and has the mildest worst window (−2.3); Trend Reversal 61%, worst −6.6.
+- **10-year SIPs:** Trend Reversal has the best median (15.57) and is best of the four in 60% of windows, with the
+  weakest worst window (5.4).
+- **Lump sum:** ERC CAGR 14.06, Sharpe 1.09, drawdown −23.5. Trend Reversal 10.98, 0.68, −31.7, held back by 2010-13.
+- Monthly-rebalanced ETFs are not the use Trend Reversal was validated for (washout purchases of stocks, held).
+
 ### 🔬 Research — tail atlas: nine styles aimed at the right tail; none beats Trend Reversal
 No change to the app. `research/tail_atlas.py`, pre-registered and run once on the NSE stock washout purchases.
 - **Candidates:** a volatility tilt on −T (two forms), the 30 lowest T at equal weight, T's one-year leg alone, −T
