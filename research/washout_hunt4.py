@@ -28,7 +28,19 @@ AMENDMENT (2026-12-24, after a first attempt crashed). The grid first had N 400:
     pass. 400 is replaced by 230, the largest universe ERC can take; nothing else changes.
 PRE-STATED EXPECTATION. The removal of the five names (X) is the hard one; the 2023-26 purchases have the least time.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once after the amendment; recorded after it)
+═══════════════════════════════════════════════════════════════════════
+NOT ROBUST — it fails the five-name removal.
+        G (A/D)   N 100: 20 pos pass (52%, XIRR 10.98 vs EW 10.11) · 30 pos FAIL (47%, median −2.0)
+                  N 200: 20 pass (61%, 14.04 vs 10.11) · 30 pass (70%, 14.50 vs 10.33)
+                  N 230: 20 pass (55%, 13.98 vs 10.11) · 30 pass (61%, 14.19 vs 10.33)       → 5 of 6
+        X  without CG Power, BEL, BHEL, MCX, Indian Bank: XIRR 10.65 vs EW 10.22, ahead 57%, but mean margin −2.9
+           (median +3.6) → FAIL
+        M  every month, no trigger: 14.18 vs 10.28, ahead 64% → pass
+        eras (N 200 / 30): 2017-19 13.30 vs 10.19 · 2020-22 17.63 vs 11.69 · 2023-26 9.81 vs 6.89 → all above
+    The lead is real in the sense that it is not a data artefact and holds in every era of purchase. But without five
+    stocks — the 2020-24 PSU, defence and capital-goods rerating, which a drawdown tilt bought cheap — it shrinks to
+    +0.4 points of XIRR and its average purchase is behind. On the 100 most liquid stocks it is near zero.
 
 Run:   python research/washout_hunt4.py run
 """

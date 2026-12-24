@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — washout hunt on NSE stocks: buying the deepest drawdowns leads, carried by five stocks
+No change to the app. The record is in `research/washout_hunt3.py`, `research/washout_hunt3_checks.py` and
+`research/washout_hunt4.py`. Each round was pre-registered and run once; the checks were written after round three.
+- **Round three, point-in-time NSE stocks** (the 200 most liquid at each buy, delisted companies included):
+  - Both leads, +VOL/POS (the most volatile stocks) and −DD/POS (the stocks deepest below their 1-year high), passed
+    the bar on all three washout triggers.
+  - Then the checks: the rule that zeroed every one-day move beyond 35% had also erased real crashes. With crashes
+    kept, +VOL/POS's lead mostly went.
+  - −DD/POS stayed ahead: XIRR about 14% against Equal Weight's 10%, ahead on 70-75% of purchases. It did as well
+    bought every month with no trigger, so the effect is about drawdowns, not washouts.
+- **Round four, robustness of −DD/POS:**
+  - Passed 5 of 6 universe and position sizes, and was ahead in every era of purchase.
+  - Failed with five stocks removed (CG Power, BEL, BHEL, MCX, Indian Bank): XIRR 10.65 against 10.22 and a negative
+    average margin.
+  - On the 100 most liquid stocks the lead is near zero.
+- **Verdict:** not robust. Most of the lead is the 2020-24 PSU, defence and capital-goods rerating.
+
 ### 🔬 Research — washout hunt: buying the most volatile funds on a washout leads, unproven
 No change to the app. The record is in `research/washout_hunt.py` and `research/washout_hunt2.py` (each pre-registered,
 run once).

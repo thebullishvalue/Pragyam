@@ -39,7 +39,20 @@ PRE-STATED EXPECTATION. Volatile Indian stocks include the names that fell harde
 DHFL, Jet, Vakrangee); held to the end, they can sink a volatility tilt the way sleeves cannot. A pass here would be
 real evidence; a fail would mean the ETF-book lead was about which sleeves, not about volatility.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+PASSED THE BAR AS WRITTEN — and the checks run after it (research/washout_hunt3_checks.py) show most of the pass was
+the ±35 % rule.
+                XIRR: EW · ERC · HRP · +VOL/POS · −DD/POS      held to END, ahead of the best / mean margin
+        A/D     11.57 · 9.33 · 9.79 · 15.75 · 17.32          +VOL 69% / +34.6   −DD 70% / +51.5
+        RB      11.00 · 9.08 · 9.75 · 15.15 · 16.64          +VOL 72% / +34.7   −DD 71% / +51.1
+        CB      11.43 · 9.23 · 9.89 · 15.10 · 16.87          +VOL 67% / +30.3   −DD 69% / +49.6
+    Held 252 sessions both were behind (40-50% ahead, margins −6 to −10).
+CHECKS (after the run). Of 1,732 moves beyond 35 %, only 548 are corporate-action ratios. Keeping the other 1,184 as
+real returns: +VOL/POS falls to XIRR 11.3-12.0 (49-55% ahead, median −0.9 to +2.7) — the rule had erased the crash
+days it holds most of. −DD/POS stays at 13.8-14.5 against EW's 9.9-10.3 (70-75% ahead, median +11 to +14). Bought
+on every month's first session with no trigger, the same (−DD 14.18 against 10.28): the effect is not the washout.
+Five names (CG Power, BEL, BHEL, MCX, Indian Bank) add about 36 of −DD's 99 points.
 
 Run:   python research/washout_hunt3.py synthetic | run
 """
