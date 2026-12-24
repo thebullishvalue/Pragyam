@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — forward test of the weak-trend washout rule on NSE stocks
+No change to the app. `research/forward_test.py` (rules frozen 2026-12-24) and `research/forward_ledger.json`.
+- **What it does:** `record` updates the NSE archive and finds each new Vyapti washout from January 2027 (one a month
+  at most). On each, it appends to the ledger what the weak-trend rule, Equal Weight, ERC and HRP would buy among the
+  200 most liquid stocks. An entry is never changed afterwards.
+- **Scoring:** `evaluate` values every purchase at the latest close.
+- **The verdict** is due on 2028-12-31 if the ledger holds at least 12 purchases, using tape atlas two's bar. Earlier
+  readings decide nothing.
+
 ### 🔬 Research — tape atlas two: on NSE stocks, buying the weakest trend on a washout beats all three styles
 No change to the app. The record is in `research/tape_atlas2.py` (pre-registered, run once after a disclosed bug
 fix) and `research/tape_atlas2_checks.py` (after the run).
