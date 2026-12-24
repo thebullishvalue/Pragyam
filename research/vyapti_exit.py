@@ -50,7 +50,7 @@ momentum points the other way). If anywhere, on S, the book where the pattern is
 
 RESULT (run 2026-12-24, once; recorded after it)
 ═══════════════════════════════════════════════════
-NO EDGE, in any book, on either line. Program XIRR (the capital while it is invested) · REVERSAL beats the best of three:
+NO EDGE, in any book, on either line. Program XIRR (capital while invested) · REVERSAL beats the best of three:
                          EW      ERC     HRP     REVERSAL   ahead   mean margin   median hold
     I  ETF index  RB     11.02   11.93   10.63    9.74      44 %    −1.09 pts     67 days
                   CB      9.18   10.26    9.00    9.79      53 %    −0.56         36
