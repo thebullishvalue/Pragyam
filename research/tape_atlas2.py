@@ -27,6 +27,9 @@ PRE-REGISTRATION (written and committed before the real run; the run happens onc
     Every purchase ₹1,00,000 at the next close less 10 bp, held to END = 2026-12-17.
 4 · THE BAR in each book: ahead of the best of EW / ERC / HRP on ≥ half the purchases, mean margin > 0, XIRR above
     all three. WINNER = S, S−5 and L.
+FIX (2026-12-24, after a first attempt crashed). The first run printed S and S−5 (both pass: XIRR 15.34 and 11.98
+    against EW's 10.34 and 10.22) and stopped in L on a coding error (a date filter pandas rejects), nothing saved.
+    The filter is rewritten; no rule changes, and the run is repeated whole.
 PRE-STATED EXPECTATION. −T and depth below the high are correlated, so S may pass and S−5 fail as before; on the live
 funds, 2024-26 is short for a rule that pays over years.
 
@@ -133,7 +136,8 @@ def live(D: dict) -> dict:
     end_p = px.ffill().iloc[-1]
     start = pd.Timestamp("2024-01-01")
     rows = []
-    for t in TA.union_dates(D)[lambda d: d >= start]:
+    dates = TA.union_dates(D)
+    for t in dates[dates >= start]:
         i = cal.searchsorted(t, side="right") - 1
         if i + 1 >= len(cal):
             continue
