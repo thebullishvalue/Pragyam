@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — washout hunt: buying the most volatile funds on a washout leads, unproven
+No change to the app. The record is in `research/washout_hunt.py` and `research/washout_hunt2.py` (each pre-registered,
+run once).
+- **Round one:** 32 contrarian weightings for the Vyapti washout buys (8 signals × 4 forms), chosen on 2016-20 and
+  judged on 2021-26. None passed: on 2016-20 purchases held two years, none beat the best of Equal Weight, ERC and
+  HRP on half of them.
+- **What it showed:** the weightings that lost at one or two years won held to the end. Buying the funds with
+  above-average volatility (+VOL/POS) beat the best existing style on 76% of 2016-20 purchases held to the end, and
+  lifted the whole program's XIRR by about 1.3-1.4 points on every trigger.
+- **Round two**, both of the leads chosen after seeing that:
+  - Index book: their lead holds with any single selloff left out.
+  - Your 30 real funds, 2024-26: +VOL/POS was ahead on 59-68% of purchases but behind on the average on two of
+    three triggers.
+- **Verdict:** not proven; a forward test is the only clean check left.
+
 ### 🔬 Research — trend-tape weights on Vyapti washout buys: behind Equal Weight, ERC and HRP on every trigger
 No change to the app. The record is in `research/trend_weight_deploy.py` (pre-registered, run once).
 - **The idea:** buy the ETF book on the breadth study's monthly washout triggers (A/D < 0.3, Relative or Custom

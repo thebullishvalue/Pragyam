@@ -41,7 +41,22 @@ PRE-STATED EXPECTATION. 2024-26 on the live funds was HRP's period (it was the b
 live starts). A volatility tilt holds silver, metal, PSU banks, defence and realty; silver's 2025-26 run helps it,
 the 2024-25 smallcap fall hurts. Uncertain.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER. Robust on the index book it was chosen on; mixed on the owner's real funds.
+T1 · LIVE 30 funds (AD 32, RB 25, CB 33 tranches, 2024-01 → 2026-12):
+                        XIRR: EW · ERC · HRP · +VOL/POS · −DD/POS      +VOL/POS ahead / margin   −DD/POS
+        A/D < 0.3       10.11 · 11.19 · 11.53 · 11.12 · 10.68          59% / −0.94 pts  fail     38% / −1.71  fail
+        RB < 0.42        9.48 · 10.31 · 10.71 · 11.41 · 12.33          68% / +0.91      pass     36% / +2.38  fail
+        CB < 0.42       10.11 · 10.98 · 11.34 · 11.20 · 12.06          64% / −0.50      fail     42% / +0.92  fail
+    +VOL/POS was ahead of the best of three on most live purchases on every trigger, but behind on the average on
+    A/D and CB: its losing tranches lost more than its winners won. −DD/POS lost on most purchases.
+T2 · index book, any one selloff dropped: +VOL/POS stays 1.16 to 1.74 points of XIRR above the best baseline on every
+    trigger, −DD/POS 0.99 to 1.76 — both pass. In-sample: this is where they were chosen.
+
+VERDICT. +VOL/POS is the strongest lead of the series for washout buys: +1.4 %/yr of XIRR on the index book with no
+single selloff responsible, and ahead on 59-68% of live purchases. It is not proven: chosen after seeing the index
+book, and on the only fresh data it misses the bar on two of three triggers. The only clean test left is forward.
 
 Run:   python research/washout_hunt2.py synthetic | run
 """

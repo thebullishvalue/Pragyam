@@ -48,7 +48,18 @@ PRE-STATED EXPECTATION. Contrarian tilts should lead in discovery (2016-20 inclu
 holdout's 2023-26 tranches recovered with US equity and gold leading (the trend tilt held those and lost anyway), so
 a holdout pass is unlikely but possible.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER, and discovery failed: none of the 32 was ahead of the best of EW / ERC / HRP on half the 2016-20 tranches
+held 504 sessions (best share 47%, −D200/POS; best score −0.98 pts, −D200/T.5, chosen by the rule and failed on the
+holdout: 33-38% ahead at 252 sessions).
+    Discovery had 114 tranches with 504 sessions held, not the 124 written in §4 (ten 2020 tranches end after END).
+
+WHAT THE TABLES SHOW (read after the run, decides nothing). The weightings that lose at one and two years win held to
+the end. +VOL/POS: in 2016-20 ahead of the best on 25% of tranches at 252 sessions and 32% at 504, but on 76% held to
+END (+26.0 pts); in 2021-26 ahead on 68-69% at 252 and 56-58% to END; whole-program XIRR above the best on every
+trigger (+1.29 to +1.40). −DD/POS: 63% held to END in 2016-20, XIRR +1.23 to +1.28. 28 of the 32 have a whole-program
+XIRR above the best baseline. Chosen after seeing this, they go to round two (research/washout_hunt2.py).
 
 Run:   python research/washout_hunt.py synthetic | run | report
 """
