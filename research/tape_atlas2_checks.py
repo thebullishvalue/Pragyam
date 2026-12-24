@@ -48,7 +48,8 @@ for t in dates:
     rows.append(row)
 df = pd.DataFrame(rows).set_index("date")
 tau_end = (cal[e] - W3.START).days / 365.25
-for name, a, b in (("2017-19", "2017", "2020"), ("2020-22", "2020", "2023"), ("2023-26", "2023", "2027"), ("all", "2017", "2027")):
+ERAS = (("2017-19", "2017", "2020"), ("2020-22", "2020", "2023"), ("2023-26", "2023", "2027"), ("all", "2017", "2027"))
+for name, a, b in ERAS:
     x = df[(df.index >= pd.Timestamp(a)) & (df.index < pd.Timestamp(b))]
     xi = {k: ED.xirr(np.r_[x["tau"].to_numpy(), tau_end], np.r_[-np.full(len(x), ED.AMOUNT), x[k].sum()]) * 100
           for k in A2.BASES + ("-T",)}
@@ -58,5 +59,6 @@ for name, a, b in (("2017-19", "2017", "2020"), ("2020-22", "2020", "2023"), ("2
 tot = net * len(df)
 for k in ("-T", "EW"):
     g = gain[k].sort_values(ascending=False)
-    print(f"{k}: total gain {g.sum() / tot * 100:.1f} pts; top 5 {', '.join(g.index[:5])} add {g.iloc[:5].sum() / tot * 100:.1f};"
-          f" top 10 add {g.iloc[:10].sum() / tot * 100:.1f}; without its top 10: {(g.sum() - g.iloc[:10].sum()) / tot * 100:.1f}")
+    print(f"{k}: total gain {g.sum() / tot * 100:.1f} pts; top 5 {', '.join(g.index[:5])} add"
+          f" {g.iloc[:5].sum() / tot * 100:.1f}; top 10 add {g.iloc[:10].sum() / tot * 100:.1f};"
+          f" without its top 10: {(g.sum() - g.iloc[:10].sum()) / tot * 100:.1f}")
