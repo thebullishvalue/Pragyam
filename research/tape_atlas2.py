@@ -33,7 +33,23 @@ FIX (2026-12-24, after a first attempt crashed). The first run printed S and S�
 PRE-STATED EXPECTATION. −T and depth below the high are correlated, so S may pass and S−5 fail as before; on the live
 funds, 2024-26 is short for a rule that pays over years.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once after the fix; recorded after it)
+═══════════════════════════════════════════════════════════════
+NO WINNER by the bar — it passes both stock books and narrowly fails the live funds.
+        S    NSE stocks, 97 purchases: XIRR −T 15.34 · EW 10.34 · ERC 9.09 · HRP 9.75; ahead 69%, median +8.6 → pass
+        S−5  without the five:         XIRR −T 11.98 · EW 10.22 · ERC 8.92 · HRP 9.41; ahead 62%, median +4.8 → pass
+        L    the 30 funds, 27 purchases (2024-10 →): XIRR −T 10.76 · EW 9.10 · ERC 9.86 · HRP 10.46; ahead 44%,
+             mean +0.1, median −0.1 → fail (on the share ahead)
+CHECKS (research/tape_atlas2_checks.py, after the run, decide nothing) on S−5:
+        by era of purchase: 2017-19 −T 10.24 vs EW 10.22 (44% ahead) · 2020-22 15.33 vs 11.73 (77%) · 2023-26 9.30
+        vs HRP 6.49 (62%).
+        breadth: −T's ten best stocks add 23.7 of its 76.8 points (Glenmark, Arvind, Union Bank, Balrampur Chini,
+        Wockhardt lead); Equal Weight's ten add 43.5 of 62.3. Without its ten best names −T still gains 53.1 points
+        against EW's 18.8 without its own.
+VERDICT. The first candidate of the series that is not carried by a handful of names: on Indian stocks, buying the
+weakest-trend liquid stocks on a washout beat all three styles in two of three eras and tied in the third. It is a
+stock-universe rule — on the ETF books and the live funds it does not beat the best style. Its pattern came from the
+index sleeves, so the stock book is fresh evidence, but one market and one decade.
 
 Run:   python research/tape_atlas2.py run
 """

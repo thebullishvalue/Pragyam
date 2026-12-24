@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — tape atlas two: on NSE stocks, buying the weakest trend on a washout beats all three styles
+No change to the app. The record is in `research/tape_atlas2.py` (pre-registered, run once after a disclosed bug
+fix) and `research/tape_atlas2_checks.py` (after the run).
+- **The rule:** the tape atlas's one stable pattern. On each washout, buy the liquid stocks whose Anumaan inner trend
+  tape is furthest below average.
+- **NSE stocks** (point-in-time, delisted companies included, real crashes kept), 97 purchases:
+  - XIRR 15.34% against Equal Weight's 10.34%, ahead of the best style on 69% of purchases.
+  - With CG Power, BEL, BHEL, MCX and Indian Bank removed: 11.98% against 10.22%, ahead on 62%.
+  - Its gains are spread out: its ten best stocks give under a third of its return, against two thirds for Equal
+    Weight.
+  - Ahead in 2020-22 and 2023-26; level with Equal Weight in 2017-19.
+- **Your 30 funds** (27 purchases from late 2024): XIRR 10.76% against HRP's 10.46%, but ahead on only 44% of
+  purchases, so it misses the bar.
+- **Verdict:** a credible rule for stock universes, not for the ETF universe; not yet proven beyond one market.
+
 ### 🔬 Research — tape atlas: Anumaan's four tapes on every Vyapti washout, against what came next
 No change to the app. The record is in `research/tape_atlas.py` (pre-registered, run once).
 - **The question:** on each of 107 washout dates (2016-26), record the four tapes of the 21 index sleeves and rank
