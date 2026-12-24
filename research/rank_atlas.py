@@ -68,6 +68,9 @@ SYNTHETIC RESULT (2026-12-24, before the real run). Shuffled outcomes: PROFILE I
     and PRK high +2.56 / low −2.42. The styles go live on 69 of 92 dates, from 2020-04-21 (12 dates with a realised
     252-session label are needed; the 2017 dates have no PRK and drop out). The XIRRs printed there come from
     permuted end prices and mean nothing.
+FIX (2026-12-24, after the first real attempt crashed). It printed A (both rank profiles) and the best and worst
+    cells of B at 252 sessions, then stopped on a coding error (three era columns sharing one name), nothing saved.
+    The columns are renamed; no rule changes, and the run is repeated whole.
 PRE-STATED EXPECTATION. PROFILE learns "low T" (Trend Reversal) and adds whatever else marks the top fifth; with the
 learning starting ~2019, it has the 2020 recovery to learn from only after 2021. Beating Trend Reversal, which was
 chosen on everything, is a high bar.
@@ -325,7 +328,7 @@ def describe(df: pd.DataFrame) -> dict:
         for a, b in ERAS:
             d = df[(df["date"].dt.year >= a) & (df["date"].dt.year <= b)]
             em.append(cell_table(d, y)["mean"])
-        E = pd.concat(em, axis=1).dropna()
+        E = pd.concat(em, axis=1, keys=range(3)).dropna()
         print("   cell order repeated across eras (Spearman): "
               f"17-19 vs 20-22 {spearmanr(E[0], E[1])[0]:+.2f} · 20-22 vs 23-26 {spearmanr(E[1], E[2])[0]:+.2f}"
               f" · 17-19 vs 23-26 {spearmanr(E[0], E[2])[0]:+.2f}  ({len(E)} cells)")
