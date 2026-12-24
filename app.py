@@ -2,11 +2,11 @@
 PRAGYAM — Portfolio Intelligence (Streamlit App)
 ══════════════════════════════════════════════════════════════════════════════
 
-Portfolio curation in three weighting styles, over ETF, index, commodity,
+Portfolio curation in four weighting styles, over ETF, index, commodity,
 currency, crypto or uploaded universes.
 
 Architecture:
-  nco.py            → Equal Weight / ERC / HRP curation
+  nco.py            → Equal Weight / ERC / HRP / Trend Reversal curation
   regime.py         → MarketRegimeDetector (fixed 8-factor) — context only
   backdata.py       → generate_historical_data(), compute_volume_profile()
   analytics.py      → portfolio-vs-benchmark performance metrics
@@ -32,12 +32,14 @@ nothing: Equal Weight reads nothing, and ERC and HRP allocate from the
 covariance structure, which is estimable where expected returns are not. ERC
 and HRP target RISK, and do not claim excess return: measured across
 two disjoint periods, HRP gives up ~1%/yr against equal weight and buys a ~20%
-cut in volatility and drawdown.
+cut in volatility and drawdown. Trend Reversal is the one style that ranks names:
+the long-run reversal of Anumaan's trend tape after market-wide washouts, which
+beat all three on NSE stocks and did not on the ETF universe (nco.py).
 
 Pipeline:
   Phase 1: Data fetching + regime detection (context)
   Phase 2: Curation — Equal Weight (reads nothing), ERC or HRP (the return
-           covariance)
+           covariance), or Trend Reversal (Anumaan's trend tape)
 
 Result tabs: Portfolio (holdings + risk profile + cluster structure) ·
 Analytics (book vs benchmark vs equal-weight shadow vs the other styles'
@@ -523,14 +525,14 @@ def _render_header() -> None:
 #: The landing page's three segments, as data: Engines, Inputs & Scope, Run Outputs, in the
 #: order Arthagati reads them. Plain words first; a method's name only where it helps.
 _ENGINES = (
-    ("Portfolio", "The allocator · three styles",
-     "Builds the book in one of three ways: equal weights, an equal share of the risk for "
-     "every holding, or risk balanced across groups of holdings that move together. None of "
-     "them predicts returns; each is built to spread risk across distinct exposures rather "
-     "than to pick winners.",
-     (("Weighting", "Equal · equal risk · grouped"),
+    ("Portfolio", "The allocator · four styles",
+     "Builds the book in one of four ways: equal weights, an equal share of the risk for "
+     "every holding, risk balanced across groups of holdings that move together, or the "
+     "holdings trending least. The first three predict nothing and spread risk; Trend "
+     "Reversal ranks names, on the long-run rebound of the weakest trends.",
+     (("Weighting", "Equal · equal risk · grouped · reversal"),
       ("Groups", "Holdings that move together"),
-      ("Aim", "Spread risk, not pick winners"))),
+      ("Aim", "Spread risk · one style ranks"))),
     ("Regime", "The market · context",
      "Scores the market on eight measured factors, from momentum and trend to breadth and "
      "volatility, and tracks how that reading has shifted over recent weeks. It is context "
@@ -591,8 +593,8 @@ def _render_landing_page() -> None:
     render_kpi_strip(
         [
             {"label": "Portfolio Styles", "value": str(len(STYLE_LABELS)),
-             "subtext": "Equal weight, equal risk contribution and hierarchical risk parity, "
-                        "each built through the same steps"},
+             "subtext": "Equal weight, equal risk contribution, hierarchical risk parity and "
+                        "trend reversal, each built through the same steps"},
             {"label": "History Used", "value": f"{_CALIBRATION_LOOKBACK_FILES}d",
              "subtext": "Days of prices behind the risk estimates; a holding needs "
                         f"{MIN_COVERAGE:.0%} of them to be estimated"},
@@ -758,6 +760,9 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
                      f"after a dedicated re-fetch also failed.")
         elif short_from_universe:
             _body = "The eligible universe ran out."
+        elif at.get("nco_short_cause") == "trend_side":
+            _body = ("Trend Reversal holds only the names trending below the universe's average, "
+                     "and fewer than the positions asked for are below it.")
         else:
             _body = "The allocator zeroed the remaining names."
         out.append({
@@ -1200,8 +1205,8 @@ def _run_analysis(
 
         # PHASE 2: CURATION
         #
-        # Three styles, one pipeline. Equal Weight reads nothing; ERC and HRP
-        # weight from the return covariance. There is no conviction score, no
+        # Four styles, one pipeline. Equal Weight reads nothing; ERC and HRP
+        # weight from the return covariance; Trend Reversal from Anumaan's trend tape. There is no conviction score, no
         # regime passport and no
         # strategy layer — all three were removed after measurement showed the
         # conviction blend had no cross-sectional predictive power on this
@@ -1226,6 +1231,7 @@ def _run_analysis(
                 "EQUAL":  ("Measuring Risk Structure", "1/N · clustering for diagnostics only"),
                 "ERC":    ("Solving Equal Risk Contribution", "cyclical coordinate descent"),
                 "HRP":    ("Clustering Risk Structure", "correlation-distance hierarchy"),
+                "REVERSAL": ("Reading Trend Tapes", "Anumaan T · 63/126/252 sessions in σ"),
             }.get(_method, ("Measuring Risk Structure", _spec["formula"]))
             progress_bar(progress_container, 40, _stage40[0],
                          f"{_spec['short']} · {_stage40[1]}")
@@ -1277,6 +1283,7 @@ def _run_analysis(
                     _t.ok(f"{len(_nco_hist)} trading days")
 
                 _stage60 = ("Bisecting by Cluster Variance" if _method == "HRP"
+                            else "Weighting the Weakest Trends" if _method == "REVERSAL"
                             else "Allocating Across Clusters" if _spec["uses_clusters"]
                             else "Balancing Risk Contributions" if _spec["rc_target"] == "equal"
                             else "Sizing Positions")
@@ -1284,7 +1291,9 @@ def _run_analysis(
                              f"{len(_prices)} symbols · {_spec['short']}")
 
                 with log.task("Allocate", f"{_spec['label']} · {_spec['formula']}") as _t:
-                    _t.item("Eligibility", "every priced symbol (reads no covariance)"
+                    _t.item("Eligibility", "names with a trend reading (≥253 closes)"
+                            if _method == "REVERSAL"
+                            else "every priced symbol (reads no covariance)"
                             if not _spec.get("needs_covariance", True)
                             else f"names with ≥{MIN_COVERAGE:.0%} of the estimation window")
                     _t.item("Requested", f"{num_positions} positions · "
@@ -1355,6 +1364,12 @@ def _run_analysis(
                      "universe makes this worse; a smaller one, or Equal Weight (which "
                      "reads no covariance), will build.")
                     if _needs_cov else
+                    f"{investment_style} could not build a portfolio — only "
+                    f"{_book.attrs.get('nco_trend_names', 0)} name(s) have a trend reading, which "
+                    f"needs {_book.attrs.get('nco_trend_warm', 253)} closes of history, and the "
+                    "ranking needs at least two. A universe of longer-listed names, or another "
+                    "style, will build."
+                    if _book.attrs.get("nco_trend_names") is not None else
                     f"{investment_style} could not build a portfolio — no symbol in this "
                     "universe returned a usable price for the selected date. Check the "
                     "universe selection, or try another date."
@@ -1418,6 +1433,10 @@ def _run_analysis(
                          if _at.get("nco_cov_estimable", True)
                          else "not estimable for this window")
                         + ("" if _spec["uses_clusters"] else " · diagnostic only"))
+                if _at.get("nco_trend_names") is not None:
+                    _t.item("Trend tape",
+                            f"{_at['nco_trend_names']} names with a reading; the book holds those "
+                            "trending furthest below the average (these drive the weights)")
                 # Dispersion is the coefficient of variation of the risk
                 # contributions: 0.00 is perfect equal-risk. "—" rather than
                 # "nan" — a book whose holdings have no covariance estimate has
@@ -1481,6 +1500,8 @@ def _run_analysis(
                     _t.warn(f"{len(_book)} of {num_positions} requested — "
                             + ("the eligible universe ran out"
                                if _at.get("nco_short_cause") == "universe"
+                               else "only these trend below the universe's average"
+                               if _at.get("nco_short_cause") == "trend_side"
                                else "the allocator zeroed the remaining names"))
                 else:
                     _t.ok(f"{len(_book)} positions · {int(_book['units'].sum()):,} units"
@@ -1677,7 +1698,8 @@ def main():
             index=0,                      # Equal Weight — nothing measured beat it reproducibly
             help=(
                 "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
-                "return covariance, and Equal Weight reads nothing at all.\n\n"
+                "return covariance, and Equal Weight reads nothing at all. Trend Reversal "
+                "is the one style that ranks names.\n\n"
                 "**Equal Weight** (default) — 1/N. Across 36 candidate allocators on "
                 "three universes, nothing produced a reproducible return improvement "
                 "over it. Lowest turnover of any style.\n\n"
@@ -1692,7 +1714,16 @@ def main():
                 "Dow 30 against Equal Weight) and about 1.7x its turnover. Every "
                 "figure holds every name; at 30 of 50 positions the book is the 30 "
                 "lowest-variance names.\n\n"
-                "Every style returns exactly the number of positions you select. "
+                "**Trend Reversal** — holds the names whose Anumaan trend tape is furthest "
+                "below the universe's average, weighted by how far: the long-run rebound of "
+                "the weakest trends after market-wide selloffs. On NSE stocks (the 200 most "
+                "liquid, 2017-26, bought on Vyapti breadth washouts and held) it beat Equal "
+                "Weight, ERC and HRP: XIRR 15.3% against 10.3%, ahead on 69% of purchases, "
+                "and 12.0% against 10.2% without its five largest winners. It did NOT beat "
+                "the best style on the ETF universe, and over one year it was not ahead: a "
+                "rule for stock universes, held for years. Only names trending below the "
+                "average are held, so the book can be shorter than the positions asked for.\n\n"
+                "Every other style returns exactly the number of positions you select. "
                 "Max Diversification was evaluated and withdrawn: it is a corner-solution "
                 "optimiser that zeroes names out, so it returned 10 holdings when 15 were "
                 "requested.\n\n"

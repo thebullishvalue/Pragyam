@@ -4,9 +4,9 @@
 
 **प्रज्ञम्**
 
-Portfolio Curation · Equal Weight · ERC · HRP · Live NSE Data
+Portfolio Curation · Equal Weight · ERC · HRP · Trend Reversal · Live NSE Data
 
-[![Version](https://img.shields.io/badge/version-13.2.4-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-13.3.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -16,9 +16,11 @@ Portfolio Curation · Equal Weight · ERC · HRP · Live NSE Data
 ## Overview
 
 Portfolio curation over a chosen universe — the ETF book by default, or an index,
-commodity, crypto or custom list, in three styles: Equal Weight, Equal Risk
-Contribution and Hierarchical Risk Parity. None of them forecasts a return; they
-are built to **spread risk**, not to predict returns.
+commodity, crypto or custom list, in four styles: Equal Weight, Equal Risk
+Contribution, Hierarchical Risk Parity and Trend Reversal. The first three forecast
+no return; they are built to **spread risk**. Trend Reversal ranks names, on the
+long-run rebound of the weakest trends — measured to beat the other three on NSE
+stocks, and not on the ETF universe.
 
 ## What It Does
 
@@ -29,6 +31,7 @@ are built to **spread risk**, not to predict returns.
 | **Equal Weight** *(default)* | baseline | Identical `1/N` per holding. The default because nothing beat it reproducibly; see below. Lowest turnover of any style. |
 | **Equal Risk Contribution** | preservation | Solves so every holding contributes the same share of portfolio variance. The preferred risk-reduction style on return: beats HRP on the any-date hit rate in 6 of 6 cells across two stock universes, at about 0.6x its turnover. In-repo (every name held, net, 2007-26): −0.49 %/yr against Equal Weight on Nifty 50 and −1.27 on Dow 30, at volatility 20.1 / 15.3 against 22.2 / 16.5. |
 | **Risk Parity (HRP)** | preservation | Clusters by correlation distance, then splits capital by recursive bisection on cluster variance. Inverts no matrix. Averaged over three staggered estimation windows (v12.2). The deepest volatility and drawdown cut of the styles (volatility 18.8 / 14.2, max drawdown −49.3% / −36.4% on Nifty 50 / Dow 30), at −0.54 / −2.47 %/yr against Equal Weight and about 1.7× ERC's turnover. Measured holding every name: at 30 of 50 positions it is the 30 lowest-variance names (19.11 %/yr against 19.56). |
+| **Trend Reversal** | accumulation | Holds the names whose Anumaan trend tape (the 63-, 126- and 252-session moves in units of their own risk forecast, averaged) is furthest below the universe's average, weighted by how far. On NSE stocks (the 200 most liquid, point-in-time, delisted companies included, bought on Vyapti breadth washouts 2017-26 and held): XIRR 15.34% against Equal Weight's 10.34%, ERC 9.09 and HRP 9.75, ahead of the best of the three on 69% of purchases; 11.98% against 10.22 without its five largest winners ([tape_atlas2](research/tape_atlas2.py)). Not ahead of the best style on the ETF universe, and not over one year: a stock-universe rule, held for years. The book can hold fewer names than asked. |
 
 Every style travels the identical pipeline — same eligibility filter, same
 clustering diagnostics, same risk decomposition — so any difference on screen is
@@ -60,7 +63,7 @@ streamlit run app.py
 
 ```
 app.py          Streamlit UI + 2-phase pipeline
-nco.py          Equal Weight / ERC / HRP curation
+nco.py          Equal Weight / ERC / HRP / Trend Reversal curation
 regime.py       8-factor regime detection (context only)
 backdata.py     yfinance fetch + indicator panel
 analytics.py    portfolio-vs-benchmark metrics

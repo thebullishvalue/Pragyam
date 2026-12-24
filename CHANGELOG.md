@@ -8,15 +8,6 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
-### 🔬 Research — forward test of the weak-trend washout rule on NSE stocks
-No change to the app. `research/forward_test.py` (rules frozen 2026-12-24) and `research/forward_ledger.json`.
-- **What it does:** `record` updates the NSE archive and finds each new Vyapti washout from January 2027 (one a month
-  at most). On each, it appends to the ledger what the weak-trend rule, Equal Weight, ERC and HRP would buy among the
-  200 most liquid stocks. An entry is never changed afterwards.
-- **Scoring:** `evaluate` values every purchase at the latest close.
-- **The verdict** is due on 2028-12-31 if the ledger holds at least 12 purchases, using tape atlas two's bar. Earlier
-  readings decide nothing.
-
 ### 🔬 Research — tape atlas two: on NSE stocks, buying the weakest trend on a washout beats all three styles
 No change to the app. The record is in `research/tape_atlas2.py` (pre-registered, run once after a disclosed bug
 fix) and `research/tape_atlas2_checks.py` (after the run).
@@ -483,6 +474,26 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   this correlated within noise of 1/N.
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
+
+## [13.3.0] - 2026-12-24
+### Added
+- **Trend Reversal, a fourth style.** It holds the names whose Anumaan trend tape is furthest below the universe's
+  average, weighted by how far. The tape (anumaan.pine's `T`) is the 63-, 126- and 252-session moves in units of each
+  name's own risk forecast, averaged.
+  - **Where it comes from:** the tape atlas found one pattern that held through 2016-26: on market-wide washouts,
+    the weakest trends rebounded most over the following years. This is the momentum-crash and long-run-reversal
+    pattern in the literature.
+  - **Evidence, NSE stocks** (the 200 most liquid, point-in-time, delisted companies included, bought on Vyapti
+    washouts 2017-26 and held): XIRR 15.34% against Equal Weight's 10.34%, ERC 9.09 and HRP 9.75, ahead of the best
+    of the three on 69% of purchases. Without its five largest winners: 11.98% against 10.22.
+  - **Limits:** it did not beat the best style on the ETF universe, and over one year it was not ahead. It is a rule
+    for stock universes, held for years.
+  - **Short books:** only names trending below average are held, so the book can hold fewer names than asked; the
+    run log says so.
+  - **Wiring:** `nco.anumaan_trend` and `nco.trend_reversal_weights`. Weights match the research rule (29-30 of 30
+    holdings in common on nine test dates).
+
+---
 
 ## [13.2.4] - 2026-12-24
 ### Fixed

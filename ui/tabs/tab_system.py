@@ -218,6 +218,13 @@ def _render_system_tab(training_window: List):
                                     'between sub-clusters in inverse proportion to their variance. '
                                     'No matrix is inverted, which is what makes it robust when '
                                     'correlations are high and the sample is short.'),
+                            "REVERSAL": ('Trend Reversal: for every name with at least 253 closes, '
+                                         'Anumaan&rsquo;s trend tape <code>T</code> &mdash; its 63-, 126- '
+                                         'and 252-session moves in units of its own risk forecast, '
+                                         'averaged. The weights go to the names whose <code>T</code> is '
+                                         'below the universe&rsquo;s average, in proportion to how far '
+                                         '(z-score clipped at 2). It reads no covariance, and holds '
+                                         'fewer names than asked when fewer trend below average.'),
                           }.get(_m_spec["short"], html_module.escape(str(_m_spec["formula"])))
                     + '</div>'
                 '</div>'

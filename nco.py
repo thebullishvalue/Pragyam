@@ -1,8 +1,8 @@
 """
-PRAGYAM — portfolio curation: Equal Weight · ERC · HRP
+PRAGYAM — portfolio curation: Equal Weight · ERC · HRP · Trend Reversal
 ══════════════════════════════════════════════════════════════════════════════
 
-The system's only curation stack. Three selectable styles (METHOD_ORDER), and every
+The system's only curation stack. Four selectable styles (METHOD_ORDER), and every
 one travels the same pipeline — eligibility, weights over the allocation universe,
 top-N by weight, the per-position cap, integer units, the same risk diagnostics —
 so any difference on screen is the weight formula and nothing else:
@@ -10,10 +10,15 @@ so any difference on screen is the weight formula and nothing else:
     EQUAL   1/N. Reads nothing; the default and the bar.
     ERC     equal risk contribution on a shrunk (Ledoit-Wolf) covariance.
     HRP     hierarchical risk parity: recursive bisection on cluster variance.
+    REVERSAL  trend reversal: the names whose Anumaan trend tape is furthest BELOW the
+            universe's average, weighted by how far (anumaan.pine's T, l. 367).
 
-None of them makes a return forecast of any kind: ERC and HRP select and weight
-from the return covariance structure, Equal Weight from nothing. Each is measured
-against Equal Weight and the others (METHOD_SPECS[...]["evidence"]; README).
+Equal Weight, ERC and HRP make no return forecast: ERC and HRP select and weight
+from the return covariance structure, Equal Weight from nothing. Trend Reversal is
+the one style that ranks names, on the long-run reversal research/tape_atlas.py and
+research/tape_atlas2.py measured (its spec below says where it holds and where it
+does not). Each is measured against Equal Weight and the others
+(METHOD_SPECS[...]["evidence"]; README).
 
 Why covariance rather than forecasts (the risk styles)
 ──────────────────────────────────────────────────────
@@ -501,6 +506,33 @@ METHOD_SPECS = {
                      "max drawdown -49.3% / -36.4%"),
         "sip_default": False,
     },
+    "REVERSAL": {
+        "label": "Trend Reversal",
+        "short": "REVERSAL",
+        "family": "accumulation",
+        "formula": "w proportional to max(z(-T), 0), T Anumaan's trend tape",
+        "tagline": "Buys the names trending least, weighted by how far below the rest",
+        "uses_clusters": False,
+        "uses_momentum": False,
+        "rc_target": "none",
+        # False: the weights read prices, not the covariance. A name is eligible when it has
+        # a trend reading (TREND_WARM + 1 closes), checked in compute_nco_portfolio.
+        "needs_covariance": False,
+        "evidence": ("Measured on Vyapti breadth washouts, each purchase held (research/tape_atlas.py, "
+                     "research/tape_atlas2.py, pre-registered, run once). On NSE stocks (the 200 "
+                     "most liquid, point-in-time, delisted companies included, 2017-26, 97 "
+                     "purchases) XIRR 15.34% against Equal Weight's 10.34%, ERC 9.09 and HRP "
+                     "9.75, ahead of the best of the three on 69% of purchases; without its five "
+                     "largest winners 11.98% against 10.22 (62%). Its ten best stocks gave under a "
+                     "third of its gain. It did NOT beat the best style on the 30-fund ETF universe "
+                     "(10.76% against HRP's 10.46 but ahead on only 44% of purchases) or on the "
+                     "21-sleeve index book. A long-horizon rule: over one year it was not ahead. "
+                     "When fewer names than the positions asked for trend below average, the book "
+                     "holds fewer."),
+        "long_run": ("NSE stocks 2017-26: XIRR 15.34% against Equal Weight's 10.34 on washout "
+                     "purchases held; not ahead on the ETF universe"),
+        "sip_default": False,
+    },
     # ── Implemented, deliberately NOT surfaced in the UI ─────────────────────
     # ERC + momentum was carried as the lead ship candidate until a defect was
     # found in the ERC solver (it renormalised inside the descent loop, so it
@@ -532,7 +564,7 @@ METHOD_SPECS = {
 # Selectable styles, in display order: the default first, then the
 # risk-reduction family ordered by how well it does its job per unit of trading.
 # ERC_MOM is implemented but intentionally absent — see its spec above.
-METHOD_ORDER = ("EQUAL", "ERC", "HRP")
+METHOD_ORDER = ("EQUAL", "ERC", "HRP", "REVERSAL")
 METHODS = METHOD_ORDER
 
 # Momentum tilt strength. 0.5 is the measured setting; the parameter surface is
@@ -700,6 +732,59 @@ def build_price_matrix(history: Sequence[Tuple[object, pd.DataFrame]],
     return px
 
 
+# ── Trend Reversal ────────────────────────────────────────────────────────────
+#
+# Anumaan's inner trend tape T (anumaan.pine v2.8 l. 367; research/pragyam_engine.py
+# l. 33): the 63-, 126- and 252-session log moves, each in units of the script's risk
+# forecast sigma-hat over that horizon, averaged. The app's panel holds closes, so
+# sigma-hat is fed squared close-to-close returns — the engine's own fallback when a
+# bar has no range, and how research/tape_atlas2.py computed it.
+TREND_HORIZONS = (63, 126, 252)
+TREND_WARM = 252                  # sigma-hat is undefined for the first 252 bars (engine WARM)
+TREND_Z_CLIP = 2.0
+
+
+def _ema(x: np.ndarray, n: int) -> np.ndarray:
+    """ta.ema: alpha 2/(n+1), seeded with the first value (pragyam_engine.ema)."""
+    return pd.Series(x).ewm(span=n, adjust=False).mean().to_numpy()
+
+
+def anumaan_trend(prices: pd.DataFrame) -> pd.Series:
+    """T at the last row for every column with enough history; NaN otherwise.
+
+    Each column is read on its own priced rows (a name's gaps are skipped, not filled),
+    so T needs at least TREND_WARM + 1 closes of that name.
+    """
+    out = {}
+    for c in prices.columns:
+        s = pd.to_numeric(prices[c], errors="coerce")
+        s = s[np.isfinite(s) & (s > 0)]
+        if len(s) <= TREND_WARM:
+            out[c] = np.nan
+            continue
+        lc = np.log(s.to_numpy(dtype=float))
+        r = np.r_[np.nan, np.diff(lc)]
+        v = r ** 2
+        sig = np.sqrt(0.25 * _ema(v, 5) + 0.40 * _ema(v, 22) + 0.35 * _ema(v, 252))
+        sig[:TREND_WARM] = np.nan
+        t = lc[-1]
+        terms = [(t - lc[-1 - j]) / (sig[-1] * np.sqrt(j)) for j in TREND_HORIZONS if len(lc) > j]
+        out[c] = float(np.mean(terms)) if len(terms) == len(TREND_HORIZONS) and np.isfinite(sig[-1]) \
+            and sig[-1] > 0 else np.nan
+    return pd.Series(out, dtype=float)
+
+
+def trend_reversal_weights(trend: pd.Series) -> pd.Series:
+    """w proportional to max(z, 0), z the cross-sectional z-score of -T clipped at +-2:
+    only the names on the weak-trend side, more weight the further below the average.
+    Names without a T reading get nothing. research/washout_hunt.py's POS form."""
+    t = trend.dropna()
+    if len(t) < 2 or not (t.std() > 0):
+        return pd.Series(0.0, index=trend.index)
+    z = ((-t - (-t).mean()) / (-t).std()).clip(-TREND_Z_CLIP, TREND_Z_CLIP)
+    return z.clip(lower=0.0).reindex(trend.index).fillna(0.0)
+
+
 def _is_priced(price: object) -> bool:
     """A usable, positive, finite price — the only input equal weight requires."""
     try:
@@ -843,6 +928,14 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
         alloc_names = list(est_names)
     else:
         alloc_names = [s for s in prices if _is_priced(prices.get(s))]
+    _trend: Optional[pd.Series] = None
+    if _m == "REVERSAL":
+        # Eligible = has a trend reading. T needs TREND_WARM + 1 closes of the name.
+        _trend = anumaan_trend(build_price_matrix(history, symbols=alloc_names))
+        alloc_names = [s for s in alloc_names if np.isfinite(_trend.get(s, np.nan))]
+        if len(alloc_names) < 2:
+            empty.attrs.update(nco_trend_names=len(alloc_names), nco_trend_warm=TREND_WARM + 1)
+            return empty
     if not alloc_names:
         return empty
 
@@ -883,6 +976,8 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
 
     if _m == "EQUAL":
         w = np.full(len(alloc_names), 1.0 / len(alloc_names))
+    elif _m == "REVERSAL":
+        w = trend_reversal_weights(_trend.reindex(alloc_names)).to_numpy(dtype=float)
     elif cov is None or corr is None:
         # Unreachable as the registry stands: every covariance-driven style
         # returned above when the covariance was not estimable. Kept as a hard
@@ -1091,6 +1186,10 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     out.attrs["nco_silhouette"] = float(sil)
     out.attrs["nco_obs"] = int(len(rets))
     out.attrs["nco_obs_per_asset"] = float(len(rets) / n_est) if n_est else float("nan")
+    if _trend is not None:
+        # How many names carried a trend reading, and the T of each holding.
+        out.attrs["nco_trend_names"] = int(len(alloc_names))
+        out.attrs["nco_trend"] = {str(k): float(v) for k, v in _trend.reindex(sel).items()}
     if _hrp_windows is not None:
         # The staggered windows HRP averaged (sessions back = HRP_STEP × each entry).
         out.attrs["nco_hrp_windows"] = list(_hrp_windows)
@@ -1155,6 +1254,9 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     out.attrs["nco_unfunded_symbols"] = list(_unfunded)
     out.attrs["nco_short_cause"] = (
         "none" if len(out) >= num_positions
+        # Trend Reversal holds only the below-average side by design; that, not the universe,
+        # is what bounds it whenever fewer names than asked sit below the average.
+        else "trend_side" if _trend is not None and n_nonzero < num_positions
         else "universe" if len(alloc_names) <= num_positions or n_nonzero >= num_positions
         else "allocator_zeroed")
     out.attrs["nco_momentum_names"] = int(_mom_sel.notna().sum())
