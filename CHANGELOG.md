@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — trend-tape weights on Vyapti washout buys: behind Equal Weight, ERC and HRP on every trigger
+No change to the app. The record is in `research/trend_weight_deploy.py` (pre-registered, run once).
+- **The idea:** buy the ETF book on the breadth study's monthly washout triggers (A/D < 0.3, Relative or Custom
+  Breadth < 0.42), each sleeve weighted by its Anumaan trend tape over the total.
+- **Negative trends:** the literal rule shorts falling sleeves and blows up when trends cancel out. Tested instead:
+  positive trends only, uncapped and under the 10% cap, and all sleeves shifted so the weakest gets nothing.
+- **Result:** XIRR 13.95-14.31% against ERC's 14.90-14.95%. Each tranche was ahead of the best of the three styles
+  in only 17-27% of purchases, and the lead in no case was significant.
+- **Why:** at a washout the sleeves trending least recovered most (trend's rank against the later return averaged
+  −0.16), so the tilt bought gold and US equity and skipped the midcap, PSU-bank and realty rebounds.
+
 ### 🔬 Research — style hunt, round seven: twelve signals combined, signs from theory; better rebalanced, not held
 No change to the app. The record is in `research/style_hunt7.py` (pre-registered, run once).
 - **The idea** (Rapach, Strauss & Zhou 2010): predictors that each fail out of sample can work averaged together,

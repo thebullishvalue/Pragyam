@@ -44,7 +44,23 @@ volatility-scaled blend of the same 3-, 6- and 12-month moves) with a positive c
 turned negative in 2020-25. Bought on washouts and held, a trend tilt likely helps the older tranches and hurts the
 recent ones.
 
-RESULT — to be recorded below after the one real run.
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER. On every trigger all three readings trail EW, ERC and HRP on XIRR, and lose the point-in-time test badly.
+                        XIRR (TR+ · TR+C · TRΔ)      best baseline     tranches ahead of the best, to END
+        A/D < 0.3       14.12 · 14.25 · 14.31        ERC 14.95         21% · 23% · 17%   (margins −10 to −13 pts)
+        RB < 0.42       14.00 · 13.95 · 14.16        ERC 14.90         26% · 27% · 21%
+        CB < 0.42       14.02 · 14.01 · 14.20        ERC 14.93         22% · 22% · 17%
+    Held 252 sessions, 35-46% of tranches ahead. Behind ERC in every era of purchase except TR+ on RB 2023-26 (12.00
+    against 12.25 — still behind). Sharpe 0.98-1.03 against ERC's 1.09-1.12; max drawdown −31 to −33% against −30%.
+    No t-statistic is positive (vs ERC: −0.25 to −0.71).
+
+WHY (post hoc, decides nothing). On the A/D trigger sessions the trend tape's rank against each sleeve's return to END
+averages −0.16 (by year of purchase: 2016 +0.10, 2017-24 −0.06 to −0.42, 2025 +0.35, 2026 −0.41). Bought at a breadth
+washout and held for years, the sleeves that were trending least recovered most: TR+ held gold 11.7%, Nasdaq 8.0%,
+S&P 7.7%, energy 5.3%, metal 4.7% on average, and cut FMCG, pharma, Midcap 50, PSU banks and realty — the last three
+among the book's best from those dates (+163%, +182%, +158%). A washout is when trend and the later recovery point
+opposite ways, so a trend tilt there buys what fell least and skips the rebound.
 
 Run:   python research/trend_weight_deploy.py synthetic | run
 """
