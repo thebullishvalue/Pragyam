@@ -401,6 +401,16 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.2.4] - 2026-12-24
+### Fixed
+- **The shared default hover names a bar lying down.** A horizontal bar with no hover of its own was given the
+  shared default, which formats the y value: on a bar lying down that is its name, so the hover printed "—"
+  where the holding belonged (Samhita's Risk & Return Contribution read "— · −0.10%", fixed there in its own
+  chart). The default now reads the figure from x and names the bar, "GOLDIETF: −0.28", so a chart added later
+  without a hover cannot fall into it. Upright bars and hand-written hovers are unchanged.
+
+---
+
 ## [13.2.3] - 2026-12-24
 ### Fixed
 - **A bar lying down hovers as itself.** A chart of horizontal bars took the shared x hover, which is headed
