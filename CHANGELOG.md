@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — rank atlas: the return hierarchy read backwards; no learnt style beats Trend Reversal
+No change to the app. `research/rank_atlas.py`, pre-registered and run once (after one crashed attempt, disclosed).
+- **Question:** on every Vyapti washout, rank the 200 most liquid NSE stocks by what they did next, read Anumaan's four
+  tapes on the trigger day for each rank, and let a style learn the condition → rank map as it goes (from past
+  washouts only, once their one-year outcome is known).
+- **The hierarchy's profile is nearly flat:** across the ten return deciles the mean tape percentile stays within
+  0.46-0.53. No four-tape condition holds its place from one era to the next (Spearman −0.15 to +0.23).
+- **The label flips:** over one year the best decile had the strongest trend (momentum). Held for years, the weakest
+  trend paid, through a fatter right tail: low-trend stocks' mean return 97% against 80%, median 20% against 24%.
+- **The learnt styles:** XIRR 12.9 against Trend Reversal's 15.5 (EW 10.1); ahead of the best style on 39% of
+  purchases. One-year rank IC +0.009 (t 0.3). Trend Reversal stays.
+
 ### 🔬 Research — tape atlas two: on NSE stocks, buying the weakest trend on a washout beats all three styles
 No change to the app. The record is in `research/tape_atlas2.py` (pre-registered, run once after a disclosed bug
 fix) and `research/tape_atlas2_checks.py` (after the run).

@@ -75,7 +75,35 @@ PRE-STATED EXPECTATION. PROFILE learns "low T" (Trend Reversal) and adds whateve
 learning starting ~2019, it has the 2020 recovery to learn from only after 2021. Beating Trend Reversal, which was
 chosen on everything, is a high bar.
 
-Run:   python research/rank_atlas.py build | synthetic | run
+RESULT (run 2026-12-24, once after the fix; recorded after it)
+═══════════════════════════════════════════════════════════════
+NO WINNER. 92 dates, 18,050 stock-dates with all four tapes; the dynamic styles live on 69 dates from 2020-04-21.
+A · the hierarchy's profile is nearly flat. Across the ten return deciles the mean tape percentile moves between 0.46
+    and 0.53 (0.50 = no difference). At 252 sessions the best decile had HIGHER trend than the worst (LAD 0.521 vs
+    0.474, T 0.531 vs 0.479: one-year momentum); held to END the sign turns (T 0.489 vs 0.463, with the middle deciles
+    highest). By era the 252-session gap is +0.17 on T in 2017-19, −0.02 in 2020-22, +0.04 in 2023-26.
+B · no condition repeats. The best of 81 four-tape cells rank 0.57 at most against 0.44 for the worst, and the cell
+    order does not carry from one era to the next: Spearman −0.02 / −0.01 / +0.23 at 252 sessions, +0.09 / −0.15 /
+    −0.11 to END.
+C · the dynamic styles learn noise. 252-session rank IC on their live dates: PROFILE +0.009 (t 0.33), CELL +0.009
+    (t 0.55), ADD +0.009 (t 0.34). The profile learnt by 2026-12 says the top fifth had high LAD and high T (+0.13,
+    +0.17 for the high tercile) — one-year momentum, the opposite of what pays held for years.
+D · purchases held to END (69):
+        S    XIRR EW 10.11 · ERC 9.52 · HRP 10.43 · REVERSAL 15.54 · PROFILE 12.92 · CELL 12.92 · ADD 12.14;
+             PROFILE ahead of the best of four on 39% (mean −17.1) → fail
+        S−5  XIRR EW 9.83 · ERC 9.14 · HRP 9.81 · REVERSAL 13.78 · PROFILE 11.43 · CELL 11.50 · ADD 10.83;
+             PROFILE ahead 35% (mean −15.3) → fail
+    All three beat EW, ERC and HRP, and all three lose to Trend Reversal on every count.
+CHECK AFTER THE RUN (decides nothing; `python research/rank_atlas.py tails`): why −T makes money while the ranks say
+    little. By T tercile, held to END: mean return low 97 % · mid 87 % · high 80 %, but median 20 % · 24 % · 24 % and
+    mean rank 0.496 · 0.508 · 0.504. Low-trend stocks fill both tails (top tenth 11.0 %, bottom tenth 11.4 %). Trend
+    Reversal's edge is a fatter right tail held for years, which a rank does not see and a one-year label points
+    against. Over 252 sessions the high tercile leads on mean, median and rank alike.
+VERDICT. The hierarchy cannot be read back into a condition map from these four tapes: the profile is flat, no cell
+holds across eras, and the label a point-in-time learner can use (one year) favours momentum while the payoff held
+for years favours reversal. Trend Reversal stays the style; a learnt one is worse by about 2.6 points of XIRR.
+
+Run:   python research/rank_atlas.py build | synthetic | run | tails
 """
 from __future__ import annotations
 
@@ -361,7 +389,8 @@ def program(df: pd.DataFrame, M: dict, synthetic: bool) -> dict:
         ic = rank_ic(df, S, k)
         m, t, _ = ED.newey_west_t(ic.to_numpy(), 12) if len(ic) > 3 else (np.nan, np.nan, None)
         out[f"IC_{k}"] = (m, t, len(ic))
-        print(f"   252-session rank IC {k:8s} {m:+.3f} (NW t {t:.2f}, {len(ic)} dates, {float((ic > 0).mean()):.0%} > 0)")
+        print(f"   252-session rank IC {k:8s} {m:+.3f} (NW t {t:.2f}, {len(ic)} dates, "
+              f"{float((ic > 0).mean()):.0%} > 0)")
     last = max(profs)
     show_profile(profs[last], last)
     out["profile_last"] = profs[last]["prof"]
@@ -405,5 +434,15 @@ def run() -> None:
     pickle.dump(out, open(RUN, "wb"))
 
 
+def tails() -> None:
+    df = prepare(pickle.load(open(DATA, "rb"))["panel"])
+    for y in ("R252", "REND"):
+        g = df.dropna(subset=[y]).groupby("tT")
+        print(f"{y} by T tercile (0 low)")
+        print(pd.DataFrame({"mean": g[y].mean(), "median": g[y].median(), "rank": g["q" + y].mean(),
+                            "top10": g["q" + y].apply(lambda v: (v > 0.9).mean()),
+                            "bottom10": g["q" + y].apply(lambda v: (v <= 0.1).mean())}).round(3).to_string())
+
+
 if __name__ == "__main__":
-    {"build": build, "synthetic": synthetic, "run": run}[sys.argv[1]]()
+    {"build": build, "synthetic": synthetic, "run": run, "tails": tails}[sys.argv[1]]()
