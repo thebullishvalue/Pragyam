@@ -48,6 +48,37 @@ def matrices_ca() -> dict:
     return dict(ret=ret, big=ca, level=level, carry=level.ffill(), value=close * vol)
 
 
+def matrices_clean() -> dict:
+    """matrices_ca with one more repair, added 2026-12-24: a stock relisted after a suspension carries the exchange's
+    base price as its previous close (BCG, 2025-07-14: last traded 14.70 in 2024-04, relisted against 2.00, so +935 %
+    in place of +41 %). After a gap of more than 60 calendar days, a previous close more than 35 % away from the last
+    traded close is replaced by the last traded close. Among the stocks ever in the 200-name universe it changes BCG's
+    one row only."""
+    d = pd.read_parquet(W3.ARCHIVE)
+    d = d[d["isin"].astype(str).str.startswith("INE")]
+    d["date"] = pd.to_datetime(d["date"])
+    d = d.sort_values(["date", "symbol", "series"]).drop_duplicates(["date", "symbol"], keep="first")
+    d = d.sort_values(["symbol", "date"])
+    last = d.groupby("symbol")["close"].shift(1)
+    gap = d.groupby("symbol")["date"].diff().dt.days
+    stale = (gap > 60) & ((d["prev_close"] / last - 1).abs() > 0.35)
+    d.loc[stale, "prev_close"] = last[stale]
+    print(f"C2: relisting rows repaired {int(stale.sum())}")
+    close = d.pivot(index="date", columns="symbol", values="close")
+    prev = d.pivot(index="date", columns="symbol", values="prev_close").reindex_like(close)
+    vol = d.pivot(index="date", columns="symbol", values="volume").reindex_like(close)
+    ret = close / prev - 1
+    k = prev / close
+    near = np.zeros(k.shape, dtype=bool)
+    kv = k.to_numpy()
+    for r in RATIOS:
+        near |= np.abs(kv / r - 1) < 0.03
+    ca = (ret < -W3.MOVE) & pd.DataFrame(near, index=k.index, columns=k.columns)
+    ret = ret.mask(ca, 0.0)
+    level = (1 + ret.fillna(0.0)).cumprod().where(close.notna())
+    return dict(ret=ret, big=ca, level=level, carry=level.ffill(), value=close * vol)
+
+
 def program(M, D, days, label):
     cal = M["level"].index
     e = cal.searchsorted(ED.END, side="right") - 1
