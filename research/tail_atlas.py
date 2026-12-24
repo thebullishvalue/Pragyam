@@ -64,6 +64,35 @@ SYNTHETIC RESULT (2026-12-24, before the real run). Planted label: TAIL-1Y live 
 PRE-STATED EXPECTATION. RT-VOL and CONVEX are the most likely to raise XIRR, at a deeper drawdown and so may fail on
 it; DEEP tests a detail; CALM and EX-MAX trade tail for safety; the learners, given rank_atlas, probably learn momentum.
 
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO WINNER. 97 dates; REVERSAL (the live Trend Reversal) on all of them: XIRR 15.33 (EW 10.34 · ERC 9.09 · HRP 9.75),
+S−5 12.00, halves 16.49 / 11.82, Sharpe 0.57, max drawdown −65.3 %.
+                XIRR S   S−5    early / late    Sharpe  max DD   ahead of REV   fails on
+    RT-VOL      14.82   10.84   15.80 / 11.91   0.50    −71.7    45 %           XIRR, S−5, early, Sharpe, drawdown
+    CONVEX      14.10   10.01   14.98 / 11.57   0.43    −73.8    41 %           all six
+    DEEP        15.14   12.06   16.19 / 11.97   0.57    −64.7    47 %           XIRR, early, Sharpe
+    T252        15.93   12.52   17.35 / 11.46   0.64    −62.6    53 %           the late half only
+    CALM        14.74   11.19   15.78 / 11.69   0.60    −62.7    48 %           XIRR, S−5, both halves
+    EX-MAX      15.13   12.73   16.33 / 11.48   0.62    −57.3    48 %           XIRR, both halves
+    REV-MIX     15.29   11.40   16.32 / 12.22   0.55    −69.1    52 %           XIRR, S−5, early, Sharpe
+    TAIL-1Y *   13.23   11.18   15.01 / 12.04   0.89    −33.9    40 %           XIRR, S−5, early, Sharpe (REV 17.64)
+    TAIL-2Y *   12.82   10.77   10.30 / 13.04   1.08    −23.3    48 %           S−5, early, Sharpe (REV 12.35)
+    * on their own live dates (73 and 63, from 2020-04 and 2021-04); REVERSAL measured on the same dates.
+READING.
+    · Aiming at the tail directly does not pay. Scaling −T by volatility (RT-VOL, CONVEX) deepens the drawdown by 6-9
+      points and LOWERS the return: the most volatile losers include the ones that keep falling.
+    · The learnt tail classifiers again learn the wrong thing for a long hold (rank_atlas): fine one- and two-year
+      Sharpe on their dates, 4.4 and −0.5 points of XIRR against REVERSAL held to the end.
+    · Trend Reversal's details hold up: its z-weighting beats equal weight on the 30 lowest (DEEP), and blending in
+      drawdown and past return (REV-MIX) adds nothing.
+    · The two near misses, neither a pass: T252 (the 252-session leg alone) is ahead everywhere but 2021-26 (11.46 vs
+      11.82), at a higher Sharpe and a shallower drawdown; EX-MAX (no lottery stocks) cuts the worst drawdown by 8
+      points at 0.2 points of XIRR. With nine candidates tested, a near miss is what chance produces; neither is
+      shipped.
+VERDICT. The live Trend Reversal stays. Nine variants built to keep its right tail or reach further into it, and
+learners aimed at the tail, did not beat it on the pre-stated bar.
+
 Run:   python research/tail_atlas.py build | synthetic | run
 """
 from __future__ import annotations

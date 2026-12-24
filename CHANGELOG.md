@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — tail atlas: nine styles aimed at the right tail; none beats Trend Reversal
+No change to the app. `research/tail_atlas.py`, pre-registered and run once on the NSE stock washout purchases.
+- **Candidates:** a volatility tilt on −T (two forms), the 30 lowest T at equal weight, T's one-year leg alone, −T
+  with the panic subsiding, −T without lottery stocks, a three-reading reversal blend, and the atlas learner aimed at
+  the top tenth of one- and two-year returns.
+- **Bar against the live Trend Reversal:** higher XIRR with all stocks, without the five big winners, and in both
+  halves; Sharpe no lower; drawdown no more than 5 points deeper.
+- **Result: no winner.** Trend Reversal: XIRR 15.33, Sharpe 0.57, worst drawdown −65%.
+  - Aiming at the tail through volatility lowers return and deepens drawdown (14.1-14.8, −72 to −74%).
+  - The tail learners trail by 4.4 points where they are live.
+  - Near misses, not shipped: the one-year leg alone (15.93, Sharpe 0.64, −63%; behind only in 2021-26), and
+    excluding lottery stocks (15.13, drawdown −57%).
+
 ### 🔬 Research — rank atlas: the return hierarchy read backwards; no learnt style beats Trend Reversal
 No change to the app. `research/rank_atlas.py`, pre-registered and run once (after one crashed attempt, disclosed).
 - **Question:** on every Vyapti washout, rank the 200 most liquid NSE stocks by what they did next, read Anumaan's four
