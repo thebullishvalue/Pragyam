@@ -15,13 +15,17 @@ PRE-REGISTRATION (written and committed before the real run; the run happens onc
 1 · DATA — washout_hunt3_checks.matrices_ca: the bhavcopy archive by symbol, a fall beyond 35 % set aside only when
     it is a corporate-action ratio (1/k, k ∈ 1.25 … 20, within 3 %), every other move kept.
 2 · PROGRAMS — −DD/POS against the app's EW, ERC and HRP (washout_hunt3 §4), ₹1,00,000 a purchase held to END:
-        G   the A/D < 0.3 monthly trigger, on a grid: universe N ∈ {100, 200, 400} × positions {20, 30}.
+        G   the A/D < 0.3 monthly trigger, on a grid: universe N ∈ {100, 200, 230} × positions {20, 30}.
         X   A/D trigger, N 200, 30 positions, with CG Power, BEL, BHEL, MCX and Indian Bank removed from every
             universe (all styles).
         M   no trigger — the first session of every month — N 200, 30 positions.
 3 · THE BAR — in each program: ahead of the best of three on ≥ half the purchases held to END, mean margin > 0,
     XIRR above all three. ROBUST = G passes in ≥ 5 of its 6 cells, X passes, M passes, and in G's N 200 / 30 cell the
     XIRR of each era's purchases (2017-19, 2020-22, 2023-26) is above all three.
+AMENDMENT (2026-12-24, after a first attempt crashed). The grid first had N 400: the app's ERC cannot weight 400
+    names from 242 daily returns (its covariance is singular), and the run stopped there, nothing saved. Its first four
+    cells (N 100 and 200) had printed and were seen: N 100 / 20 pass, 100 / 30 fail (47 %), 200 / 20 pass, 200 / 30
+    pass. 400 is replaced by 230, the largest universe ERC can take; nothing else changes.
 PRE-STATED EXPECTATION. The removal of the five names (X) is the hard one; the 2023-26 purchases have the least time.
 
 RESULT — to be recorded below after the one real run.
@@ -99,7 +103,7 @@ def run() -> None:
     cal = M["level"].index
     ad = W3.trigger_days(D, cal, "ad")
     out = {"G": {}}
-    for n in (100, 200, 400):
+    for n in (100, 200, 230):
         for p in (20, 30):
             out["G"][(n, p)] = program(M, ad, n, p)
             print(line(f"G A/D N {n} pos {p}", out["G"][(n, p)]), flush=True)
