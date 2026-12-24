@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Vyapti round trip (buy on a breadth washout, sell at 0.55): Trend Reversal has no edge
+No change to the app. `research/vyapti_exit.py`, pre-registered and run once.
+- **Trades:** buy when Relative Breadth or Custom Breadth first falls below 0.42 in a month (no A/D). Sell when the
+  same line recovers to 0.55: a median 36-82 days later.
+- **Result:** Trend Reversal is behind the best of Equal Weight, ERC and HRP on all six book × line pairs.
+  - ETF index book: 9.7 vs ERC 11.9, and 9.8 vs 10.3.
+  - Stocks: 1.2 vs HRP 3.4, and −0.4 vs 1.9.
+  - Live funds: −0.2 vs EW 5.2, and 8.8 vs 11.7.
+- Its edge needs a hold of years; the breadth recovery comes too soon.
+- **Disclosed:** the synthetic check was ineffective, because permuting a book's columns only renames assets. The
+  right null was run after the real run and is recorded.
+- **Data fix:** `washout_hunt3_checks.matrices_clean` repairs BCG's 2025 relisting price (+935% recorded, +41% real).
+  Trend Reversal's stock result moves from 15.33 to 15.30.
+
 ### 🔬 Research — the four live styles as a monthly SIP on the ETF index book: ERC leads
 No change to the app. `research/sip_four.py`: the 21-sleeve ETF book through its indices, 2010-08 → 2026-12, monthly
 rebalance with the app's own styles, 10 bp, one unit a month against the Nifty 50 price index.

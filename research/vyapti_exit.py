@@ -48,7 +48,30 @@ REVERSAL beat the best of three on 42-54 % of trades with mean margins −0.5 to
 PRE-STATED EXPECTATION. No edge: the hold is one to three months, where the reversal has not yet paid (and one-year
 momentum points the other way). If anywhere, on S, the book where the pattern is strongest.
 
-Run:   python research/vyapti_exit.py synthetic | run
+RESULT (run 2026-12-24, once; recorded after it)
+═══════════════════════════════════════════════════
+NO EDGE, in any book, on either line. Program XIRR (the capital while it is invested) · REVERSAL beats the best of three:
+                         EW      ERC     HRP     REVERSAL   ahead   mean margin   median hold
+    I  ETF index  RB     11.02   11.93   10.63    9.74      44 %    −1.09 pts     67 days
+                  CB      9.18   10.26    9.00    9.79      53 %    −0.56         36
+    S  stocks     RB      0.20    0.41    3.36    1.15      46 %    −2.14         67
+                  CB      0.32   −0.28    1.86   −0.40      42 %    −2.04         36
+    L  30 funds   RB      5.21    3.22    3.59   −0.18      50 %    −1.87         82   (20 trades)
+                  CB     11.71    8.99    9.02    8.75      58 %    −0.84         41   (26 trades)
+    On the round trip ERC leads the ETF book, HRP the stocks and Equal Weight the live funds; Trend Reversal is
+    behind the best in all six. On stocks the round trip itself barely pays (−0.3 to +3.4 % a year while invested):
+    the breadth recovery to 0.55 comes before the stocks' recovery does.
+THE SYNTHETIC CHECK DID NOT TEST WHAT IT CLAIMED (found after the run, from its numbers matching the real ones).
+    Permuting every column of a book only renames the assets, and the styles are blind to names, so the "permuted"
+    run rebuilt the same portfolios under other names and returned the real figures (the first synthetic run differed
+    only because it permuted two stock matrices differently). The right null — books built from the real data, each
+    name valued on another name's later path — was run after the real run (`null`, decides nothing): I and S show no
+    edge for REVERSAL (ahead 29-39 %), and L passes on both lines by chance (ahead 58-60 %, margins +2.6 / +2.9):
+    20-26 trades can produce a pass from noise, so a pass on L would not have meant much, and the machinery can pass.
+VERDICT. Trend Reversal's edge needs a hold of years. Sold when breadth recovers to 0.55 (one to three months), it has
+none: the other styles do better on every book.
+
+Run:   python research/vyapti_exit.py synthetic | run | null
 """
 from __future__ import annotations
 
@@ -145,9 +168,11 @@ def live_books(px: pd.DataFrame, i: int) -> dict | None:
 
 
 # ══ THE PROGRAM ══════════════════════════════════════════════════════════════════════════════════════════════════════
-def program(ad: pd.DataFrame, line: str, price: pd.DataFrame, books, start=None) -> dict:
+def program(ad: pd.DataFrame, line: str, price: pd.DataFrame, books, start=None, value=None) -> dict:
+    """value: the price matrix the trades are VALUED on (default: price). null() passes a permuted one, so the books
+    are built from real data and paid by another name's path."""
     cal = price.index
-    P = price.ffill(limit=5)
+    P = (price if value is None else value).ffill(limit=5)
     rows = []
     for t, x in trades(ad, line):
         if start is not None and t < start:
@@ -243,6 +268,20 @@ def go(permute: bool) -> dict:
     return out
 
 
+def null() -> None:
+    """After the run (decides nothing): books from the real data, each name paid by another name's later path."""
+    D = pickle.load(open(ED.DATA, "rb"))
+    rng = np.random.default_rng(3)
+    uni = sorted(set(pickle.load(open(os.path.join(HERE, "rank_atlas_data.pkl"), "rb"))["panel"]["sym"]))
+    for book, (price, fn, start) in all_books(False).items():
+        cols = uni if book == "S" else list(price.columns)
+        cols = [c for c in cols if c in price.columns]
+        val = price.rename(columns=dict(zip(cols, rng.permutation(cols))))[price.columns]
+        A2._T.clear()
+        for line in LINES:
+            print(line_text(book, line, program(D["ad"], line, price, fn, start, value=val)), flush=True)
+
+
 def synthetic() -> None:
     go(permute=True)
 
@@ -255,4 +294,4 @@ def run() -> None:
 
 
 if __name__ == "__main__":
-    {"synthetic": synthetic, "run": run}[sys.argv[1]]()
+    {"synthetic": synthetic, "run": run, "null": null}[sys.argv[1]]()
