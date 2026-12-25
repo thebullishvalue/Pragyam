@@ -32,11 +32,12 @@ from __future__ import annotations
 
 import re
 import html
+from datetime import date as _date, datetime
 from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.5.0"
+VERSION = "v13.5.1"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -722,6 +723,44 @@ def kept_appearance(options: "tuple[str, ...]") -> str:
     """The appearance this browser last chose, or the first of ``options``."""
     kept = kept_choice(_KEPT_APPEARANCE)
     return kept if kept in options else options[0]
+
+
+def keep_view(name: str, key: str, options, default) -> None:
+    """Carry the choice held under session key ``key`` over a refresh. Call at the top of every run.
+
+    The browser is read once, when the session starts: after that the session is right and the
+    cookie it opened with is old. ``default`` is what the page shows when nothing is chosen.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    if seen not in ss and key not in ss:
+        code = kept_choice(name)
+        back = [o for o in options if code and re.sub(r"[^A-Za-z0-9_-]", "", str(o)) == code]
+        if back:
+            ss[key] = back[0]
+    ss[seen] = ss[key] if ss.get(key) in list(options) else default
+    keep_choice(name, ss[seen])
+
+
+def keep_day(name: str, key: str, today: _date, first: _date, default: "_date | None" = None) -> None:
+    """Carry the date input ``key`` over a refresh, until the end of the day it was chosen on.
+
+    A date kept for longer would open the app tomorrow on an old day, looking like today's
+    reading. Call at the top of every run; the input itself takes no value, only ``key``. A date
+    input that was off the page for a run gets its date back too.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    if key not in ss:
+        day, on = ss.get(seen) or (None, None)
+        if seen not in ss:
+            try:
+                day, on = (datetime.strptime(x, "%Y%m%d").date() for x in kept_choice(name).split("-"))
+            except ValueError:                                   # nothing kept, or not a pair of dates
+                pass
+        ss[key] = day if day and on == today and first <= day <= today else (default or today)
+    if (ss.get(seen) or (None,))[0] != ss[key]:
+        ss[seen] = (ss[key], today)
+    if isinstance(ss[key], _date):
+        keep_choice(name, f"{ss[key]:%Y%m%d}-{ss[seen][1]:%Y%m%d}")
 
 
 def _page_guards(theme: str) -> None:

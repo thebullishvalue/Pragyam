@@ -330,13 +330,22 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 
 | Rule | Has it | Still to do |
 |---|---|---|
-| Window, dates and the thing looked at survive a refresh | Samhita, Swing, Terminal; Nivesa (window, account) | the other eight keep the appearance only |
+| The thing looked at survives a refresh (the target, universe, index, style) | Samhita, Swing, Terminal; Nivesa (account) | the other eight keep the appearance, the window and the dates (`keep_view`, `keep_day`), not the choice of market |
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
 **How the shared parts are held.** The styles are the last section of the FIDELITY block ("The December 2026 look"). In
-ui/theme.py: `_TURN_GUARD_JS`, `_page_guards`, `kept_choice`, `keep_choice`, `kept_appearance`. In ui/components.py:
+ui/theme.py: `_TURN_GUARD_JS`, `_page_guards`, `kept_choice`, `keep_choice`, `kept_appearance`; `keep_view` and `keep_day` in the eight with
+a window or a date in the rail. In ui/components.py:
 `panel(actions=…)`, `panel_foot`, `_table_extras` (Samhita and Swing keep their first version, `sortable=True`). The
 Terminal has its own tables and chart: its `turn_guard()`, `.notice` and card grid are in its own files. What is kept in
 the browser is a cookie of letters and digits; a name is kept as a short code, never as itself.
+
+**Keeping a choice over a refresh.** One line per choice, right after `inject_css`, on every run: `keep_view(name, key,
+options, default)` for a choice, `keep_day(name, key, today, first, default)` for a date input, which then takes no
+value of its own. The browser is read once, when the session starts, because the cookie a session sees is the one it
+opened with: read later, it brings back what "Start over" has just cleared. **A date lasts only until the day it was
+chosen on ends.** Kept longer, the app opens tomorrow on an old day that looks like today's reading. A date that shows in
+one mode only needs its mode kept as well. Say `min_value`: without a value of its own the input's floor is Streamlit's.
+Prove it in a browser: change it, load the page again, run, and read the control.

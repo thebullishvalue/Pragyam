@@ -66,7 +66,7 @@ from logger_config import get_console
 log = get_console()
 
 from metrics import get_metrics
-from ui.theme import inject_css, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+from ui.theme import inject_css, keep_day, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
 from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec,
                        unfunded_symbols)
 from ui.tabs import (
@@ -167,6 +167,7 @@ def theme_choice() -> str:
 # up, some do not" looks like.
 st.session_state["theme"] = "light" if theme_choice() == "Paper" else "dark"
 inject_css(theme=st.session_state["theme"])
+keep_day("pragyam_date", "analysis_date", datetime.now().date(), date(2000, 1, 1))   # _EARLIEST_ANALYSIS_DATE
 # The terminal's masthead, once per process; library output joins the run trace.
 from logger_config import capture_library_output
 capture_library_output()
@@ -1604,7 +1605,7 @@ def main():
         st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
         selected_date = st.date_input(
             "Analysis date",
-            value=datetime.now().date(),
+            key="analysis_date",          # its value is set by keep_day at the top of the run
             # Explicit, because Streamlit's default floor is ten years before
             # `value`, and it fails silently: an older date typed into the box
             # stays on screen with a red mark while the widget keeps returning
