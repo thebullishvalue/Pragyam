@@ -66,6 +66,9 @@ already does: bold lead sentence, then what was wrong and what it does now.
 | Samhita / Swing | `Summary Report.xlsx` in the repo. **Never modify or commit it.** |
 | Sanket | `SANKET_STORE` in scratch. |
 
+Arthagati and Nishkarsh need the sheet's tab as well (`ARTHAGATI_SHEET_GID`; `#gid=…` at the end of Nishkarsh's URL).
+Without it their run stops, only the landing page is swept, and the sweep says `pages 0` and nothing wrong: void.
+
 The Google Sheet the apps read is the owner's. Keep its URL and ID out of every repo, commit, changelog
 and file you write. Set it only in scratch env vars or type it into the rail input for the run. If you
 don't have it, ask the owner.

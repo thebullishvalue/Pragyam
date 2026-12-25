@@ -66,7 +66,7 @@ from logger_config import get_console
 log = get_console()
 
 from metrics import get_metrics
-from ui.theme import inject_css, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+from ui.theme import inject_css, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
 from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec,
                        unfunded_symbols)
 from ui.tabs import (
@@ -155,7 +155,7 @@ def theme_choice() -> str:
     control as its default is an error rather than a fallback.
     """
     choice = st.session_state.get(_THEME_CHOICE)
-    return choice if choice in APPEARANCES else APPEARANCES[0]
+    return choice if choice in APPEARANCES else kept_appearance(APPEARANCES)
 
 
 # Resolve the theme BEFORE anything is styled, and read the DURABLE choice

@@ -284,8 +284,11 @@ the foot keeps the count and total in view while the rows scroll, with half a ro
 a phone a row becomes three short lines. (Tables are iframes and cannot hold a widget, so each row is a checkbox
 whose label is laid out as columns.)
 
-**Notices have no coloured bar on the left.** A hairline all round, a faint tint of the severity, and the title in
-its colour. In the rail's narrow column a notice stacks.
+**Message boxes have no accent bar** (the owner's rule, asked for in Nivesa and then for the family). It covers every box
+that carries a message: notices, warning and info boxes, interpretation cards, and Streamlit's own alerts. A hairline all
+round, a faint tint of the severity on a panel's own ground, and the title in its colour. On the page's ground the
+caution title fell to 4.2:1. In the rail's narrow column a notice stacks. A bar stays only where it marks position or
+data: the open page in the navigation, the top edge of a figure card.
 
 ## 16. State, speed and every screen
 
@@ -303,8 +306,14 @@ its colour. In the rail's narrow column a notice stacks.
 - **Fail softly.** With the source out, show what was saved, say it is saved, and from when. The status chip says
   LIVE only while the market is open; otherwise CLOSED, with the date of the prices.
 - **A control stands where it acts:** one that changes a single page is on that page only.
+- **A row of figures fills its row at every width.** One line if each card gets about 180px; otherwise divided evenly:
+  five as three and two, six as three and three, seven as four and three, and each line filled. Never four and one, never
+  a blank beside the last card (an iPad in landscape ended at 1032 of 1170px). The test is the row's own width, so it
+  holds with the rail open or closed. A number is never broken over two lines.
+- **Turning a tablet leaves nothing behind.** A page turned to landscape looks like one loaded in landscape. Nothing is
+  wider than the page, and `_TURN_GUARD_JS` (ui/theme.py, on every page) has Safari measure again after a turn.
 - **Phones:** headline figures two to a row; with an odd number the *first* takes the full width, so none is left
-  alone (Samhita; Nivesa's Overview still leaves one). Sidebar closed. A swipe that starts on a chart still scrolls
+  alone. Sidebar closed. A swipe that starts on a chart still scrolls
   the page. A chart or its answer is on the first screen.
 - **Desktops:** the main chart and its dates fit the screen at 1366×768.
 - **Readable by everyone:** text at 4.5:1 against its ground (WCAG AA), panel context lines included; a name for
@@ -315,22 +324,19 @@ its colour. In the rail's narrow column a notice stacks.
 
 ## 17. What each member still has to carry
 
-As of 25 Dec 2026. `sweep.js` tags these findings `"next":true`. When a rule has been carried to all twelve, remove
-its row here and the tag there, so that it fails like the rest.
+As of 25 Dec 2026, after the December look was carried to all twelve: heading rows, centred select values, message boxes,
+figures that fill their row, feet for downloads, text at 4.5:1, the kept appearance, sorting and the fixed first column
+are everybody's, and `sweep.js` fails on them like on the rest. What is left is one member's work at a time:
 
-| Rule | Has it | Check |
+| Rule | Has it | Still to do |
 |---|---|---|
-| Heading row at gap 0 | Nivesa (Terminal: own table) | `heading-under-band` |
-| Chosen value centred in a select | **none**: 4px high, in the shared input set; a placeholder is centred | `select-off-centre` |
-| Notices without a left bar | Nivesa | `notice-left-bar` |
-| Buttons and notes on the panel's foot | Nivesa | `download-outside-panel` |
-| Forms as panels | Nivesa (the others have no `st.form` today) | `form-outside-panel` |
-| Phone figures two to a row | Nivesa, Samhita, Swing, Terminal | `phone-cards-stacked` |
-| Text at 4.5:1 | Terminal; elsewhere panel context lines measure about 4.2:1 | `contrast-below-aa` |
-| View survives a refresh | Samhita, Swing, Terminal; Tattva and Sanket in part, by `st.query_params` | by hand (SKILL A7) |
-| Sortable headings, first column kept | Samhita, Swing | by hand |
+| Window, dates and the thing looked at survive a refresh | Samhita, Swing, Terminal; Nivesa (window, account) | the other eight keep the appearance only |
+| Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
+| Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
+| The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
-**Carrying the first and third changes shared code.** Nivesa made them *inside and after* the FIDELITY block, so
-`drift.py` reports Nivesa apart until they are carried. Don't "fix" that by reverting Nivesa: carry its version, with
-the parts that are Nivesa's alone moved above the block. The heading row needs both halves together, or tables lose
-their last 8px: `padding-top: 0` in the CSS and `height=iframe_h` (not `+ 8`) in `render_data_table`.
+**How the shared parts are held.** The styles are the last section of the FIDELITY block ("The December 2026 look"). In
+ui/theme.py: `_TURN_GUARD_JS`, `_page_guards`, `kept_choice`, `keep_choice`, `kept_appearance`. In ui/components.py:
+`panel(actions=…)`, `panel_foot`, `_table_extras` (Samhita and Swing keep their first version, `sortable=True`). The
+Terminal has its own tables and chart: its `turn_guard()`, `.notice` and card grid are in its own files. What is kept in
+the browser is a cookie of letters and digits; a name is kept as a short code, never as itself.

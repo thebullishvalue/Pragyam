@@ -25,9 +25,12 @@ APPS = {  # app: (dir names tried, folder of the app, file holding VERSION)
 THEME_ALL = ["typographic_minus", "_install_typographic_minus", "_minus_chart_text"]
 THEME = ["_chart_theme", "chart_color", "chart_rgba", "panel_bg", "grid_rgba", "chart_layout",
          "apply_default_hover", "_guard_sidebar_popovers", "_fmt_d3", "_zero_unsigned", "_is_2d",
-         "_field_values", "_numeric_floats", "_has_negative", "fix_hover_formats", "_date_hover_format"]
+         "_field_values", "_numeric_floats", "_has_negative", "fix_hover_formats", "_date_hover_format",
+         "kept_choice", "keep_choice", "kept_appearance", "_page_guards"]
 COMP = ["render_sub_header", "render_control_hint", "render_chip", "render_rail_readout",
         "render_info_box", "render_interpretation_card", "_is_numeric_text"]
+# Scripts and patterns held in constants: a function check does not see them.
+CONSTS = {"ui/theme.py": ["_TURN_GUARD_JS", "_POPOVER_GUARD_JS"], "ui/components.py": ["_SIGNED", "_NONZERO"]}
 # Members differ here on purpose or by history: reported, not failed.
 INFO = {"ui/theme.py": ["inject_css", "_palette", "style_axes", "progress_bar"],
         "ui/components.py": ["_fmt_cell", "render_chart_panel", "render_table_panel", "render_data_table",
@@ -89,6 +92,7 @@ for app, (dirs, sub, ver) in APPS.items():
         print("MISSING", app, "is not cloned under", root)
 
 block, blocks, fn, num = {}, {}, collections.defaultdict(dict), {}
+consts = collections.defaultdict(dict)
 for app, (d, sub, ver) in found.items():
     css = read(d, sub + "ui/theme.css")
     crlf, lf = css.count(b"\r\n"), css.count(b"\n") - css.count(b"\r\n")
@@ -103,6 +107,9 @@ for app, (d, sub, ver) in found.items():
         src = read(d, sub + f).decode("utf8").replace("\r\n", "\n")
         for name, h in funcs(src).items():
             fn[(f, name)][app] = h
+        for n in ast.parse(src).body:
+            if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in CONSTS[f]:
+                consts[n.targets[0].id][app] = hashlib.md5(ast.dump(n.value).encode()).hexdigest()[:6]
         m = re.search(r"^_NUM = (.+)$", src, re.M)
         if m:
             num[app] = m[1]
@@ -132,6 +139,11 @@ for app in found:
     if block[app] != usual:
         cut = [set(x.strip() for x in blocks[a].splitlines() if x.strip()) for a in (base, app)]
         print(f"        {app}: {len(cut[1] - cut[0])} lines of its own, {len(cut[0] - cut[1])} of the family's missing (standards.md §17 lists the known ones)")
+for name in [c for cs in CONSTS.values() for c in cs]:
+    lack = [a for a in found if a not in consts[name] and not (a == "Terminal" and name != "_TURN_GUARD_JS")]
+    if lack:
+        fail(f"{name}: absent in {', '.join(lack)}")
+    compare(name, consts[name])
 for name in THEME_ALL + THEME + COMP:
     f = "ui/components.py" if name in COMP else "ui/theme.py"
     have = fn[(f, name)]

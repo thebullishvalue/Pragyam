@@ -7,6 +7,7 @@
 //   widths  default 1920,1440,1280,1024,834,768,600,430,390,360,320      themes  default Paper,Slate
 //   --norun         stay on the landing / skip pressing the rail's primary button
 //   env ONLY_PAGE   visit only pages whose link contains this
+//   env PART=k/n    visit every n-th page from k (0/3, 1/3, 2/3 at once): many pages in parts that each end
 //   env RAIL_DATE   type this date in the rail's first date field before the run (Pragyam: a past date,
 //                   or its Performance page has no history and is never really checked)
 //   env PICK        "current=>option;..." rail selects to change before the run
@@ -17,20 +18,23 @@
 // Findings with "next":true test rules settled in Dec 2026 that most members have not carried yet
 //   (standards.md §17). Drop them with: grep -v '"next":true'. They are:
 //   heading-under-band · select-off-centre · form-outside-panel · download-outside-panel ·
-//   notice-left-bar · phone-cards-stacked · contrast-below-aa (one line per colour pair and page)
+//   notice-left-bar · row-not-filled · row-wrapped-early · lone-last-card · value-broken · table-cut · phone-cards-stacked · contrast-below-aa (one line per colour pair and page)
 // stderr prints "pages N": 0 on an app that has pages means the run never finished, so the result is void.
 const { chromium } = require('playwright');
 
 function CHECK() {
   const SCALE = [9, 10, 11, 12, 13, 15, 19, 24, 32];
   const F = []; const W = innerWidth;
-  const rgb = s => { const m = (s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const rgb = s => { const k = (s || '').match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/); if (k) return { r: k[1] * 255, g: k[2] * 255, b: k[3] * 255, a: k[4] === undefined ? 1 : +k[4] };   // what color-mix() computes to
+    const m = (s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const contrast = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
   const effBg = (el, win) => {
-    for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgb(win.getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; }
-    if (win !== window) { const fr = [...document.querySelectorAll('iframe')].find(f => f.contentWindow === win); if (fr) return effBg(fr, window); }   // a transparent frame shows the page behind it
-    const app = document.querySelector('[data-testid="stApp"]'); return (app && rgb(getComputedStyle(app).backgroundColor)) || { r: 255, g: 255, b: 255 };
+    const under = [];   // a tint is what it makes of the ground under it
+    const blend = g => under.reverse().reduce((b, c) => ({ r: c.r * c.a + b.r * (1 - c.a), g: c.g * c.a + b.g * (1 - c.a), b: c.b * c.a + b.b * (1 - c.a), a: 1 }), g);
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgb(win.getComputedStyle(e).backgroundColor); if (!c || !(c.a > 0)) continue; if (c.a > 0.98) return blend(c); under.push(c); }
+    if (win !== window) { const fr = [...document.querySelectorAll('iframe')].find(f => f.contentWindow === win); if (fr) return blend(effBg(fr, window)); }   // a transparent frame shows the page behind it
+    const app = document.querySelector('[data-testid="stApp"]'); return blend((app && rgb(getComputedStyle(app).backgroundColor)) || { r: 255, g: 255, b: 255 });
   };
   const where = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const k = [...(e.classList || [])].find(c => c.startsWith('st-key-')); if (k) return k; } return ''; };
   const tag = el => el.tagName.toLowerCase() + [...(el.classList || [])].filter(c => !/^(st-emotion|e[a-z0-9]{5,}|st-[a-z]{1,3}$)/.test(c)).slice(0, 2).map(c => '.' + c).join('');
@@ -106,33 +110,51 @@ function CHECK() {
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) push('button-overflow', el, el.innerText);
   }
   // ── the rules of Dec 2026 (standards.md §17) ──
-  const next = (check, el, text, extra) => push(check, el, text, { next: true, ...(extra || {}) });
   const shown = el => { const q = el.getBoundingClientRect(); return q.width > 0 && q.height > 0 && visible(el, window); };
   for (const pn of main.querySelectorAll('[class*="st-key-panel-"]')) {      // a table's heading row starts where the band above it ends
     const hd = pn.querySelector('.panel-hdr'), f = pn.querySelector('iframe'); if (!hd || !f || !shown(hd) || !shown(f)) continue;
     let th = null; try { th = f.contentDocument.querySelector('thead th'); } catch (e) { } if (!th) continue;
-    const gap = f.getBoundingClientRect().top + th.getBoundingClientRect().top - hd.getBoundingClientRect().bottom;
-    if (gap < -1 || (gap > 1 && gap < 40)) next('heading-under-band', pn, hd.innerText, { gap: +gap.toFixed(1) });
+    const gap = f.getBoundingClientRect().top + th.getBoundingClientRect().top - (hd.closest('[class*="st-key-panelrow-"]') || hd).getBoundingClientRect().bottom;   // the band may also hold the window strip
+    if (gap < -1 || (gap > 1 && gap < 40)) push('heading-under-band', pn, hd.innerText, { gap: +gap.toFixed(1) });
   }
   for (const sel of document.querySelectorAll('[data-testid="stMain"] [data-baseweb="select"]' + (sbOpen ? ', [data-testid="stSidebar"] [data-baseweb="select"]' : ''))) {
     if (!shown(sel) || sel.querySelector('[data-baseweb="tag"]')) continue;
     const n = document.createTreeWalker(sel, NodeFilter.SHOW_TEXT).nextNode(); if (!n) continue;
     const g = document.createRange(); g.selectNodeContents(n); const a = g.getBoundingClientRect(), q = (sel.firstElementChild || sel).getBoundingClientRect();
-    const off = (a.top + a.bottom - q.top - q.bottom) / 2; if (Math.abs(off) > 1.5) next('select-off-centre', sel, n.textContent, { off: +off.toFixed(1) });
+    const off = (a.top + a.bottom - q.top - q.bottom) / 2; if (Math.abs(off) > 1.5) push('select-off-centre', sel, n.textContent, { off: +off.toFixed(1) });
   }
   for (const [q, name] of [['[data-testid="stForm"]', 'form-outside-panel'], ['[data-testid="stDownloadButton"]', 'download-outside-panel']])
     for (const el of main.querySelectorAll(q)) if (shown(el) && !el.closest('[class*="st-key-panel-"], [class*="st-key-panelrow-"], [class*="st-key-filterbar"]')) next(name, el, el.innerText);
-  for (const el of main.querySelectorAll('.notice')) { const cs = getComputedStyle(el); if (shown(el) && parseFloat(cs.borderLeftWidth) > parseFloat(cs.borderRightWidth)) next('notice-left-bar', el, el.innerText); }
+  for (const el of main.querySelectorAll('.notice, .warning-box, .hero-limit, .info-box, .interp-card, [data-testid="stAlertContainer"]')) { const cs = getComputedStyle(el); if (shown(el) && parseFloat(cs.borderLeftWidth) > parseFloat(cs.borderRightWidth)) push('notice-left-bar', el, el.innerText); }
+  // a wrapped row of figures leaves no blank beside its last card, on any line
+  for (const row of main.querySelectorAll('[data-testid="stHorizontalBlock"]')) {
+    const cols = [...row.children].filter(shown); if (cols.length < 2 || !cols.every(c => c.querySelector('.metric-card')) || row.querySelector('[data-testid="stHorizontalBlock"]')) continue;
+    const R = row.getBoundingClientRect(), lines = {}; for (const c of cols) { const q = c.getBoundingClientRect(); const k = Math.round(q.top / 8); lines[k] = Math.max(lines[k] || 0, q.right); }
+    const g = parseFloat(getComputedStyle(row).columnGap) || 16, n = cols.length, tops = cols.map(c => Math.round(c.getBoundingClientRect().top / 8)), per = Object.values(tops.reduce((a, t) => (a[t] = (a[t] || 0) + 1, a), {}));
+    if (per.length > 1 && (R.width - g * (n - 1)) / n >= 182) push('row-wrapped-early', row, cols[0].innerText, { cards: n, lines: per.join('+'), each: Math.round((R.width - g * (n - 1)) / n) });
+    if (per.length > 1 && per[per.length - 1] === 1 && per[0] > 1) push('lone-last-card', row, cols[n - 1].innerText, { lines: per.join('+') });
+    const blank = Math.max(...Object.values(lines).map(x => R.right - x)); if (blank > 24) push('row-not-filled', row, cols[0].innerText, { cards: cols.length, blank: Math.round(blank) });
+  }
+  for (const v of main.querySelectorAll('.metric-card h2, .hero-value, .cb-quote .px')) {   // a number is never cut in two
+    if (!shown(v)) continue; const wk = document.createTreeWalker(v, NodeFilter.SHOW_TEXT);
+    for (let n = wk.nextNode(); n; n = wk.nextNode()) for (const m of n.textContent.matchAll(/\S*\d\S*/g)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length);
+      if (new Set([...g.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) push('value-broken', v, m[0]); }
+  }
+  for (const f of main.querySelectorAll('[class*="st-key-panel-"] iframe')) {   // the last row of a table shows whole
+    if (!shown(f)) continue; const pn = f.closest('[class*="st-key-panel-"]').getBoundingClientRect(), q = f.getBoundingClientRect(); let sc = null; try { sc = f.contentDocument.querySelector('.tt-scroll'); } catch (e) { }
+    if (q.bottom > pn.bottom + 1 || (sc && sc.getBoundingClientRect().bottom > q.height + 1)) push('table-cut', f, '', { by: Math.round(Math.max(q.bottom - pn.bottom, sc ? sc.getBoundingClientRect().bottom - q.height : 0)) });
+  }
   if (W <= 640) for (const row of main.querySelectorAll('[data-testid="stHorizontalBlock"]')) {
     const cards = [...row.children].filter(c => c.querySelector('.metric-card') && shown(c)); if (cards.length < 4) continue;
-    if (cards.filter(c => c.getBoundingClientRect().width > 0.7 * row.getBoundingClientRect().width).length > 1) next('phone-cards-stacked', row, cards[0].innerText, { cards: cards.length });
+    if (cards.filter(c => c.getBoundingClientRect().width > 0.7 * row.getBoundingClientRect().width).length > 1) push('phone-cards-stacked', row, cards[0].innerText, { cards: cards.length });
   }
   const pairs = new Set();
   for (const [el, win] of textEls) {
+    if (el.closest('[role="slider"], [data-testid="stSliderThumbValue"]')) continue;   // it stands above the handle it is a child of
     const cs = win.getComputedStyle(el); const col = rgb(cs.color), bg = effBg(el, win); if (!col || col.a <= 0.4 || parseFloat(cs.fontSize) >= 24) continue;
     if (/Material|Symbols/i.test(cs.fontFamily) || el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"], label:has(input:disabled)') || el.querySelector(':disabled')) continue;
     const cr = contrast(col, bg), k = [col.r, col.g, col.b, bg.r, bg.g, bg.b].join();
-    if (cr < 4.5 && !pairs.has(k)) { pairs.add(k); next('contrast-below-aa', el, el.innerText, { ratio: +cr.toFixed(2), fg: `${col.r},${col.g},${col.b}`, bg: `${bg.r},${bg.g},${bg.b}` }); }
+    if (cr < 4.5 && !pairs.has(k)) { pairs.add(k); push('contrast-below-aa', el, el.innerText, { ratio: +cr.toFixed(2), fg: `${col.r},${col.g},${col.b}`, bg: `${bg.r},${bg.g},${bg.b}` }); }
   }
   // Streamlit chrome the family hides
   const dep = document.querySelector('[data-testid="stAppDeployButton"], [data-testid="stToolbarActions"] button');
@@ -185,7 +207,7 @@ function CHECK() {
     await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
     await runIt();
   }
-  const pages = (await navPages()).filter(h => !process.env.ONLY_PAGE || (h || '').includes(process.env.ONLY_PAGE));
+  const pages = (await navPages()).filter(h => !process.env.ONLY_PAGE || (h || '').includes(process.env.ONLY_PAGE)).filter((h, i) => { const [k, n] = (process.env.PART || '0/1').split('/').map(Number); return i % n === k; });
   console.error('pages', pages.length);
   for (const theme of themes) {
     await p.setViewportSize({ width: 1440, height: 900 }); await openRail();

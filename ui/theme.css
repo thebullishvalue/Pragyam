@@ -107,7 +107,7 @@
     --ink:           #E6EAF1;   /* 15.6:1 */
     --ink-secondary: #AEB8C7;   /*  9.4:1 */
     --ink-tertiary:  #8B95A6;   /*  6.2:1 */
-    --ink-quaternary:#737D8E;   /*  4.5:1 */
+    --ink-quaternary:#7A8496;   /*  4.5:1 */
 
     /* Semantic — each carries a claim, never decoration. Muted, not vivid:
        the previous set was the stock Tailwind-500 ramp (#10B981/#EF4444/
@@ -3325,12 +3325,13 @@ html body [data-testid="stSidebar"] [data-testid="stButtonGroup"] button { lette
 [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stElementContainer"] .stPlotlyChart) [data-testid="stMarkdownContainer"]:has(> .panel-hdr) {
     margin-bottom: 0 !important;
 }
-/* A table under a header row that also holds the window strip started 10px
-   below the band (the iframe's 8px inset plus its scroller's 2px), where under
-   a plain header the inset tucks beneath the band. The same tuck here, so the
-   column headings sit directly on the band's rule in every panel. */
-[class*="st-key-panel-"] > [data-testid="stLayoutWrapper"]:has([class*="st-key-panelrow-"]) + [data-testid="stElementContainer"]:has(iframe) {
-    margin-top: calc(-1 * var(--s2)) !important;
+/* A table's heading row starts where the band above it ends, in every panel. It had been drawn 8px higher, under
+   the band, so the headings sat against its rule with all their air below them. (render_data_table gives the frame
+   exactly the table's height, so the inset goes from both.) */
+[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> [data-testid="stIFrame"]),
+[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> iframe) { padding-top: 0 !important; }
+[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stElementContainer"] iframe) [data-testid="stMarkdownContainer"]:has(> .panel-hdr) {
+    margin-bottom: 0 !important;
 }
 
 /* ─── TYPOGRAPHY — every label in the system's own faces ───────────────
@@ -3713,6 +3714,8 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
     padding: 0 var(--s3) !important; line-height: normal !important;
 }
 [data-testid="stTextArea"] textarea { padding: var(--s2) var(--s3) !important; line-height: 1.5 !important; }
+/* The chosen value sits in a box 22px high; at a line of 15.4px it stood 4px above the middle, and the prompt did not. */
+[data-testid="stSelectbox"] [data-baseweb="select"] div[value] { line-height: 22px !important; }
 [data-testid="stSelectbox"] [data-baseweb="select"] :is(div[value], span, input),
 [data-testid="stMultiSelect"] [data-baseweb="select"] input,
 :is([data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stNumberInput"]) input,
@@ -3806,3 +3809,137 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 [data-baseweb="calendar"] [data-baseweb="select"] :is(div, span, svg),
 [data-baseweb="calendar"] [data-baseweb="button"] svg { color: var(--ink-secondary) !important; }
 }
+
+/* ═══ THE DECEMBER 2026 LOOK ═══════════════════════════════════════════════════════
+   Settled in Nivesa 4.2 and 4.3, carried to every member (parivar standards §14 to §16). */
+
+/* ── A message box has no accent bar ──────────────────────────────────────────────
+   A hairline all round, a faint tint of the severity on a panel's own ground (on the page's, the
+   title fell to 4.2:1), the title in its colour. The bar on
+   the left said the same thing a third time, and louder than the message. */
+.notice, .warning-box, .hero-limit, [data-testid="stAlertContainer"] {
+    border-left-width: 1px !important; border-left-color: var(--line) !important;
+}
+.hero-limit { border: 1px solid var(--line) !important; border-radius: var(--r-md, 6px); }
+.notice.warning, .warning-box, .hero-limit { background: color-mix(in srgb, var(--caution) 8%, var(--surface-1)); }
+.notice.info    { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)); }
+.notice.danger, .notice.error { background: color-mix(in srgb, var(--short) 8%, var(--surface-1)); }
+.notice.danger .n-title, .notice.error .n-title { color: var(--short); }
+.notice.success { background: color-mix(in srgb, var(--long) 8%, var(--surface-1)); }
+.notice.success .n-title { color: var(--long); }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)) !important; }
+[data-testid="stSidebar"] .notice { grid-template-columns: 1fr; gap: var(--s1); }
+
+/* ── A row of figures fills its row ───────────────────────────────────────────────
+   Cards that did not fit wrapped at the width they had: on an iPad five became four and one,
+   and the page beside them was blank (measured at 1194px: the last card ended at 1032 of
+   1170; in portrait, 416 of 594 used). Now a row that does not fit is divided evenly (five
+   as three and two) and each line is filled. An odd number on a phone gives the first card the
+   full width, so none is left alone. The test is the row's own width, not the screen's, so it
+   holds with the rail open or closed: (X - 100%) * 999 is huge below X and negative above it.
+   Only rows of figures: a card first and last, and no chart, table or inner row between them. */
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)) {
+    --t2: calc((100% - 1rem) / 2 - 0.5px); --t3: calc((100% - 2rem) / 3 - 0.5px); --t4: calc((100% - 3rem) / 4 - 0.5px);
+    --two: min(var(--t2), (540px - 100%) * 999);
+    display: flex; flex-wrap: wrap; align-items: stretch;   /* a member may lay its rows out as a grid */
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(3):last-child) {
+    --track: max(var(--t3), var(--two)); --lead: min(100%, (540px - 100%) * 999);
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(4):last-child) {
+    --track: max(var(--t4), min(var(--t2), (752px - 100%) * 999));
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(5):last-child) {
+    --track: max((100% - 4rem) / 5 - 0.5px, min(var(--t3), (974px - 100%) * 999), var(--two)); --lead: min(100%, (540px - 100%) * 999);
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(6):last-child) {
+    --track: max((100% - 5rem) / 6 - 0.5px, min(var(--t3), (1130px - 100%) * 999), var(--two));
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(7):last-child) {
+    --track: max((100% - 6rem) / 7 - 0.5px, min(var(--t4), (1328px - 100%) * 999), min(var(--t2), (752px - 100%) * 999)); --lead: min(100%, (752px - 100%) * 999);
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(8):last-child) {
+    --track: max((100% - 7rem) / 8 - 0.5px, min(var(--t4), (1520px - 100%) * 999), min(var(--t2), (752px - 100%) * 999));
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)):has(> [data-testid="stColumn"]:nth-child(2)):not(:has(> [data-testid="stColumn"]:nth-child(9))) > [data-testid="stColumn"] {
+    flex: 1 1 var(--track, var(--t2)) !important; min-width: 0 !important; width: auto !important;
+}
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)):has(> [data-testid="stColumn"]:nth-child(2)):not(:has(> [data-testid="stColumn"]:nth-child(9))) > [data-testid="stColumn"]:first-child {
+    flex-basis: max(var(--track, var(--t2)), var(--lead, 0px)) !important;
+}
+@media (max-width: 640px) {
+    [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card) { gap: var(--s3) !important; }
+    [data-testid="stColumn"] .metric-card { padding: var(--s3); }
+    [data-testid="stColumn"] .metric-card .label { letter-spacing: 0.08em; margin-bottom: var(--s2); }
+    [data-testid="stColumn"] .metric-card h2 { font-size: var(--fs-lg); }
+}
+
+/* ── One foot ─────────────────────────────────────────────────────────────────────
+   Whatever is pressed in a panel stands on the band that closes it: a table's downloads, a
+   form's button. What it is about is on the left, the buttons on the right (panel_foot). */
+[class*="st-key-footband-"] {
+    padding: var(--s3) var(--s4) !important; border-top: 1px solid var(--line); background: var(--surface-2);
+    gap: var(--s3) !important; min-height: 0 !important;
+}
+[class*="st-key-footband-"] > [data-testid="stElementContainer"]:has(.foot-note) { flex: 1 1 20rem !important; min-width: 0 !important; width: auto !important; }
+[class*="st-key-footband-"] [data-testid="stMarkdownContainer"]:has(> .foot-note) { margin-bottom: 0 !important; }
+[class*="st-key-footband-"] > [data-testid="stElementContainer"] { align-self: center !important; }
+.foot-note { font-family: var(--mono); font-size: var(--fs-2xs); line-height: 1.6; color: var(--ink-tertiary); text-wrap: pretty; max-width: 100ch; }
+
+/* A form in its panel: the panel is the frame, so the form draws none of its own. */
+[class*="st-key-formbody-"] { padding: var(--s4) !important; gap: var(--s4) !important; }
+[class*="st-key-formbody-"] [data-testid="stForm"] { border: 0 !important; border-radius: 0 !important; padding: 0 !important; background: transparent; }
+[class*="st-key-panel-form-"] [data-testid="stMarkdownContainer"]:has(> .panel-hdr) { margin-bottom: 0 !important; }
+[class*="st-key-formbody-"] [class*="st-key-footband-"] {
+    margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s4)) !important; width: calc(100% + 2 * var(--s4)) !important; max-width: none !important;
+}
+/* Always last, so a refusal said after the button is read above it, beside the fields it is about. */
+[class*="st-key-formbody-"] [data-testid="stForm"] :has(> [class*="st-key-footband-"]) { order: 9; overflow: visible !important; }
+
+/* A figure the form works out: a field's caption and height, with no well, as it is not typed. */
+.readout { padding-top: 2px; display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); }
+.readout .k { font-size: var(--fs-3xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-quaternary); line-height: 20px; }
+.readout .v { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); height: 40px; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+
+/* A refusal or a check, said beside the control it is about (it is in the notice rail as well). */
+.said {
+    font-family: var(--sans); font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-secondary); text-wrap: pretty;
+    margin: var(--s1) 0 var(--s3);
+}
+.said b { color: var(--said); font-weight: 600; margin-right: var(--s1); }
+.said-danger { --said: var(--short); }
+.said-warning { --said: var(--caution); }
+.said-success { --said: var(--long); }
+
+:root { --accent-solid: #436ED3; --accent-ink: #7199F6; }   /* Paper sets its own, in ui/theme.py */
+/* A chip stands on a panel's own ground: on a header band its tint let the grey through, and "Oversold" read at 4.2:1.
+   Words in the accent on the accent's tint take a lighter accent in Slate, for the same reason. */
+.chip-accent, .intel-method-pill { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 8%, var(--surface-1)); }
+.chip-success { background: color-mix(in srgb, var(--long) 8%, var(--surface-1)); }
+.chip-danger  { background: color-mix(in srgb, var(--short) 8%, var(--surface-1)); }
+.chip-warning { background: color-mix(in srgb, var(--caution) 8%, var(--surface-1)); }
+.chip-info    { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)); }
+/* A name from the code, such as a setting, is in the data face, not Streamlit's own. */
+[data-testid="stAppViewContainer"] :is(code, pre) { font-family: var(--mono) !important; }
+/* White on the Slate accent read at 3.8:1; the button is a shade deeper than the accent it is named for. */
+html body [data-testid^="stBaseButton-primary"]:not(:hover):not(:disabled),
+html body [data-testid^="stBaseButton-primary"]:hover:not(:disabled) { background: var(--accent-solid) !important; border-color: var(--accent-solid) !important; }
+/* A primary button with nothing to act on reads as off, in both appearances. */
+html body [data-testid^="stBaseButton-primary"]:disabled {
+    background: var(--surface-1) !important; border-color: var(--line) !important; cursor: not-allowed;
+}
+html body [data-testid^="stBaseButton-primary"]:disabled p { color: var(--ink-tertiary) !important; }
+@media (max-width: 760px) {
+    [class*="st-key-footband-"] { flex-direction: column !important; align-items: stretch !important; }
+    [class*="st-key-footband-"] > [data-testid="stElementContainer"], [class*="st-key-footband-"] > [data-testid="stElementContainer"]:has(.foot-note),
+    [class*="st-key-footband-"] button { width: 100% !important; flex: none !important; }
+}
+
+/* A wait message's words take the line's own type (they kept Streamlit's, at 16px). */
+[data-testid="stSpinner"] :is([data-testid="stMarkdownContainer"], p) { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; }
+
+/* ── Turning a tablet ─────────────────────────────────────────────────────────────
+   Nothing may be wider than the page: Safari on an iPad keeps the zoom it chose for a page
+   that was, and a turn to landscape then leaves blank at the side (see the turn guard in
+   ui/theme.py, which makes it measure again). */
+html, body { max-width: 100%; overflow-x: clip; }

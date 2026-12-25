@@ -16,6 +16,8 @@ import pandas as pd
 import streamlit as st
 
 from ui.components import (
+    panel,
+    panel_foot,
     render_empty_state,
     render_note,
     render_section_header,
@@ -256,16 +258,19 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                         f"**{len(_kept)} instrument(s) are not funded in this book and keep the "
                         f"quantity in your file**, so importing it still orders them: "
                         f"{', '.join(_kept)}. Remove them if you want only this book.")
-                for _i, (fname, payload, _c, _s, err) in enumerate(results):
-                    if payload is not None and err is None:
-                        st.download_button(
-                            label=f"Download {fname}",
-                            data=payload,
-                            file_name=f"updated_{fname}",
-                            mime="application/json",
-                            use_container_width=True,
-                            key=f"broker_sync_dl_{_i}_{fname}",
-                        )
+                _ready = [(_i, fname, payload) for _i, (fname, payload, _c, _s, err) in enumerate(results)
+                          if payload is not None and err is None]
+                if _ready:
+                    with panel("broker-files", context=f"Updated templates · {len(_ready)} to import"), \
+                            panel_foot("broker-files", "Your files, with this book's quantities."):
+                        for _i, fname, payload in _ready:
+                            st.download_button(
+                                label=f"Download {fname}",
+                                data=payload,
+                                file_name=f"updated_{fname}",
+                                mime="application/json",
+                                key=f"broker_sync_dl_{_i}_{fname}",
+                            )
 
     # ── Full-width METHOD card (Obsidian Quant fidelity) — mirrors the
     #    Intelligence tab's method card: header + pill + lede + tile grid.

@@ -13,6 +13,7 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
 - `scripts/sweep.js`: measures type, contrast, clipping, overflow and whole words at eleven widths.
+- `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
 - `scripts/walk.js`: full-height screenshots, number and text scans, every chart's hover.
 - `scripts/slice.py`, `scripts/measure.js`: cut screenshots to read; measure an alignment.
 
@@ -128,8 +129,10 @@ for t in Paper Slate; do for w in 1440,1024 834,390 1920,1280,768 600,430,360,32
   NODE_PATH=$(npm root -g) node sweep.js 8651 $w $t > sweep-$t-$w.jsonl 2> sweep-$t-$w.err & done; done; wait
 tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":true}, with the page count you expect
 ```
-- Lines with `"next":true` test the newest rules, which most members have not carried (standards §17). In an audit,
-  list them apart, as carries to propose. Without them: `grep -hv '"next":true' sweep-*.jsonl`.
+- **Many pages (Nivesa: 23): split them too**, `PART=0/2` and `PART=1/2`. A part stopped by a time limit has no `done`
+  line and is void, however clean it looks.
+- **Then turn a tablet**: `node turn.js 8651 ",page,page"`. SAME for every line; VOID means the page never drew. Safari
+  on a real iPad can keep its old zoom, which nothing here shows: ask the owner to try it, and say so in the report.
 - **A clean result counts only if the pages were reached.** The scanners once called four apps clean without
   getting past their run. Check the page count, the `done` line and a screenshot of each page. In the report,
   name what was not reached.
@@ -140,6 +143,8 @@ tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":t
 - Every output line is a candidate defect. Read the `alerts` lines: they are the app's own warnings.
 
 ### A6. Look at the screenshots
+- **A clean sweep is not a look.** It once passed a wide desktop with four cards two by two, because no space was left
+  blank. Look at a row of 4, 5 and 6 cards at 1440, 1194 and 834 before calling a layout done.
 - The walker misses layout defects: misalignment, a button at the wrong place, a column that should be
   right-aligned, an empty cell, a truncated column, a legend over a plot.
 - Run `$S/venv/bin/python slice.py shots` and read the slices.
@@ -204,8 +209,9 @@ Drive the forms and dialogs with small Playwright scripts:
 5. Ask once, for all of them: "Want me to push these N branches to main?". On "Push", fast-forward each and
    report every new main hash.
 
-**Carrying the December 2026 look** (standards §17): one row of that table at a time, not all at once. Take the
-code from the member named there, run `sweep.js` before and after in each app, and update the table in the same release.
+**A shared change is patched by one script, from each member's committed state,** so it can be corrected and run again on
+all twelve: that is how the December 2026 look was carried. Line endings differ (`drift.py` checks them), so patch bytes.
+Run `drift.py` on the result before opening a browser.
 
 ## Procedure C: a new member joins
 1. Attach the repo (`add_repo`) and clone it. Read all of it.
@@ -237,6 +243,16 @@ copy it to all, on branches, and ask before main.
 - A scanner that has never failed proves nothing: when you write or change one, run it on the version before
   the fix, or on a planted defect, and see it fail.
 - A blank band in a screenshot is often a chart still drawing. Look again before reporting it.
+- **Two runs that agree can both be empty.** A comparison (turned against fresh, before against after) must check that
+  both pages drew, or a dead server reads SAME.
+- **More `:has()` wins over a later rule.** A general rule with four of them outranked the ones for each number of cards.
+  Give the general value as the fallback, `var(--track, …)`, not as a declaration of its own.
+- **Look for a token's name before adding it.** A new `--accent-fill` for buttons would have painted every hovered and
+  ticked row solid blue: the name was taken, for a tint.
+- **Measuring contrast:** `color-mix()` computes to `color(srgb …)`, not `rgb(…)`, and a tint is what it makes of the
+  ground under it. A scanner that skips either one reports false faults and misses real ones.
+- **Don't watch `innerWidth`** to notice a turn: a pinch changes it on an iPad, and the page would undo a reader's zoom.
+- A pattern for signed numbers must allow a currency mark: "-₹11,800" passed as text in 700 cells.
 - Playwright on phone widths: set the viewport, then reload; also turn portrait to landscape and back,
   because Plotly keeps margins from the old width.
 - A crash during an audit may be the test setup. Reproduce it with the app's own command first.
