@@ -528,6 +528,16 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.5.2] - 2026-12-26
+### Changed
+- **A refresh keeps the weighting style, the universe and its index.** It used to come back at the default.
+  Unlike a date it stays until you change it. The names of an uploaded list are not kept: a Custom List asks
+  for its file again.
+
+### Fixed
+- **"Today" is India's date, at any hour.** It was the server's, so where the server keeps UTC the app opened
+  on yesterday until 05:30.
+
 ## [13.5.1] - 2026-12-25
 ### Changed
 - **A refresh keeps the analysis date.** It lasts until the end of the day it was chosen on: tomorrow the app

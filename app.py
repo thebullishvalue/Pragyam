@@ -66,7 +66,7 @@ from logger_config import get_console
 log = get_console()
 
 from metrics import get_metrics
-from ui.theme import inject_css, keep_day, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+from ui.theme import inject_css, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
 from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec,
                        unfunded_symbols)
 from ui.tabs import (
@@ -102,9 +102,14 @@ from backdata import (
     MAX_INDICATOR_PERIOD,
 )
 from universe import (
+    INDEX_KEYS,
+    UNIVERSE_OPTIONS,
+    get_default_index,
+    get_index_options,
     resolve_universe,
     render_universe_selector,
 )
+from clock import today_ist
 from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
                  MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
 
@@ -167,7 +172,11 @@ def theme_choice() -> str:
 # up, some do not" looks like.
 st.session_state["theme"] = "light" if theme_choice() == "Paper" else "dark"
 inject_css(theme=st.session_state["theme"])
-keep_day("pragyam_date", "analysis_date", datetime.now().date(), date(2000, 1, 1))   # _EARLIEST_ANALYSIS_DATE
+keep_pick("pragyam_style", "style_pick", STYLE_LABELS, STYLE_LABELS[0])      # Equal Weight: nothing measured beat it reproducibly
+keep_pick("pragyam_universe", "universe_pick", UNIVERSE_OPTIONS, UNIVERSE_OPTIONS[0])
+for _u, _k in INDEX_KEYS.items():
+    keep_pick(f"pragyam_{_k}", _k, get_index_options(_u), get_default_index(_u))
+keep_day("pragyam_date", "analysis_date", today_ist(), date(2000, 1, 1))   # _EARLIEST_ANALYSIS_DATE
 # The terminal's masthead, once per process; library output joins the run trace.
 from logger_config import capture_library_output
 capture_library_output()
@@ -1612,7 +1621,7 @@ def main():
             # the last date it accepted — on a fresh session, today — so the
             # run was curated today and Performance had nothing to measure.
             min_value=_EARLIEST_ANALYSIS_DATE,
-            max_value=datetime.now().date(),
+            max_value=today_ist(),
             help=("The snapshot the book is curated as of — any day from "
                   f"{_EARLIEST_ANALYSIS_DATE:%d %b %Y} to today. A date before a "
                   "universe's history begins builds no book, and the run says so."),
@@ -1632,7 +1641,7 @@ def main():
             # achieve.
             "Weighting method",
             options=STYLE_LABELS,
-            index=0,                      # Equal Weight — nothing measured beat it reproducibly
+            key="style_pick",             # set by keep_pick at the top of the run; Equal Weight at first
             help=(
                 "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
                 "return covariance, and Equal Weight reads nothing at all. Trend Reversal "

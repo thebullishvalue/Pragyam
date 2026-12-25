@@ -28,7 +28,7 @@ THEME = ["_chart_theme", "chart_color", "chart_rgba", "panel_bg", "grid_rgba", "
          "_field_values", "_numeric_floats", "_has_negative", "fix_hover_formats", "_date_hover_format",
          "kept_choice", "keep_choice", "kept_appearance", "_page_guards"]
 # Only the members that need them have these; where they are, they are one version.
-SHARED = ["keep_view", "keep_day"]
+SHARED = ["keep_view", "keep_day", "keep_pick", "keep_columns", "kept_columns"]
 COMP = ["render_sub_header", "render_control_hint", "render_chip", "render_rail_readout",
         "render_info_box", "render_interpretation_card", "_is_numeric_text"]
 # Scripts and patterns held in constants: a function check does not see them.

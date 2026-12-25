@@ -37,7 +37,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.5.1"
+VERSION = "v13.5.2"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -761,6 +761,24 @@ def keep_day(name: str, key: str, today: _date, first: _date, default: "_date | 
         ss[seen] = (ss[key], today)
     if isinstance(ss[key], _date):
         keep_choice(name, f"{ss[key]:%Y%m%d}-{ss[seen][1]:%Y%m%d}")
+
+
+def keep_pick(name: str, key: str, options, default) -> None:
+    """Carry the select box ``key`` over a refresh. Call at the top of every run.
+
+    Unlike ``keep_view`` it sets the box: the box itself takes no ``index``. A box that was off the
+    page for a run (another mode, another universe) gets its choice back too.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    options = list(options)
+    if ss.get(key) not in options:
+        last = ss.get(seen)
+        if seen not in ss:
+            code = kept_choice(name)
+            last = next((o for o in options if code and re.sub(r"[^A-Za-z0-9_-]", "", str(o)) == code), None)
+        ss[key] = last if last in options else default
+    ss[seen] = ss[key]
+    keep_choice(name, ss[seen])
 
 
 def _page_guards(theme: str) -> None:
