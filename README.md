@@ -86,7 +86,7 @@ is cached.
 
 ## The Pragyam Family
 
-Eleven Streamlit applications built on one design system and one set of components, so a
+Twelve Streamlit applications built on one design system and one set of components, so a
 panel, a table, a chart or a number reads the same in each.
 
 | Product | What it is |
@@ -95,6 +95,7 @@ panel, a table, a chart or a number reads the same in each.
 | [**Nishkarsh**](https://github.com/thebullishvalue/Nishkarsh) | Nifty 50 inference: a top-down forecast and bottom-up breadth, read as one |
 | [**Arthagati**](https://github.com/thebullishvalue/Arthagati) | Valuation-anchored market sentiment, tested on data it never saw |
 | [**Vyapti**](https://github.com/thebullishvalue/Vyapti) | Market breadth: where participation stands, which way it moves, and what that has meant |
+| [**Aarambh**](https://github.com/thebullishvalue/Aarambh) | Fair value for the NIFTY 50 PE, how unusual the gap is, and what that has been worth |
 | **Pragyam** · *this repository* | Portfolio curation that spreads risk rather than predicting returns |
 | [**Sanket**](https://github.com/thebullishvalue/Sanket) | A momentum book to run, and two tested signals to read |
 | [**Vaaydo**](https://github.com/thebullishvalue/Vaaydo) | An F&O trade screener on option positioning, with futures tickets |
