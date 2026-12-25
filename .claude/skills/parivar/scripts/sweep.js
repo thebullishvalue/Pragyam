@@ -14,6 +14,10 @@
 // Checks: ascii-minus · font-off-scale · font-family · text-low-contrast · chart-text-low-contrast ·
 //   chart-font-off-scale · text-ellipsis · text-clipped · past-edge · page-overflow-x ·
 //   dark-surface-on-paper · panel-title-wrap · word-broken · button-overflow · streamlit-chrome
+// Findings with "next":true test rules settled in Dec 2026 that most members have not carried yet
+//   (standards.md §17). Drop them with: grep -v '"next":true'. They are:
+//   heading-under-band · select-off-centre · form-outside-panel · download-outside-panel ·
+//   notice-left-bar · phone-cards-stacked · contrast-below-aa (one line per colour pair and page)
 // stderr prints "pages N": 0 on an app that has pages means the run never finished, so the result is void.
 const { chromium } = require('playwright');
 
@@ -100,6 +104,35 @@ function CHECK() {
       for (const m of n.textContent.matchAll(/\S+/g)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length);
         if (new Set([...g.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) push('word-broken', el, m[0]); } }
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) push('button-overflow', el, el.innerText);
+  }
+  // ── the rules of Dec 2026 (standards.md §17) ──
+  const next = (check, el, text, extra) => push(check, el, text, { next: true, ...(extra || {}) });
+  const shown = el => { const q = el.getBoundingClientRect(); return q.width > 0 && q.height > 0 && visible(el, window); };
+  for (const pn of main.querySelectorAll('[class*="st-key-panel-"]')) {      // a table's heading row starts where the band above it ends
+    const hd = pn.querySelector('.panel-hdr'), f = pn.querySelector('iframe'); if (!hd || !f || !shown(hd) || !shown(f)) continue;
+    let th = null; try { th = f.contentDocument.querySelector('thead th'); } catch (e) { } if (!th) continue;
+    const gap = f.getBoundingClientRect().top + th.getBoundingClientRect().top - hd.getBoundingClientRect().bottom;
+    if (gap < -1 || (gap > 1 && gap < 40)) next('heading-under-band', pn, hd.innerText, { gap: +gap.toFixed(1) });
+  }
+  for (const sel of document.querySelectorAll('[data-testid="stMain"] [data-baseweb="select"]' + (sbOpen ? ', [data-testid="stSidebar"] [data-baseweb="select"]' : ''))) {
+    if (!shown(sel) || sel.querySelector('[data-baseweb="tag"]')) continue;
+    const n = document.createTreeWalker(sel, NodeFilter.SHOW_TEXT).nextNode(); if (!n) continue;
+    const g = document.createRange(); g.selectNodeContents(n); const a = g.getBoundingClientRect(), q = (sel.firstElementChild || sel).getBoundingClientRect();
+    const off = (a.top + a.bottom - q.top - q.bottom) / 2; if (Math.abs(off) > 1.5) next('select-off-centre', sel, n.textContent, { off: +off.toFixed(1) });
+  }
+  for (const [q, name] of [['[data-testid="stForm"]', 'form-outside-panel'], ['[data-testid="stDownloadButton"]', 'download-outside-panel']])
+    for (const el of main.querySelectorAll(q)) if (shown(el) && !el.closest('[class*="st-key-panel-"], [class*="st-key-panelrow-"], [class*="st-key-filterbar"]')) next(name, el, el.innerText);
+  for (const el of main.querySelectorAll('.notice')) { const cs = getComputedStyle(el); if (shown(el) && parseFloat(cs.borderLeftWidth) > parseFloat(cs.borderRightWidth)) next('notice-left-bar', el, el.innerText); }
+  if (W <= 640) for (const row of main.querySelectorAll('[data-testid="stHorizontalBlock"]')) {
+    const cards = [...row.children].filter(c => c.querySelector('.metric-card') && shown(c)); if (cards.length < 4) continue;
+    if (cards.filter(c => c.getBoundingClientRect().width > 0.7 * row.getBoundingClientRect().width).length > 1) next('phone-cards-stacked', row, cards[0].innerText, { cards: cards.length });
+  }
+  const pairs = new Set();
+  for (const [el, win] of textEls) {
+    const cs = win.getComputedStyle(el); const col = rgb(cs.color), bg = effBg(el, win); if (!col || col.a <= 0.4 || parseFloat(cs.fontSize) >= 24) continue;
+    if (/Material|Symbols/i.test(cs.fontFamily) || el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"], label:has(input:disabled)') || el.querySelector(':disabled')) continue;
+    const cr = contrast(col, bg), k = [col.r, col.g, col.b, bg.r, bg.g, bg.b].join();
+    if (cr < 4.5 && !pairs.has(k)) { pairs.add(k); next('contrast-below-aa', el, el.innerText, { ratio: +cr.toFixed(2), fg: `${col.r},${col.g},${col.b}`, bg: `${bg.r},${bg.g},${bg.b}` }); }
   }
   // Streamlit chrome the family hides
   const dep = document.querySelector('[data-testid="stAppDeployButton"], [data-testid="stToolbarActions"] button');

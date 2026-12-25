@@ -88,7 +88,7 @@ for app, (dirs, sub, ver) in APPS.items():
     else:
         print("MISSING", app, "is not cloned under", root)
 
-block, fn, num = {}, collections.defaultdict(dict), {}
+block, blocks, fn, num = {}, {}, collections.defaultdict(dict), {}
 for app, (d, sub, ver) in found.items():
     css = read(d, sub + "ui/theme.css")
     crlf, lf = css.count(b"\r\n"), css.count(b"\n") - css.count(b"\r\n")
@@ -97,6 +97,7 @@ for app, (d, sub, ver) in found.items():
         fail(f"{app}: theme.css line endings changed (CRLF {crlf}, LF {lf})")
     text = css.decode("utf8").replace("\r\n", "\n")
     at = text.find("FIDELITY — measured")
+    blocks[app] = text[at:] if at >= 0 else ""
     block[app] = hashlib.md5(text[at:].encode()).hexdigest()[:6] if at >= 0 else "absent"
     for f in ("ui/theme.py", "ui/components.py"):
         src = read(d, sub + f).decode("utf8").replace("\r\n", "\n")
@@ -124,6 +125,13 @@ for app, (d, sub, ver) in found.items():
         fail(f"{app}: streamlit is not pinned exactly (the minus filter hooks a Streamlit internal)")
 
 compare("theme.css FIDELITY block", block)
+# Say what differs, so a member's improvement can be told from a stray edit.
+usual = collections.Counter(block.values()).most_common(1)[0][0] if block else None
+base = next((a for a in found if block[a] == usual), None)
+for app in found:
+    if block[app] != usual:
+        cut = [set(x.strip() for x in blocks[a].splitlines() if x.strip()) for a in (base, app)]
+        print(f"        {app}: {len(cut[1] - cut[0])} lines of its own, {len(cut[0] - cut[1])} of the family's missing (standards.md §17 lists the known ones)")
 for name in THEME_ALL + THEME + COMP:
     f = "ui/components.py" if name in COMP else "ui/theme.py"
     have = fn[(f, name)]

@@ -14,9 +14,9 @@ A session can reach only the repositories attached to it. Use `list_repos`, then
 | Pragyam | `pragyam` | `streamlit run app.py` | `pytest -q tests` (one file; also compile-check) | `ui/theme.py` `VERSION="vX"` **and** `pyproject.toml` | `version-X-` |
 | Sanket | `sanket` | `streamlit run sanket.py` | `pytest -q` (tests/) | `sanket.py` `VERSION="vX"` | `version-X-` |
 | Vaaydo | `vaaydo` | `streamlit run app.py` | `pytest -q` | `app.py` `VERSION` | `version-X-` |
-| Nivesa | `nivesa` | `streamlit run app.py` | `pytest -q` (~370 tests, about 95 s) | `core/config.py` `VERSION` | `version-X-` |
-| Samhita | `samhita` | `streamlit run samhita.py` | none (compile check) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
-| Swing | `swing` | `streamlit run swing.py` | none (compile check) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
+| Nivesa | `nivesa` | `streamlit run app.py` | `pytest -q` (27 files; slow, so run them in parts at the same time) | `core/config.py` `VERSION` | `version-X-` |
+| Samhita | `samhita` | `streamlit run samhita.py` | `pytest -q` (`tests/test_engine.py`) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
+| Swing | `swing` | `streamlit run swing.py` | `pytest -q` (`tests/test_engine.py`) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
 | Anumaan, the Terminal | `indicator` (`terminal/`) | `cd terminal && streamlit run app.py` | `cd terminal && pytest -q`, then `node --check` each `ui/static/*.js` | `terminal/ui/theme.py` `VERSION` | `version-X-` (repo README) |
 | Aarambh | `Aarambh` (`aarambh`) | `streamlit run correl.py` | `pytest -q` (tests/) | `aarambh/__init__.py` `__version__` | `version-X-` |
 
@@ -25,7 +25,7 @@ requests, so a branch push shows nothing until it lands. Sanket's and the Termin
 touches their code. Tattva, Vaaydo and Sanket also have scheduled data workflows, which commit to main by
 themselves: expect main to have moved, and rebase. Check a push with
 `gh api repos/thebullishvalue/<repo>/commits/<sha>/check-runs`.
-Arthagati, Samhita and Swing have no tests: run `python -m py_compile` over every changed `.py` file and
+Arthagati has no tests: run `python -m py_compile` over every changed `.py` file and
 rely on the browser checks.
 
 This table is a snapshot. If a file or command is not where it says, trust the repo and correct the table.
@@ -81,13 +81,16 @@ expression, case-insensitive).
 | Vyāpti, Aarambh | navigation, after a run | Run analysis, then Re-run analysis |
 | Sanket | tabs, two modes | Signal Screen (the default): RUN SCREEN. Ranked Book loads itself; REFRESH BOOK rebuilds it |
 | Vaaydo | tabs, by mode | RUN SCREENER, RUN HARVEST or RUN DESK |
-| Samhita, Swing | navigation and tabs | needs a portfolio; without one, their charts are not reached: say so |
-| Nivesa | navigation, no run | none |
+| Samhita, Swing | navigation (Dashboard, Analytics, Position) and tabs | none; they open on the workbook in the repo |
+| Nivesa | navigation, 23 pages, no run | none |
 | Terminal | desk tabs and dialogs | none; also walk every dialog and Settings tab |
 
 - **Pragyam:** set the analysis date to a past one (`RAIL_DATE`), or Performance and Style Attribution have
   no history and are never drawn.
 - **Terminal:** try a share, one with loss years, an index and a coin (RELIANCE, IDEA, NIFTY, BTCUSD).
+- **Nivesa:** coupon tracking is off in the sample book, so the tick table is not drawn. Open the app once (it makes
+  its tables), then `core.coupons.set_tracking_from(date(…))` with the scratch `NIVESA_DATA_DIR`. Record Transaction
+  shows its form only after a security is chosen. `NIVESA_PASSWORD` shows the landing page and sign-in.
 - **Vyāpti:** run NSE ALL and the ETF 30 as well as the default universe.
 - If the owner's sheet is not available, a synthetic stand-in checks layout, format and colour. Say in the
   report that the numbers were synthetic.

@@ -10,7 +10,12 @@ in each app's own pages, and are where new drift appears. `scripts/drift.py` pro
 
 Contents: 1 Shared code · 2 Numbers · 3 Dates and time · 4 Colour and meaning · 5 Charts · 6 Hovers ·
 7 Tables · 8 Words · 9 Type, rhythm and panels · 10 Controls · 11 Shell, runs and state · 12 Settled
-exceptions · 13 Code, files and releases
+exceptions · 13 Code, files and releases · 14 Pages: the answer first · 15 Forms, feet, ticks and notices ·
+16 State, speed and every screen · 17 What each member still has to carry
+
+**§14 to §16 are the December 2026 look**, settled in Nivesa (3.13 to 4.3) first, and in the Terminal (1.10 to
+1.19) and Samhita (2.1). They apply to all twelve: write any new page to them. §17 says which are not yet
+carried, so an old page that lacks one is a carry to propose, not a regression.
 
 ## 1. Shared code
 
@@ -68,6 +73,9 @@ exceptions · 13 Code, files and releases
   a loss; a mean line and the Lorenz guides drawn in gain-green meant nothing. A reference, zero or mean
   line takes quiet ink. Use the desk's long and short tones, not candle colours, in tables.
 - Don't colour a reading as buy or sell unless its measured record supports it (Tattva's rule).
+- **A loss is never green**, even when it is smaller than its rival's (the Terminal's Audit printed a 53%
+  loss in green). Amber and green on a test result only where it is better than chance.
+- One pair of greens and reds in an app: the header, tables and lists must not each have their own.
 - **A notice wears its level**: a warning state never uses the calm info colour. Alerts are red, amber,
   blue and green by kind, in the family's type *(shared)*. Streamlit has no `kind` attribute to select on:
   the kind sits on an inner element.
@@ -113,7 +121,15 @@ exceptions · 13 Code, files and releases
   tells them apart (Nivesa's ISIN).
 - Text that is a number ("8.00%", "₹1,200") right-aligns like one; units are in `_NUM`. Extend that list
   for a new unit (Nivesa added `y` and `d`).
-- Signed columns are tinted by sign. Headers sit directly on the panel's header band.
+- Signed columns are tinted by sign.
+- **The heading row starts where the band above it ends**, gap 0. The family's 8px inset had drawn it 8px
+  *under* the band (sweep: `heading-under-band`).
+- **Columns in one order, in every table:** what the row is · whose · what kind · size · return · time ·
+  the evidence behind it (price date, source) · long text last, so a wide sentence never pushes the figures
+  out of view. A table ordered by time starts with the date. One name per field across the app.
+- The first column stays in view when a wide table scrolls sideways. Where a reader ranks rows, headings sort
+  in the browser on the unrounded values: numbers from the largest, names from A, blanks last, the arrow shown
+  (Samhita, `render_data_table(sortable=True)`).
 - The last row must be visible: a scroll area taller than its frame hid it.
 - Tables live in iframes: a scan of the page's own text never sees them. A wide table scrolls inside its
   own frame; the page never scrolls sideways.
@@ -126,6 +142,9 @@ exceptions · 13 Code, files and releases
 - A notice that says "see <page>" names a page that exists. Escape anything from outside (errors,
   repository names, headlines, workspace names) before it goes into HTML.
 - A long explanation belongs in help, not in a banner on every visit.
+- **Things go by their names**, not by keys, ids or file names: a setting in Policy Monitor, an entry in Audit
+  Trail, a share in a list ("RELIANCE", not "RELIANCE.NS").
+- Nothing of the workshop shows: no developer's warning in a form, no "Vol 0" where there is no volume.
 
 ## 9. Type, rhythm and panels
 
@@ -183,9 +202,10 @@ All *(shared)*: a page breaks them only by overriding.
 | Where | What |
 |---|---|
 | Nivesa | Tables write `15 Sep 2026`, by the owner's choice; full rupee figures |
+| Nivesa | Its page rules are written out in its `docs/GUIDE.md`, "How every page reads"; the Terminal's and Samhita's in `docs/VISION.md`. Read them when auditing those apps |
 | Vaaydo | Chart and table panels under a section header carry no title of their own; notices come in two kinds |
 | Pragyam | Hides the number box's − / +; labels are 10px; no hero card; one chart has its legend pinned above |
-| Terminal | Own chart code; legend above the plot; hover dates formatted by its own helper; `toolbarMode = "viewer"` |
+| Terminal | Candles keep TradingView's colours. Own chart code; legend above the plot; hover dates formatted by its own helper; `toolbarMode = "viewer"` |
 | Samhita, Swing | Pinned to Streamlit 1.51.0; the other ten to 1.52.2 |
 | Arthagati | Mood labels sit at the chart's right edge. "Bullish − Bearish" already has a true minus |
 | Vyāpti | The oversold line is 0.42, a deliberate trade recorded in 3.8.2 |
@@ -202,3 +222,115 @@ All *(shared)*: a page breaks them only by overriding.
 - Keep line endings: `theme.css` is CRLF in Pragyam, mixed in Vaaydo, LF elsewhere. Edit those as bytes.
 - A bug fix gets a test that fails before it and passes after, where the app has tests.
 - No new lint findings. No secrets, sheet URLs or owner data in code, tests, fixtures or changelogs.
+
+## 14. Pages: the answer first
+
+- **Title by question, then the answer.** A page that reads is titled by its question ("Maturity — When Does
+  Capital Come Back?"); a page that changes something, by its action ("Record Transaction"). The line under the
+  title is the answer in the page's own figures, not a description of the page.
+- **Order of sections:** the answer · the figures · the overview · what is near · the detail · how it is worked
+  out · settings. What is in use stands above the form that changes it. A filter stands directly above exactly
+  what it filters.
+- **The landing page of a loaded app opens on today:** what needs doing, or what changed and what caused it.
+- **One plain reading before any chart or ratio**, in sentences that carry the same numbers as the tables below
+  (a test holds them together): Samhita's *In short*, the Terminal's *Reading*, one question to a column.
+- **Say it once.** A panel's context line reads SCOPE · count · order ("ALL ACCOUNTS · 84 positions · largest
+  cost first") and never repeats the header above it. Headline cards are not repeated on every page. A standing
+  notice is read in one place; only one that affects every page (no password set) is on every page.
+- **No dead ends.** An empty page says why and links to the page that fills it; it does not draw zeros and empty
+  sections. Waiting for a source is one sentence, the same everywhere. A tab that cannot apply is not shown.
+- Several reasons are a table, most serious first, not one long sentence.
+- **No number that was not measured.** Nothing under a year is annualised (GIPS). Too little data, or a source
+  that is down, reads "—" and the page says why: an outage is never a zero, and "no report" is not a failure.
+- **One figure, one form,** decided by one function: the header, chart and list showed India VIX as 12.65, 12.66
+  and 12.6550. Four significant figures for any price, however small.
+- A chart's unit fits its figures (₹ lakh, or ₹ thousand below one lakh). A bar stands on its month's name, not
+  half a month to the left.
+
+## 15. Forms, feet, ticks and notices
+
+Take the code from Nivesa: `ui/components.py` (`panel(actions=…)`, `panel_foot`), `ui/pages/_forms.py`
+(`form_panel`, `form_foot`, `readout`, `render_terms`), `ui/pages/_ticks.py` (`tick_table`, `tick_total`),
+`ui/notices.py` (`say_here`), and in `ui/theme.css` the sections "Tick table", "4.2.0" and "4.3.0".
+
+**The panel's anatomy, one for everything:** a strip that says what it is · the content · a foot.
+- **One foot.** Whatever is pressed in a panel stands on the band that closes it: a table's downloads, a form's
+  button, a tick table's actions. What it is about on the left (note, or total), buttons on the right; on a phone
+  they stack at full width. No note or button is left loose under a table. A download of *everything* stands on
+  the strip that chooses what it holds.
+- **One panel per form.** The strip says what the form is for; its fields stand in the body, in one panel, never
+  several boxes and loose fields; `st.form` draws no frame of its own.
+- A figure the form works out (amount, per bond) is a **readout**: a field's caption and height, with no well,
+  because it is not typed. The terms of the thing chosen are read back in a strip above the form.
+
+**What a form does:**
+- **Nothing is assumed.** No row pre-ticked, no first account chosen, no today's date or 0% saved because a field
+  was left alone. Ask with "Choose…".
+- **It reads back what will be saved**, in the foot, before the button; afterwards it says in words what was saved,
+  links to where it now shows, and clears its fields.
+- **A refusal is said twice**: in the notice rail, and beside the field or button it is about, above the foot. On a
+  long form the rail is a screen away.
+- Impossible values are refused; unusual ones ask; the same entry twice is refused or asked about. A reset, a
+  delete or a replacement asks first. Changing one entry must not drop its neighbours.
+- **Enter presses the first submit button**: the harmless action comes first, delete never does.
+- A button that cannot act yet looks off. A control always shows what it is set to (the Plan's Side was blank).
+- Search takes text as typed: a "(" read as a pattern stopped a page (`regex=False`).
+- Every input says its unit and what saving does, in its help.
+- Dialogs share one width (the Terminal's: 720px); only one holding a table is wider.
+
+**A list to act on is a tick table**, not loose checkboxes: the house table with a box per row and one in the
+heading for all; the whole row is the target; ticks mean nothing until a button in the foot gives them a meaning;
+the foot keeps the count and total in view while the rows scroll, with half a row showing that there are more. On
+a phone a row becomes three short lines. (Tables are iframes and cannot hold a widget, so each row is a checkbox
+whose label is laid out as columns.)
+
+**Notices have no coloured bar on the left.** A hairline all round, a faint tint of the severity, and the title in
+its colour. In the rail's narrow column a notice stacks.
+
+## 16. State, speed and every screen
+
+- **Nothing the reader chose is lost.** Appearance, window, dates and the thing being looked at survive a refresh,
+  a bookmark and a shared link; a choice such as the account carries to the next page. Samhita's `_save_view` and
+  `_restore_from_url`: the address for what shapes this page, a cookie for hosts that frame the app. **Use
+  `history.replaceState`, not `st.query_params`**, which adds a step at every write, so Back never leaves. Check
+  every value that comes from the address. Never put amounts or a sheet's address
+  there (Sanket's `hold` list of symbols is a feature of its own).
+- **Back goes back** to the view before. A link that would act (add, change) asks before it does.
+- **Nothing moves while the page loads**, the first time included. New data is fetched before the page redraws; a
+  click is answered within 0.1 s by something that takes no room (the Terminal's line across the top).
+- **Every wait explains itself:** any fetch shows the progress card, not only the first. Changing a window does not
+  download again. A failed fetch offers "Try again" beside the message.
+- **Fail softly.** With the source out, show what was saved, say it is saved, and from when. The status chip says
+  LIVE only while the market is open; otherwise CLOSED, with the date of the prices.
+- **A control stands where it acts:** one that changes a single page is on that page only.
+- **Phones:** headline figures two to a row; with an odd number the *first* takes the full width, so none is left
+  alone (Samhita; Nivesa's Overview still leaves one). Sidebar closed. A swipe that starts on a chart still scrolls
+  the page. A chart or its answer is on the first screen.
+- **Desktops:** the main chart and its dates fit the screen at 1366×768.
+- **Readable by everyone:** text at 4.5:1 against its ground (WCAG AA), panel context lines included; a name for
+  every icon button; a moving copy hidden from screen readers (`aria-hidden`).
+- **Private pages:** the landing page opens first, sign-in is in the sidebar, and nothing of the data is loaded or
+  named before it.
+- Caches hold plain values, not live objects.
+
+## 17. What each member still has to carry
+
+As of 25 Dec 2026. `sweep.js` tags these findings `"next":true`. When a rule has been carried to all twelve, remove
+its row here and the tag there, so that it fails like the rest.
+
+| Rule | Has it | Check |
+|---|---|---|
+| Heading row at gap 0 | Nivesa (Terminal: own table) | `heading-under-band` |
+| Chosen value centred in a select | **none**: 4px high, in the shared input set; a placeholder is centred | `select-off-centre` |
+| Notices without a left bar | Nivesa | `notice-left-bar` |
+| Buttons and notes on the panel's foot | Nivesa | `download-outside-panel` |
+| Forms as panels | Nivesa (the others have no `st.form` today) | `form-outside-panel` |
+| Phone figures two to a row | Nivesa, Samhita, Swing, Terminal | `phone-cards-stacked` |
+| Text at 4.5:1 | Terminal; elsewhere panel context lines measure about 4.2:1 | `contrast-below-aa` |
+| View survives a refresh | Samhita, Swing, Terminal; Tattva and Sanket in part, by `st.query_params` | by hand (SKILL A7) |
+| Sortable headings, first column kept | Samhita, Swing | by hand |
+
+**Carrying the first and third changes shared code.** Nivesa made them *inside and after* the FIDELITY block, so
+`drift.py` reports Nivesa apart until they are carried. Don't "fix" that by reverting Nivesa: carry its version, with
+the parts that are Nivesa's alone moved above the block. The heading row needs both halves together, or tables lose
+their last 8px: `padding-top: 0` in the CSS and `height=iframe_h` (not `+ 8`) in `render_data_table`.

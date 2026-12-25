@@ -8,7 +8,8 @@ description: Bring a Pragyam-family Streamlit app (Tattva, Nishkarsh, Arthagati,
 The twelve apps share one design system and one set of conventions. Owners keep changing the apps, so
 fidelity drifts. This skill finds the drift and fixes it, then releases the fix the way each app releases.
 
-- `reference/standards.md`: the rules, with the defects that set them, and the settled exceptions (§12).
+- `reference/standards.md`: the rules, with the defects that set them, the settled exceptions (§12), the
+  December 2026 look every new page follows (§14 to §16), and what is still to be carried (§17).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
 - `scripts/sweep.js`: measures type, contrast, clipping, overflow and whole words at eleven widths.
@@ -85,6 +86,14 @@ Read every new or changed page, chart builder and formatter in full, not just th
 - a widget this app never used before (check it on Paper);
 - cache or store writes that two sessions could make at once;
 - an element drawn only on some runs (it resets the tabs);
+- a page that opens on a description, a chart or settings before its answer; a figure or notice repeated;
+- an `st.form` or a list of checkboxes outside a panel; a note or button loose under a table;
+- a default that would be saved unnoticed (first account, today, 0%); a reset or delete that does not ask;
+- a delete button that is the form's first submit button (Enter presses it);
+- `str.contains` on typed text without `regex=False`;
+- a return under a year annualised; an outage or missing data drawn as 0;
+- `st.query_params` written on every run (Back then never leaves the page);
+- the same figure formatted in two places;
 - mid-file imports;
 - dead branches.
 
@@ -119,6 +128,8 @@ for t in Paper Slate; do for w in 1440,1024 834,390 1920,1280,768 600,430,360,32
   NODE_PATH=$(npm root -g) node sweep.js 8651 $w $t > sweep-$t-$w.jsonl 2> sweep-$t-$w.err & done; done; wait
 tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":true}, with the page count you expect
 ```
+- Lines with `"next":true` test the newest rules, which most members have not carried (standards §17). In an audit,
+  list them apart, as carries to propose. Without them: `grep -hv '"next":true' sweep-*.jsonl`.
 - **A clean result counts only if the pages were reached.** The scanners once called four apps clean without
   getting past their run. Check the page count, the `done` line and a screenshot of each page. In the report,
   name what was not reached.
@@ -140,6 +151,13 @@ tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":t
 ### A7. Exercise what the walker can't
 Drive the forms and dialogs with small Playwright scripts:
 - submit, validate, error paths, override and clear, save and reset, uploads, links between pages.
+- **Do whole tasks, as a reader would** (standards §15 and §16), and note what broke:
+  - press each button with nothing filled in: is the refusal beside it, and is nothing saved?
+  - save, then look: is it said back in words, with a link, and are the fields clear? Save the same again.
+  - choose an appearance, window and account; go to another page; refresh; press Back. What was lost?
+  - cut the source off, and open an empty book: is there a zero, an error, or a page with no way on?
+  - on a phone, swipe from the middle of a chart; on a 1366×768 screen, look for the chart's dates;
+  - read one figure in every place it appears.
 - Click inputs with `locator.evaluate(el => el.click())` on phones (the rail intercepts clicks).
 - Text in CSS uppercase reads uppercase in `innerText`: match case-insensitively.
 - For charts in `closest` hover mode, hover each mark directly (the walker does this).
@@ -186,6 +204,9 @@ Drive the forms and dialogs with small Playwright scripts:
 5. Ask once, for all of them: "Want me to push these N branches to main?". On "Push", fast-forward each and
    report every new main hash.
 
+**Carrying the December 2026 look** (standards §17): one row of that table at a time, not all at once. Take the
+code from the member named there, run `sweep.js` before and after in each app, and update the table in the same release.
+
 ## Procedure C: a new member joins
 1. Attach the repo (`add_repo`) and clone it. Read all of it.
 2. Diff its shared files against the family. Port every missing family rule (procedure A2 in reverse).
@@ -201,6 +222,10 @@ a check to a script if it can be measured) in the same release. The twelve copie
 copy it to all, on branches, and ask before main.
 
 ## Pitfalls already paid for
+- **Never commit a screenshot, or a walker's output folder.** A picture of a page holds the owner's data, and some of
+  these repositories are public. Write shots to scratch, with the output folder given: with it left out, `walk.js`
+  made a folder called `undefined` in the repository. Look at `git status` for new files before every commit.
+- A walk that says `pages=1` on an app with pages is void: its run had not finished.
 - Full-page screenshots capture one viewport, because Streamlit scrolls `stMain`. Resize the viewport to
   `stMain.scrollHeight` (the walker does).
 - Nav link `innerText` starts with the material icon's name. Take the last line.

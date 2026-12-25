@@ -18,11 +18,13 @@
 const { chromium } = require('playwright');
 (async () => {
   const [port, w, h, theme, out, hov, only] = process.argv.slice(2);
+  if (!out) { console.error('Give an output folder, outside any repository: node walk.js <port> <w> <h> <PAPER|SLATE> <outdir> <hover 0|1>'); process.exit(2); }
   const SETTLE = +(process.env.SETTLE || 9000);
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: +w, height: +h } });
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });
-  await p.goto(`http://localhost:${port}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(12000);
+  await p.goto(`http://localhost:${port}`, { waitUntil: 'networkidle' }); await p.waitForSelector('[data-testid="stSidebarNavLink"], [data-baseweb="tab"], [data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]', { timeout: +(process.env.LOAD || 90000) }).catch(() => console.log('NO PAGES, TABS OR RUN BUTTON within the wait: this walk is void'));
+  await p.waitForTimeout(3000);      // a fixed wait here ended before an app that runs itself had drawn its pages
   const tag = `${w}x${h}-${theme}`;
   const openRail = async () => { const t = p.locator('[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] button').first(); if (await t.count() && await t.isVisible()) { await t.click(); await p.waitForTimeout(800); } };
   const closeRail = async () => { if (+w > 900) return; if (!(await p.evaluate(() => { const s = document.querySelector('[data-testid="stSidebar"]'); return !!s && s.getAttribute('aria-expanded') === 'true'; }))) return; const c = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarHeader"] button').first(); if (await c.count()) await c.evaluate(x => x.click()).catch(() => {}); await p.waitForTimeout(800); };
@@ -56,7 +58,7 @@ const { chromium } = require('playwright');
     });
     // Tables render in their own iframes: the page text above never contains them.
     const ft = [];
-    for (const f of p.frames()) { if (f === p.mainFrame()) continue; const t = await f.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t) ft.push(t); }
+    for (const f of p.frames()) { if (f === p.mainFrame()) continue; const t = await f.evaluate(() => { if (!document.body) return ''; const c = document.body.cloneNode(true); c.querySelectorAll('script, style').forEach(x => x.remove()); return document.body.offsetParent === null && !document.body.innerText ? '' : (document.body.getClientRects().length ? document.body.innerText : c.textContent); }).catch(() => ''); if (t) ft.push(t); }
     const all = ft.join('\n'); const cx = (m) => all.slice(Math.max(0, m.index - 30), m.index + 15).replace(/[\n\t]/g, ' | ');
     const U = a => [...new Set(a)].slice(0, 20);
     r.fhy = U([...all.matchAll(/(^|[\s(\[:=,₹])-(\d[\d.,]*)/gm)].map(cx));
