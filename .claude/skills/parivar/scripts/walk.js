@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
   await p.goto(`http://localhost:${port}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(12000);
   const tag = `${w}x${h}-${theme}`;
   const openRail = async () => { const t = p.locator('[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] button').first(); if (await t.count() && await t.isVisible()) { await t.click(); await p.waitForTimeout(800); } };
-  const closeRail = async () => { if (+w > 900) return; const c = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarHeader"] button').first(); if (await c.count()) await c.evaluate(x => x.click()).catch(() => {}); await p.waitForTimeout(800); };
+  const closeRail = async () => { if (+w > 900) return; if (!(await p.evaluate(() => { const s = document.querySelector('[data-testid="stSidebar"]'); return !!s && s.getAttribute('aria-expanded') === 'true'; }))) return; const c = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarHeader"] button').first(); if (await c.count()) await c.evaluate(x => x.click()).catch(() => {}); await p.waitForTimeout(800); };
   await openRail();
   if (theme !== 'PAPER') { const t = p.getByRole('button', { name: new RegExp('^' + theme + '$', 'i') }).first(); if (await t.count()) { await t.evaluate(x => x.click()); await p.waitForTimeout(4000); } }
   if (process.env.RUN_LABEL) { const r = p.getByRole('button', { name: new RegExp('^' + process.env.RUN_LABEL + '$', 'i') }).first(); if (await r.count()) { await r.evaluate(x => x.click()); await p.waitForTimeout(+(process.env.RUN_WAIT || 60000)); } else console.log(`[${tag}] RUN_LABEL not found`); }

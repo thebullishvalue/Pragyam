@@ -126,8 +126,10 @@ function CHECK() {
   const runIt = async () => { await pick(); await setDate(); const r = p.locator('[data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]'); if (await r.count()) { await r.first().evaluate(e => e.click()); await p.waitForTimeout(3000); await idle(1200000); } };
   const navPages = async () => { for (let i = 0; i < 60; i++) { const n = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stSidebarNavLink"]')].map(a => a.getAttribute('href'))); if (n.length || i >= 59) return n; await p.waitForTimeout(1000); } return []; };
 
-  const openRail = async () => { const x = p.locator('[data-testid="stExpandSidebarButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().click(); await p.waitForTimeout(600); } };
-  const closeRail = async () => { const x = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapseButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().click().catch(() => {}); await p.waitForTimeout(500); } };
+  const openRail = async () => { const x = p.locator('[data-testid="stExpandSidebarButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().evaluate(e => (e.querySelector('button') || e).click()); await p.waitForTimeout(600); } };
+  // Off-screen, the closed rail's button still counts as visible: a click waits out its 30s, or reopens the rail.
+  const railOpen = () => p.evaluate(() => { const s = document.querySelector('[data-testid="stSidebar"]'); return !!s && s.getAttribute('aria-expanded') === 'true'; });
+  const closeRail = async () => { if (!(await railOpen())) return; await p.locator('[data-testid="stSidebarCollapseButton"] button').first().evaluate(e => e.click()).catch(() => {}); await p.waitForTimeout(500); };
   const out = (o) => console.log(JSON.stringify(o));
   const stages = [];
   // landing first (cold start), then run
