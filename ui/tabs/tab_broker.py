@@ -22,6 +22,7 @@ from ui.components import (
     render_table_panel,
 )
 
+from ui.shared import counted
 from logger_config import get_console
 
 log = get_console()
@@ -158,20 +159,20 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
         if st.session_state.get("_broker_sync_logged") != _sync_print:
             st.session_state["_broker_sync_logged"] = _sync_print
             with log.task("Broker sync",
-                          f"{n_templates} template(s) · {tradable} tradable holding(s)") as _t:
+                          f"{counted(n_templates, 'template')} · {counted(tradable, 'tradable holding')}") as _t:
                 for _fname, _payload, _count, _skipped, _err in results:
                     if _err is not None:
                         _t.item(_fname, f"FAILED — {_err}")
                     else:
-                        _t.item(_fname, f"{_count} instrument(s) updated"
+                        _t.item(_fname, f"{counted(_count, 'instrument')} updated"
                                         + (f" · {_skipped} matched at zero units, left untouched"
                                            if _skipped else ""))
                 if ok == n_templates:
-                    _t.ok(f"{total_updated} instrument(s) written across {ok} template(s)"
+                    _t.ok(f"{counted(total_updated, 'instrument')} written across {counted(ok, 'template')}"
                           + (f" · {total_skipped_zero} skipped at zero units"
                              if total_skipped_zero else ""))
                 else:
-                    _t.warn(f"{ok} of {n_templates} template(s) synced · "
+                    _t.warn(f"{ok} of {counted(n_templates, 'template')} synced · "
                             f"{n_templates - ok} failed")
 
 
@@ -199,7 +200,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                 label_visibility="collapsed",
             )
             render_note(
-                f"The curated book holds **{tradable}** tradable holding(s). Every "
+                f"The curated book holds **{counted(tradable, 'tradable holding')}**. Every "
                 "instrument whose trading symbol matches one of them has its "
                 "**params.quantity** rewritten; everything else is left exactly as it "
                 "was, and your original files are never modified."
@@ -237,7 +238,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                 render_table_panel(
                     pd.DataFrame(_rows), "sync-results",
                     context=f"{ok} of {n_templates} synced · "
-                            f"{total_updated} instrument(s) updated"
+                            f"{counted(total_updated, 'instrument')} updated"
                             + (f" · {total_skipped_zero} left at 0 units"
                                if total_skipped_zero else ""),
                     show_index=False, label_col="Template",
@@ -249,11 +250,11 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                     render_note("Not synced — " + "; ".join(_errors) + ".")
                 if synced and _absent:
                     render_note(
-                        f"**{len(_absent)} holding(s) are in no uploaded template**, so no file "
+                        f"**{counted(len(_absent), 'holding')} missing from the uploaded templates**, so no file "
                         f"orders them: {', '.join(_absent)}.")
                 if _kept:
                     render_note(
-                        f"**{len(_kept)} instrument(s) are not funded in this book and keep the "
+                        f"**{counted(len(_kept), 'instrument')} outside this book will keep the "
                         f"quantity in your file**, so importing it still orders them: "
                         f"{', '.join(_kept)}. Remove them if you want only this book.")
                 for _i, (fname, payload, _c, _s, err) in enumerate(results):
@@ -289,7 +290,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                     '<div class="tile-label">Source</div>'
                     '<div class="tile-body">'
                         'The live curated portfolio in memory — its <code>symbol</code> and '
-                        '<code>units</code> columns, exactly as shown in the Portfolio tab. '
+                        '<code>units</code> columns, exactly as shown on the Holdings page. '
                         'Nothing to export or re-import.'
                     '</div>'
                 '</div>'

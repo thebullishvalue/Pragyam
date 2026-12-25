@@ -8,10 +8,6 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
-### Changed
-- The tagline says "Daily Closing Prices" instead of "Live NSE Data": prices are Yahoo's daily closes, and not only
-  from NSE. It also names Trend Reversal in full instead of by its code, REVERSAL.
-
 ### 🔬 Research — Vyapti round trip (buy on a breadth washout, sell at 0.55): Trend Reversal has no edge
 No change to the app. `research/vyapti_exit.py`, pre-registered and run once.
 - **Trades:** buy when Relative Breadth or Custom Breadth first falls below 0.42 in a month (no A/D). Sell when the
@@ -527,6 +523,44 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   this correlated within noise of 1/N.
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
+
+## [14.0.0] - 2026-12-26
+
+The user experience, rebuilt from measured sessions. `docs/VISION.md` has the principles, the findings and the before
+and after. No allocator change: books are identical to v13.4.0.
+
+### Added
+- **The address holds the run** (date, style, universe, index, capital, positions). Refresh, bookmark and shared links
+  rebuild the book. Values are validated against what the rail accepts; a Custom List has no address (`ui/session.py`).
+- **Excel and CSV download** on Holdings (`export.py`): settings, holdings, notes, regime and the other styles' books.
+  Text that a spreadsheet would run as a formula is stored as plain text.
+- **One-click runs:** "Build this book" on the landing page, and 3 months, 6 months or 1 year ago there and on an empty
+  Performance page.
+- **Headline figures on Performance:** book return, market return, difference, worst fall, volatility.
+- **Price date** in the bar when the last close is older than the date asked for.
+
+### Changed
+- **One price download per run instead of two.** The regime reads the last six months of the risk panel; its history
+  chart now covers six months. The reading itself is unchanged.
+- **Regime history computed about six times faster**, with identical output.
+- **A failed or interrupted run** keeps the previous book and shows one message with a cause, a remedy and buttons. It
+  used to leave a blank page.
+- **The bar** names the universe, date, holdings, amount deployed and regime. The five tiles are on Holdings only, and
+  notes fold to one line on the other pages.
+- **Amounts** are in lakhs for rupee books, in dollars for US and crypto books, and carry no sign where prices mix
+  currencies.
+- **Run Analysis stays on screen** at any height, and is disabled for a Custom List with no file.
+- **Phones:** the rail starts closed and closes after a run; tiles are two across; chart buttons no longer cover the
+  legend.
+- **Page addresses** are `/performance`, `/regime`, `/broker-sync` and `/configuration`.
+- "Today" is today in India, not on the server, which ran a day behind until 05:30.
+- The tagline says "Daily Closing Prices" instead of "Live NSE Data": prices are Yahoo's daily closes, and not only
+  from NSE. It also names Trend Reversal in full instead of by its code, REVERSAL.
+
+### Fixed
+- Text contrast below 4.5:1 on small labels, warnings and Slate buttons; an upload control with no name; the tape read
+  out twice by screen readers.
+- Performance figures now carry their unit.
 
 ## [13.4.0] - 2026-12-25
 A full audit. The calculation and data defects were reproduced before they were fixed; the wording ones were found by

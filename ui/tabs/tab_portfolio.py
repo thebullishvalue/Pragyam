@@ -9,6 +9,8 @@ Author: @thebullishvalue
 
 from __future__ import annotations
 
+from typing import Callable
+
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -20,7 +22,8 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.shared import style_spec
+from export import file_name
+from ui.shared import money, style_spec
 
 # Charts are optional: a missing plotly must degrade this tab to its tables
 # and readouts rather than take the whole app down on import.
@@ -35,7 +38,7 @@ except ImportError:                                     # pragma: no cover
     CHARTS_AVAILABLE = False
 
 
-def _render_portfolio_tab(portfolio: pd.DataFrame, current_df: pd.DataFrame, capital: float):
+def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], bytes]):
     """Tab 1 — the curated book, read through its risk structure.
 
     This replaces the old conviction-signal overlay. That overlay described a
@@ -80,7 +83,7 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, current_df: pd.DataFrame, cap
         "Units": pd.to_numeric(df["units"], errors="coerce"),
         "Price": pd.to_numeric(df["price"], errors="coerce"),
         "Weight %": pd.to_numeric(df["weightage_pct"], errors="coerce"),
-        "Value": pd.to_numeric(df["value"], errors="coerce"),
+        "Value": [money(v, _rc) for v in df["value"]],
         # Cluster is a LABEL, not a quantity: "C3" is not three of anything, and
         # right-aligning it as a number would invite exactly that reading. An
         # unestimated holding has no cluster at all.
@@ -95,11 +98,19 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, current_df: pd.DataFrame, cap
         view, "holdings", context=f"{n} holdings · sorted by weight",
         show_index=False,
         label_col="Symbol",
-        col_precision={"Units": 0, "Price": 2, "Weight %": 2, "Value": 0,
+        col_precision={"Units": 0, "Price": 2, "Weight %": 2,
                        "Risk Share %": 2, "Risk − Wt": 2, "Vol %": 1, "Indep": 2},
         lower_is_better_cols={"Risk − Wt"},
         max_height=520,
     )
+
+    with st.container(key="actions-export", horizontal=True):
+        st.download_button("Download workbook (Excel)", data=lambda: build_file("xlsx"),
+                           file_name=file_name(_rc, "xlsx"), key="export-xlsx", on_click="ignore",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           help="Holdings, settings, notes, regime and the other styles' books, one sheet each.")
+        st.download_button("Download holdings (CSV)", data=lambda: build_file("csv"),
+                           file_name=file_name(_rc, "csv"), key="export-csv", on_click="ignore", mime="text/csv")
 
     render_note(
         f"**Risk Share** is each holding's contribution to portfolio variance; **Weight** is its "
@@ -119,7 +130,7 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, current_df: pd.DataFrame, cap
     _mspec = style_spec(st.session_state.get("run_context") or {})
     render_section_header(
         "Risk Profile",
-        f"Per-holding, row-relative · scored against {_mspec['short']}'s own objective",
+        f"Per-holding, row-relative · scored against what {_mspec['label']} aims for",
         icon="activity", accent="emerald")
     render_chart_panel(create_risk_allocation_heatmap(df), "risk-alloc",
                        context=f"{len(df)} holdings · row-relative percentile")

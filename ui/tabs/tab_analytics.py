@@ -27,7 +27,8 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.shared import style_spec
+from ui.session import render_past_date_buttons, today_ist
+from ui.shared import counted, style_spec
 from nco import METHOD_ORDER, METHOD_SPECS
 import html as html_module
 from datetime import date, datetime
@@ -104,7 +105,7 @@ def _analytics_series_cached(
         if _alt:
             _t.detail("valuing the equal-weight shadow book on the same price panel")
         if _peers:
-            _t.detail(f"valuing {len(_peers)} other style book(s) on the same price panel")
+            _t.detail(f"valuing {counted(len(_peers), 'other style book')} on the same price panel")
         result = build_return_series(
             _port, days_back, bench_ticker, bench_name,
             anchor_date=anchor_dt, alt_quantities=_alt, peer_quantities=_peers,
@@ -121,7 +122,7 @@ def _analytics_series_cached(
                 # A dropped holding under-represents the book rather than
                 # failing it, which is exactly the kind of quiet distortion that
                 # has to be named.
-                _t.note(f"{len(_unpriced)} holding(s) could not be priced: "
+                _t.note(f"{counted(len(_unpriced), 'holding')} could not be priced: "
                         + ", ".join(str(s) for s in _unpriced[:8])
                         + (" …" if len(_unpriced) > 8 else ""))
             if _bench_returns is None:
@@ -356,11 +357,11 @@ def _render_style_attribution(
     The Style Comparison says how far apart the books ended; this says why. A
     name's return over the window is the same in every book, so the books differ
     only in how much of each they held: each pair of columns is one book's
-    curated weight (as the Portfolio tab shows it) and the percentage points that
+    curated weight (as the Holdings page shows it) and the percentage points that
     name added to its return. The points come from the whole units held and sum
     exactly to each book's Return in the Style Comparison
     (analytics.holding_attribution), so the table is a decomposition of that gap,
-    not an approximation of it. Rows follow the Portfolio tab's order. Only books
+    not an approximation of it. Rows follow the Holdings page's order. Only books
     the comparison could value appear.
     """
     from analytics import holding_attribution
@@ -383,7 +384,7 @@ def _render_style_attribution(
     if att[method].empty:
         return
 
-    # The weight shown is each book's curated weight, as the Portfolio tab shows
+    # The weight shown is each book's curated weight, as the Holdings page shows
     # it, so the two tabs read alike. The points still come from the whole units
     # held (above), which is what makes them add up to the book's return; held
     # and curated weight differ by a few hundredths of a point. A book stored
@@ -398,7 +399,7 @@ def _render_style_attribution(
 
     shown = {code: _shown_weight(code, portfolio if code == method else peer_books[code])
              for code, _ in books}
-    # Rows in the Portfolio tab's order (its own sort, so ties fall the same
+    # Rows in the Holdings page's order (its own sort, so ties fall the same
     # way), then the names only the other styles held, by the largest weight
     # either gave them.
     names: List[str] = [s for s in portfolio.sort_values("weightage_pct", ascending=False)
@@ -440,9 +441,9 @@ def _render_style_attribution(
     render_note(
         "A name's return is the same in every book; the books differ only in how much of it "
         "they held. Each pair of columns is one book: its curated **weight**, as the "
-        "Portfolio tab shows it, and the **points** that name added to the book's return, "
+        "Holdings page shows it, and the **points** that name added to the book's return, "
         "about weight × return. A book's points add up exactly to its Return in the Style "
-        f"Comparison above. Rows follow the **{_style_h}** book as the Portfolio tab lists "
+        f"Comparison above. Rows follow the **{_style_h}** book as the Holdings page lists "
         "it, largest weight first; the names only the other styles held come after, by the "
         "largest weight either gave them. A dash means that book did not hold the name. The "
         "points come from the whole units the book held, which sit a few hundredths of a "
@@ -512,31 +513,20 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     anchor_date = _sel.date() if isinstance(_sel, datetime) else (
         _sel if isinstance(_sel, date) else datetime.now().date()
     )
-    today = datetime.now().date()
+    today = today_ist()
 
     # Edge: anchor is today or in the future → no forward history to measure.
     if anchor_date >= today:
-        # The anchor is the book's, not the rail's: a past date picked in the
-        # rail measures nothing until it is run. Said outright when the two
-        # differ, since that is the usual way to land here.
-        _rail = st.session_state.get("selected_date")
-        _rail = _rail.date() if isinstance(_rail, datetime) else _rail
-        _rail_differs = isinstance(_rail, date) and _rail != anchor_date
         render_interpretation_card(
-            title="ANCHORED TO TODAY",
+            title="Nothing to measure yet",
             body=(
-                f"This book was curated for <strong>{anchor_date.strftime('%d %b %Y')}</strong>, so "
-                "there is no forward performance history yet. "
-                + (f"The rail now reads <strong>{_rail.strftime('%d %b %Y')}</strong> — press "
-                   "<strong>Run Analysis</strong> to curate the book for that date and measure it "
-                   "from there."
-                   if _rail_differs else
-                   "Analytics measure the curated book from the analysis date to the present — "
-                   "pick an earlier analysis date (with at least a few trading days elapsed) and "
-                   "press <strong>Run Analysis</strong> to see metrics.")
+                f"This book is dated <strong>{anchor_date.strftime('%d %b %Y')}</strong>, so no trading day "
+                "has passed since. This page fills in as days pass. To see how the same settings would have "
+                "done, build the book on a past date:"
             ),
             color="info",
         )
+        render_past_date_buttons("perf")
         return
 
     _elapsed_days = (today - anchor_date).days
@@ -632,7 +622,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         render_interpretation_card(
             title="SOME HOLDINGS NOT PRICED",
             body=(
-                f"<strong>{len(unpriced)}</strong> held symbol(s) could not be priced and are "
+                f"<strong>{counted(len(unpriced), 'held symbol')}</strong> could not be priced and are "
                 f"<strong>excluded</strong> from these metrics: {_shown}{_more}. "
                 "The performance below reflects only the priced holdings."
             ),
@@ -644,16 +634,38 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         render_interpretation_card(
             title="NOT ENOUGH HISTORY YET",
             body=(
-                f"Only <strong>{len(port_returns)}</strong> trading day(s) have elapsed since "
+                f"Only <strong>{counted(len(port_returns), 'trading day')}</strong> of returns since "
                 f"<strong>{anchor_date.strftime('%d %b %Y')}</strong>. Risk and benchmark metrics "
-                "need at least a few daily returns — check back after more trading days, or use an "
-                "earlier analysis date."
+                "need a few daily returns. Come back in some days, or build the book on an earlier date:"
             ),
             color="warning",
         )
+        render_past_date_buttons("perf")
         return
 
     m = compute_metrics(port_returns, bench_returns, RISK_FREE_RATE)
+
+    # ── The answer first: did it make money, did it beat the market, what did it cost in risk ──
+    _ret = float(m.get("total_return", 0.0) or 0.0)
+    _bench_ret = ((float(bench_value.iloc[-1]) / float(bench_value.iloc[0]) - 1.0) * 100.0
+                  if bench_value is not None and len(bench_value) > 1 and float(bench_value.iloc[0]) else None)
+    _gap = _ret - _bench_ret if _bench_ret is not None else None
+
+    def _tone(v: Optional[float]) -> str:
+        return "neutral" if v is None or round(v, 2) == 0 else "success" if v > 0 else "danger"
+
+    render_kpi_strip([
+        {"label": "Book Return", "value": f"{_ret:+.2f}%",
+         "subtext": f"Since {anchor_date.strftime('%d %b %Y')}", "color_class": _tone(_ret)},
+        {"label": f"{bench_name}", "value": f"{_bench_ret:+.2f}%" if _bench_ret is not None else "—",
+         "subtext": "Same days", "color_class": "neutral"},
+        {"label": "Difference", "value": f"{_gap:+.2f} pts" if _gap is not None else "—",
+         "subtext": "Book minus market", "color_class": _tone(_gap)},
+        {"label": "Worst Fall", "value": f"{float(m.get('max_drawdown', 0.0) or 0.0):.2f}%",
+         "subtext": "Largest drop from a high", "color_class": "neutral"},
+        {"label": "Volatility", "value": f"{float(m.get('volatility', 0.0) or 0.0):.1f}%",
+         "subtext": "Annualised", "color_class": "neutral"},
+    ], max_cols=5, key="perf-headline")
 
     # ── Relative performance: header → anchor-window chip → normalized chart ────
     _has_alt = alt_value is not None and len(alt_value) > 1 and float(alt_value.iloc[0]) != 0
@@ -768,16 +780,16 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
 
     # (row label, metric key, format, higher_is_better, show?)
     rows_spec = [
-        ("Period Return",   "total_return",  "{:+.2f}%", True,  True),
-        ("CAGR",            "cagr",          "{:+.2f}%", True,  _cagr_ok),
-        ("Volatility",      "volatility",    "{:.2f}%",  False, True),
+        ("Period Return %",   "total_return",  "{:+.2f}%", True,  True),
+        ("CAGR %",            "cagr",          "{:+.2f}%", True,  _cagr_ok),
+        ("Volatility %",      "volatility",    "{:.2f}%",  False, True),
         ("Sharpe",          "sharpe",        "{:.2f}",   True,  True),
         ("Sortino",         "sortino",       "{:.2f}",   True,  True),
-        ("Max Drawdown",    "max_drawdown",  "{:.2f}%",  True,  True),
+        ("Max Drawdown %",    "max_drawdown",  "{:.2f}%",  True,  True),
         ("Calmar",          "calmar",        "{:.2f}",   True,  _cagr_ok),
-        ("VaR (95%)",       "var_95",        "{:.2f}%",  True,  True),
-        ("CVaR (95%)",      "cvar_95",       "{:.2f}%",  True,  True),
-        ("Win Rate",        "win_rate",      "{:.0f}%",  True,  True),
+        ("VaR (95%) %",       "var_95",        "{:.2f}%",  True,  True),
+        ("CVaR (95%) %",      "cvar_95",       "{:.2f}%",  True,  True),
+        ("Win Rate %",        "win_rate",      "{:.0f}%",  True,  True),
     ]
 
     # Built as a frame and handed to the one table primitive. This was 60

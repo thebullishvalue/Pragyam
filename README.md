@@ -6,7 +6,7 @@
 
 Portfolio Curation · Equal Weight · ERC · HRP · Trend Reversal · Daily Closing Prices
 
-[![Version](https://img.shields.io/badge/version-13.4.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-14.0.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -37,15 +37,15 @@ Every style travels the identical pipeline — same eligibility filter, same
 clustering diagnostics, same risk decomposition — so any difference on screen is
 the allocator and nothing else.
 
-**Result tabs**
+**Result pages**
 
-| Tab | Contents |
+| Page | Contents |
 |---|---|
-| **Portfolio** | Holdings with weight, risk share, volatility, independence · risk-profile heatmap · **risk-contribution chart** · cluster correlation matrix |
-| **Analytics** | Head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
+| **Holdings** | The book, downloadable as an Excel workbook or CSV: holdings with weight, risk share, volatility, independence · risk-profile heatmap · **risk-contribution chart** · cluster correlation matrix |
+| **Performance** | Return against the market first, then a head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
 | **Regime** | 8-factor composite + history. Context only — nothing is conditioned on it |
 | **Broker Sync** | Writes curated units into broker order-template JSONs |
-| **System** | Configuration, methodology, execution metrics |
+| **Configuration** | Configuration, methodology, execution metrics |
 
 ## Quick Start
 
@@ -57,7 +57,8 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-**Sidebar:** Analysis Date · Portfolio Style · Universe · Capital · Positions.
+**Sidebar:** Analysis Date · Portfolio Style · Universe · Capital · Positions. The address in the browser holds these
+settings, so a refresh, a bookmark or a shared link rebuilds the same book.
 
 ## Project Structure
 
@@ -68,20 +69,22 @@ regime.py       8-factor regime detection (context only)
 backdata.py     yfinance fetch + indicator panel
 analytics.py    portfolio-vs-benchmark metrics
 charts.py       Plotly builders
+export.py       the book as an Excel workbook or CSV
 universe.py     universe resolution
 tests/          regression tests (python -m pytest tests)
 research/       offline evidence harness (not imported by the app)
 ```
 
-**Pipeline:** Phase 1 data + regime → Phase 2 curation. About 2s once the panel
-is cached.
+**Pipeline:** Phase 1 data + regime → Phase 2 curation. One download serves
+both.
 
 ## Documentation
 
 | Document | What it covers |
 |---|---|
-| [Guide](docs/GUIDE.md) | Why Equal Weight is the default, reading the Portfolio and Analytics tabs, known limits |
-| [Release notes](docs/RELEASE_NOTES.md) | What changed in v11 through v13, and why |
+| [Guide](docs/GUIDE.md) | Why Equal Weight is the default, reading the Holdings and Performance pages, known limits |
+| [Release notes](docs/RELEASE_NOTES.md) | What changed in v11 through v14, and why |
+| [Vision](docs/VISION.md) | How the app should work, what simulated sessions measured before and after v14 |
 | [Research](research/) | The offline evidence harness behind the ERC and HRP figures (not imported by the app) |
 | [Changelog](CHANGELOG.md) | Every release, newest first |
 

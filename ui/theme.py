@@ -36,7 +36,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v13.4.0"
+VERSION = "v14.0.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -113,13 +113,15 @@ LIGHT_TOKENS = """
     --ink:           #141920;   /* 17.7:1 on white */
     --ink-secondary: #3D4756;   /*  9.4:1 */
     --ink-tertiary:  #5E6979;   /*  5.6:1 */
-    --ink-quaternary:#6B7482;   /*  4.6:1 */
+    --ink-quaternary:#5F6978;   /*  5.6:1, and 4.5:1 on --surface-3 */
     --spike: rgba(90, 100, 114, 0.45);
 
     --accent:        #2B5FD9;   /* 5.6:1 */
+    --accent-text:   #2B5FD9;
+    --accent-solid:  #2B5FD9;
     --long:          #0F7A54;   /* 5.3:1 */
     --short:         #C0392F;   /* 5.4:1 */
-    --caution:       #96660F;   /* 5.0:1 */
+    --caution:       #85590B;   /* 6.1:1, and 4.5:1 on its own fill */
     --system:        #15708C;   /* 5.6:1 */
     --neutral:       #5A6472;   /* 6.0:1 */
 
@@ -651,7 +653,18 @@ _POPOVER_GUARD_JS = (  # no double quotes: it is embedded in one below
     "(function(){if(window.__sidebarPopoverGuard)return;window.__sidebarPopoverGuard=true;"
     "document.body.addEventListener('mousedown',function(e){var t=e.target;"
     "if(window.innerWidth<768&&t&&t.closest&&t.closest('[data-baseweb=popover]'))"
-    "e.stopPropagation();});})();"
+    "e.stopPropagation();});"
+    # On a phone the open rail covers the page, so a run started from it closes it.
+    "document.body.addEventListener('click',function(e){var t=e.target;"
+    "if(window.innerWidth<768&&t&&t.closest&&t.closest('.st-key-railrun button'))setTimeout(function(){"
+    "var b=document.querySelector('[data-testid=stSidebarCollapseButton] button');if(b)b.click();},150);});"
+    # A new query string on the same page replaces its history entry, so Back leaves the page in one press.
+    "var h=window.history,p=h.pushState;h.pushState=function(s,x,u){"
+    "var n=new URL(u||'',window.location.href);"
+    "return (n.pathname===window.location.pathname?h.replaceState:p).call(h,s,x,u);};"
+    # Streamlit's file input carries no name for a screen reader; its visible zone does not count as one.
+    "setInterval(function(){document.querySelectorAll('[data-testid=stFileUploaderDropzoneInput]:not([aria-label])')"
+    ".forEach(function(e){e.setAttribute('aria-label','Choose files to upload');});},1000);})();"
 )
 _POPOVER_GUARD_HTML = (
     "<script>/* sidebar-popover-guard */(function(){try{var d=window.parent.document;"

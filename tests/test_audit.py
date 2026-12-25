@@ -177,8 +177,8 @@ def test_a_failed_fetch_is_not_cached():
     app._fetch_historical_data.clear()
     with mock.patch.object(app, "generate_historical_data", fetch), \
             mock.patch.object(app, "_symbols_from_key", lambda k: ["A"]):
-        assert app._load_historical_data(datetime(2026, 1, 1), 100, "k") == []
-        assert len(app._load_historical_data(datetime(2026, 1, 1), 100, "k")) == 3
+        assert app._load_historical_data(datetime(2026, 1, 1), "k") == []
+        assert len(app._load_historical_data(datetime(2026, 1, 1), "k")) == 3
     app._fetch_historical_data.clear()
 
 

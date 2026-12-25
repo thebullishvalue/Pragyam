@@ -29,7 +29,7 @@ STYLE_LABELS = list(NCO_STYLES.keys())
 
 # The eight regime factors, in the order they are read: registry key, display
 # name, and the key holding that factor's own verdict ("STRONG_UPTREND",
-# "EXPANSION", …). Shared by the Regime tab and the run log so the terminal
+# "EXPANSION", …). Shared by the Regime page and the run log so the terminal
 # trace and the screen cannot drift into naming or ordering the same eight
 # factors differently.
 REGIME_FACTOR_ORDER = [
@@ -68,6 +68,45 @@ def num(value) -> Optional[float]:
     except (TypeError, ValueError):
         return None
     return f if np.isfinite(f) else None
+
+
+def quote_symbol(ctx) -> str:
+    """The sign to put before an amount in this book: ₹, $, or none where prices mix currencies."""
+    ctx = ctx or {}
+    universe = str(ctx.get("universe") or "")
+    if universe in ("US Indexes", "Crypto"):
+        return "$"
+    if universe in ("Commodities", "Currency") or (
+            universe == "Custom List" and ctx.get("custom_market") == "Global"):
+        return ""
+    return "₹"
+
+
+def money(value, ctx=None) -> str:
+    """An amount in the book's own currency: ₹25,00,000 (lakhs, as India writes it), $2,500,000, or 2,500,000."""
+    v = num(value)
+    if v is None:
+        return "—"
+    sign, digits, symbol = "−" if round(v) < 0 else "", f"{abs(v):.0f}", quote_symbol(ctx)
+    if symbol != "₹":
+        return f"{sign}{symbol}{int(digits):,}"
+    head, tail = digits[:-3], digits[-3:]
+    while len(head) > 2:
+        head, tail = head[:-2], f"{head[-2:]},{tail}"
+    return f"{sign}₹{head},{tail}" if head else f"{sign}₹{tail}"
+
+
+def in_words(value) -> str:
+    """'25 lakh', '1.25 crore': the size of an amount at a glance, or '' below a lakh."""
+    v = num(value) or 0.0
+    if v >= 1e7:
+        return f"{v / 1e7:.4g} crore"
+    return f"{v / 1e5:.4g} lakh" if v >= 1e5 else ""
+
+
+def counted(n: int, noun: str) -> str:
+    """'1 holding', '3 holdings'."""
+    return f"{n} {noun}{'' if n == 1 else 's'}"
 
 
 def unfunded_symbols(attrs) -> list:

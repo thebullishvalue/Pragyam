@@ -19,7 +19,7 @@ from ui.components import (
     render_note,
     render_section_header,
 )
-from ui.shared import num, style_spec, unfunded_symbols
+from ui.shared import counted, num, style_spec, unfunded_symbols
 from nco import MIN_COVERAGE, TREND_WARM
 from ui.theme import VERSION
 
@@ -118,7 +118,7 @@ def _render_system_tab(training_window: List):
     _unf = unfunded_symbols(_at)
     if _unf:
         render_note(
-            f"**{len(_unf)} holding(s) below one share at this capital** — "
+            f"**{counted(len(_unf), 'holding')} below one share at this capital** — "
             + ", ".join(_unf)
             + (". Its weight buys less than one share, so it holds 0 units: Broker Sync "
                "writes no quantity for it (any quantity already in the template is left as "
@@ -132,7 +132,7 @@ def _render_system_tab(training_window: List):
         # contradiction for anything else, so say which one this is rather than
         # leaving a reader to infer it from blank cells in the holdings table.
         render_note(
-            f"{_uncovered} holding(s) have less than "
+            f"{counted(_uncovered, 'holding')} with less than "
             f"{num(_at.get('nco_coverage_required')) or 0.8:.0%} of the estimation window, "
             f"or a frozen or near-riskless return series, and carry no covariance estimate. "
             f"{_spec['label']} does not read one — it "

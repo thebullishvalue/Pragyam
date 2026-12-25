@@ -3,6 +3,19 @@
 The narrative behind the major releases, newest first. The [changelog](../CHANGELOG.md) is the
 complete record.
 
+## What changed in v14
+
+The experience, not the method: every book is the same as in v13.4. The [vision](VISION.md) says how the app should
+work and what simulated sessions measured before and after.
+
+- **Refresh, bookmark and share.** The address holds your settings, so the book comes back.
+- **One download per run instead of two**, and a regime history six times faster to compute.
+- **A failed run keeps your previous book**, says why in plain words, and offers a button to fix it.
+- **One-click tests on past dates**, so a book for today no longer leads to an empty Performance page.
+- **Excel and CSV downloads** of the book with its settings and caveats.
+- **Rupees in lakhs, dollars for US and crypto books**, and the date of the prices when it is not the date you asked for.
+- **A usable phone view**, and a Run button that is always on screen.
+
 ## What changed in v13.4
 
 A full audit of the product. Nothing changed in how Equal Weight, ERC and HRP build a

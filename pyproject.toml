@@ -1,6 +1,6 @@
 [project]
 name = "pragyam"
-version = "13.4.0"
+version = "14.0.0"
 description = "Portfolio curation over ETF, index, commodity, currency, crypto or uploaded universes in four styles: Equal Weight, Equal Risk Contribution, Hierarchical Risk Parity and Trend Reversal; with a market-regime read for context, benchmark and style comparisons, and a Broker Sync step that writes curated units into broker order JSONs"
 requires-python = ">=3.10"
 dependencies = [

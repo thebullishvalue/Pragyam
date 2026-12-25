@@ -522,6 +522,7 @@ def render_nav_brand(title: str = "PRAGYAM",
 def render_top_bar(
     *,
     target: str = "",
+    eyebrow: str = "Instrument",
     price: float | None = None,
     change_pct: float | None = None,
     status_label: str = "",
@@ -551,7 +552,7 @@ def render_top_bar(
     if target:
         instrument_html = (
             f'<div class="cb-instrument">'
-            f'<span class="eyebrow">Instrument</span>'
+            f'<span class="eyebrow">{html_mod.escape(eyebrow)}</span>'
             f'<span class="sym">{html_mod.escape(target)}</span>'
             f'</div>'
         )
@@ -598,7 +599,7 @@ def render_top_bar(
     )
 
 
-def render_notice_rail(notices: "list[dict] | None") -> None:
+def render_notice_rail(notices: "list[dict] | None", *, folded: bool = False) -> None:
     """Render queued data-quality notices as a compact rail under the chrome.
 
     Each notice is ``{"kind": "warning"|"info", "title": str, "body": str}``.
@@ -609,6 +610,8 @@ def render_notice_rail(notices: "list[dict] | None") -> None:
     instead of a price. One row each, severity on the left rule, title and
     explanation on one line: same information, a third of the vertical cost,
     and now BELOW the thing it qualifies rather than above it.
+
+    ``folded`` draws one line naming them all, which opens to the full text.
     """
     if not notices:
         return
@@ -619,7 +622,13 @@ def render_notice_rail(notices: "list[dict] | None") -> None:
         f'</div>'
         for n in notices
     )
-    st.markdown(f'<div class="notice-rail">{rows}</div>', unsafe_allow_html=True)
+    html = f'<div class="notice-rail">{rows}</div>'
+    if folded:
+        n = len(notices)
+        titles = " · ".join(html_mod.escape(x.get("title", "")) for x in notices)
+        html = (f'<details class="notice-fold"><summary><strong>{n} note{"" if n == 1 else "s"} on this book</strong>'
+                f'<span>{titles}</span></summary>{html}</details>')
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def render_rail_readout(rows: "list[tuple[str, str, str]]") -> None:
@@ -1224,8 +1233,10 @@ def render_ticker(frame, max_items: int = 24, seconds_per_item: float = 3.6) -> 
     run = "".join(items)
     duration = max(40.0, len(items) * float(seconds_per_item))
     st.markdown(
-        f'<div class="ticker" role="marquee" aria-label="Universe tape">'
-        f'<div class="tt-track" style="--tt-duration:{duration:.0f}s">{run}{run}</div>'
+        f'<div class="ticker" role="marquee" tabindex="0" aria-label="Closing prices and the day\'s change '
+        f'for this universe. Focus or hover to pause.">'
+        f'<div class="tt-track" style="--tt-duration:{duration:.0f}s">{run}'
+        f'<span class="tt-copy" aria-hidden="true">{run}</span></div>'
         f'</div>',
         unsafe_allow_html=True,
     )

@@ -107,7 +107,7 @@
     --ink:           #E6EAF1;   /* 15.6:1 */
     --ink-secondary: #AEB8C7;   /*  9.4:1 */
     --ink-tertiary:  #8B95A6;   /*  6.2:1 */
-    --ink-quaternary:#737D8E;   /*  4.5:1 */
+    --ink-quaternary:#808A9A;   /*  5.0:1 on --surface-2, 4.5:1 or better on every ground it is used on */
 
     /* Semantic — each carries a claim, never decoration. Muted, not vivid:
        the previous set was the stock Tailwind-500 ramp (#10B981/#EF4444/
@@ -3805,4 +3805,72 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 [data-baseweb="calendar"] [data-baseweb="select"] > div { background-color: var(--surface-2) !important; border-color: var(--line) !important; }
 [data-baseweb="calendar"] [data-baseweb="select"] :is(div, span, svg),
 [data-baseweb="calendar"] [data-baseweb="button"] svg { color: var(--ink-secondary) !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v14 — THE EXPERIENCE LAYER (docs/VISION.md)
+   Last in the file on purpose: each rule answers one numbered finding there.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Finding 8. Run stays on screen: it sticks to the rail's foot while the controls above it scroll. */
+[data-testid="stSidebar"] div:has(> .st-key-railrun) {   /* the wrapper: a sticky box moves only within its parent */
+    position: sticky !important; bottom: 0; z-index: 3;
+    padding: var(--s3) 0; background: inherit;
+}
+/* One thing can hold the foot of the rail, and it is Run. Appearance scrolls with the rest. */
+[data-testid="stSidebarContent"] [data-testid="stSidebarUserContent"] [data-testid="stLayoutWrapper"]:has(> .st-key-appearance) { position: static !important; }
+/* Its backdrop was for the stuck position; unstuck, it would stretch over the whole rail. */
+[data-testid="stSidebarContent"] [data-testid="stSidebarUserContent"] [data-testid="stLayoutWrapper"]:has(> .st-key-appearance)::before { content: none !important; }
+[data-testid="stSidebarUserContent"], [data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] { background-color: inherit; }
+[data-testid="stNavSectionHeader"] { padding: var(--s3) var(--s3) 2px !important; }
+[data-testid="stSidebarNavLink"] { padding-top: 6px !important; padding-bottom: 6px !important; }
+[data-testid="stSidebarNavSeparator"] { display: none; }
+
+/* Finding 8. The notes, folded to one line on pages about something else. */
+.notice-rail { gap: var(--s2); margin-bottom: var(--s4); }
+.notice { padding: var(--s3) var(--s4); }
+.notice .n-title { margin-bottom: var(--s1); }
+.notice-fold { margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-1); }
+.notice-fold > summary {
+    display: flex; gap: var(--s3); align-items: baseline; cursor: pointer; list-style: none;
+    padding: var(--s3) var(--s4); font-family: var(--sans); font-size: var(--fs-sm); color: var(--ink-secondary);
+}
+.notice-fold > summary::-webkit-details-marker { display: none; }
+.notice-fold > summary::after { content: "Show"; margin-left: auto; font-weight: 600; }
+.notice-fold[open] > summary::after { content: "Hide"; }
+.notice-fold > summary strong { white-space: nowrap; color: var(--ink); font-weight: 600; }
+.notice-fold > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--ink-tertiary); }
+.notice-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
+.notice-fold .notice-rail { margin: 0; padding: 0 var(--s3) var(--s3); }
+
+/* Findings 3, 4, 5. A row of buttons that sits with the text it follows. */
+.action-lead { font-family: var(--sans); font-size: var(--fs-md); line-height: 1.6; color: var(--ink-secondary); margin: 0 0 var(--s2); }
+.action-lead strong { color: var(--ink); font-weight: 600; }
+[class*="st-key-actions-"] { display: flex !important; flex-direction: row; justify-content: flex-start; margin-bottom: var(--s4); gap: var(--s2) !important; flex-wrap: wrap; }
+
+[class*="st-key-actions-"] button { min-height: 40px !important; height: 40px; }
+
+/* The tape's second copy exists only to close the loop. */
+.tt-copy { display: contents; }
+
+/* Finding 10. Accent as text, and white on accent, need 4.5:1 for text this small. One cobalt cannot do both on
+   the dark ground, so each has its own value (Paper's are in ui.theme.LIGHT_TOKENS). */
+:root { --accent-text: #7DA0F6; --accent-solid: #3666DC; }
+.chip.chip-accent, .intel-method-pill, .notice-fold > summary::after { color: var(--accent-text) !important; }
+.stApp [data-testid="stBaseButton-primary"][kind="primary"]:not(:disabled):not(#_) { background: var(--accent-solid) !important; border-color: var(--accent-solid) !important; }
+
+/* Finding 9. A phone: tiles two across, and no chart buttons over the legend (no pointer to reveal them with). */
+@media (max-width: 640px) {
+    [class*="st-key-kpi-"] [data-testid="stHorizontalBlock"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: var(--s2) !important; }
+    [class*="st-key-kpi-"] .metric-card { padding: var(--s3); min-height: 0; }
+    [class*="st-key-kpi-"] [data-testid="stColumn"]:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .notice-fold > summary { flex-wrap: wrap; }
+    .notice-fold > summary span { white-space: normal; flex-basis: 100%; order: 3; }
+}
+@media (hover: none) and (max-width: 1024px) {
+    .js-plotly-plot .modebar-container, .js-plotly-plot .modebar { display: none !important; }
+}
+@media print {
+    [class*="st-key-actions-"], .action-lead { display: none !important; }
 }

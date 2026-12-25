@@ -632,6 +632,7 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
     universe = st.selectbox(
         "Asset class",
         UNIVERSE_OPTIONS,
+        key="rail_universe",
         help="The universe of securities to curate over.",
         label_visibility="collapsed",
     )
@@ -655,12 +656,15 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
     if universe in ("India Indexes", "US Indexes"):
         index_options = get_index_options(universe)
         default_index = get_default_index(universe)
-        default_idx = index_options.index(str(default_index)) if default_index in index_options else 0
+        # Set before the widget is drawn: India and US share this key, and a name from the
+        # other market is not one of this one's options.
+        if st.session_state.get("rail_index") not in index_options:
+            st.session_state["rail_index"] = default_index if default_index in index_options else index_options[0]
 
         selected_index = st.selectbox(
             "Market Index",
             index_options,
-            index=default_idx,
+            key="rail_index",
             help="Select the specific index for constituent analysis",
             label_visibility="visible"
         )

@@ -233,8 +233,32 @@ def _share(mask: pd.Series, *inputs: pd.Series) -> float:
     200-day average as one trading BELOW it, and a universe without volume as one
     with no positive oscillator. NaN when no name has the inputs.
     """
-    ok = pd.concat([pd.to_numeric(s, errors="coerce").notna() for s in inputs], axis=1).all(axis=1)
-    return float(mask[ok].astype(float).mean()) if bool(ok.any()) else float("nan")
+    ok = np.ones(len(mask), dtype=bool)
+    for s in inputs:
+        ok &= pd.to_numeric(s, errors="coerce").notna().to_numpy()
+    if not ok.any():
+        return float("nan")
+    return float(mask.to_numpy(dtype=float, na_value=np.nan)[ok].mean())
+
+
+def _numeric(df: pd.DataFrame) -> pd.DataFrame:
+    """Indicators as floats (a universe without volume arrives with pd.NA columns). Done once per snapshot: a rolling
+    history reads each one ten times."""
+    if df.attrs.get("regime_ready"):
+        return df
+    out = df.assign(**{c: pd.to_numeric(df[c], errors="coerce").astype(float)
+                       for c in df.columns if c.endswith("latest") or c == "price"})
+    out.attrs = {"regime_ready": True}
+    return out
+
+
+def _trend_shares(df: pd.DataFrame) -> Tuple[float, float]:
+    """Shares above the 200-day average, and with the 90-day above the 200-day. Kept with the snapshot."""
+    if "trend_shares" not in df.attrs:
+        df.attrs["trend_shares"] = (
+            _share(df["price"] > df["ma200 latest"], df["price"], df["ma200 latest"]),
+            _share(df["ma90 latest"] > df["ma200 latest"], df["ma90 latest"], df["ma200 latest"]))
+    return df.attrs["trend_shares"]
 
 
 def _slope(values: list) -> float:
@@ -303,10 +327,7 @@ class MarketRegimeDetector:
                 explanation="Insufficient data (< 5 periods) for regime classification.",
             )
 
-        # Indicators as floats: a universe without volume arrives with pd.NA columns.
-        window = [(d, df.assign(**{c: pd.to_numeric(df[c], errors="coerce").astype(float)
-                                   for c in df.columns if c.endswith("latest") or c == "price"}))
-                  for d, df in historical_data[-min(10, len(historical_data)):]]
+        window = [(d, _numeric(df)) for d, df in historical_data[-min(10, len(historical_data)):]]
         last_date, latest_df = window[-1]
         result_date = analysis_date or last_date
 
@@ -367,10 +388,7 @@ class MarketRegimeDetector:
         }
 
     def _trend(self, window: list) -> Dict[str, Any]:
-        above200 = [_share(df["price"] > df["ma200 latest"], df["price"], df["ma200 latest"])
-                    for _, df in window]
-        align90 = [_share(df["ma90 latest"] > df["ma200 latest"], df["ma90 latest"], df["ma200 latest"])
-                   for _, df in window]
+        above200, align90 = (list(x) for x in zip(*(_trend_shares(df) for _, df in window)))
         cur200   = above200[-1]
         cur_align = align90[-1]
         consistency = _slope(above200)
@@ -634,6 +652,7 @@ def get_regime_history_series(
 
     if len(historical_data) < window_size:
         return results
+    historical_data = [(d, _numeric(df)) for d, df in historical_data]
 
     for i in range(window_size, len(historical_data) + 1, step):
         window = historical_data[max(0, i - window_size): i]

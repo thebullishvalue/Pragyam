@@ -1,6 +1,6 @@
 # Pragyam · Guide
 
-Why the default style is the default, how to read each result tab, and where the system stops.
+Why the default style is the default, how to read each result page, and where the system stops.
 The [README](../README.md) is the overview; this is the detail.
 
 ## Why Equal Weight Is the Default
@@ -45,7 +45,20 @@ book at ₹10L); a notice names them.
 > The momentum style was withdrawn before release; the fixed solver ships. See
 > `research/README.md`.
 
-## Reading the Portfolio Tab
+## Moving Around
+
+- **The address is the book.** It holds the date, style, universe, capital and positions. Refresh, bookmark or share
+  it and the same book is rebuilt. A Custom List is a file, so it has no address. The capital is in the address: check
+  before you share one.
+- **Test a style on the past.** A book built for today has no performance yet. The Performance page and the landing
+  page both offer 3 months, 6 months and 1 year ago in one click.
+- **A failed run never costs you a book.** The previous one stays on screen, under a message that says what went wrong.
+- **Two dates.** The bar shows the date you asked for, and also **Prices** when the last close is older: a holiday, a
+  weekend, or a day whose close is not out yet.
+- **Take it with you.** Holdings downloads as an Excel workbook (settings, holdings, notes, regime, the other styles'
+  books) or as a CSV.
+
+## Reading the Holdings Page
 
 **Risk Share vs Weight** is the number the method exists to control. Weight is
 share of capital; Risk Share is share of portfolio *variance*. Equal capital
@@ -74,7 +87,7 @@ fix. No style allocates *from* this Ward tree, so it is labelled a diagnostic
 for every style: HRP bisects its own single-linkage ordering, split in halves
 by inverse cluster variance, whose first split cuts a Ward cluster every month.
 
-## Reading the Analytics Tab
+## Reading the Performance Page
 
 The **Head to Head** table puts all three books side by side, so comparison is a
 horizontal read. Green marks the best value per row. Max Drawdown, VaR and CVaR
@@ -88,7 +101,7 @@ that is the trade, not a fault.
 **Style Comparison** answers the third question: would a different style have
 done better from this date? At run time the other styles each build a book
 from the run's own inputs — date, universe, prices, requested positions, capital
-and cap — and Analytics prices them off the same download and calendar as the
+and cap — and the Performance page prices them off the same download and calendar as the
 book (their lines are in the chart legend, hidden until clicked). Two columns keep
 the table from naming a winner it cannot support:
 
@@ -106,11 +119,11 @@ each style's long-run record is quoted beneath it, against Equal Weight.
 **Style Attribution** says why the books ended where they did. A name's return
 over the window is the same in every book, so the books differ only in how much
 of it they held. For every name any book held, the table gives its return and,
-per book, its curated weight (as the Portfolio tab shows it) and the points it
+per book, its curated weight (as the Holdings page shows it) and the points it
 added to that book's return. Each book's points add up exactly to its Return in
 the Style Comparison: they come from the whole units held, a few hundredths of a
 point off the curated weight, so weight × return can differ from them in the
-last decimal. Rows follow the book as the Portfolio tab lists it, largest weight
+last decimal. Rows follow the book as the Holdings page lists it, largest weight
 first, then the names only the other styles held; a dash means that book did
 not hold the name.
 

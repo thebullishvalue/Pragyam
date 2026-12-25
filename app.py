@@ -67,8 +67,11 @@ log = get_console()
 
 from metrics import get_metrics
 from ui.theme import inject_css, VERSION, PRODUCT_NAME, COMPANY, progress_bar
-from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec,
-                       unfunded_symbols)
+from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, counted, in_words, money, num, quote_symbol,
+                       style_spec, unfunded_symbols)
+from ui.session import (CAPITAL_MAX, CAPITAL_MIN, EARLIEST_DATE, POSITIONS_MAX, POSITIONS_MIN, POSITIONS_STEP, RAIL,
+                        RunFailed, init_rail, render_past_date_buttons, request_run, restore_from_address,
+                        take_request, today_ist, write_address)
 from ui.tabs import (
     render_analytics_tab,
     render_broker_sync_tab,
@@ -114,16 +117,14 @@ from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec,
 
 # VERSION / PRODUCT_NAME / COMPANY are imported from ui.theme above — that is
 # the single source of truth. They were previously redefined here, so the
-# version could drift between the footer and the System tab.
+# version could drift between the footer and the Configuration page.
 st.set_page_config(
     page_title="PRAGYAM | Portfolio Intelligence",
     page_icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNENkZFOCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTggMTRsMy01IDIgMyAzLTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNENkZFOCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=",
     layout="wide",
-    # Start EXPANDED: the landing page explicitly instructs "Configure via
-    # the Sidebar", so a first-time visitor should see the sidebar controls
-    # immediately rather than discover they're collapsed (see
-    # AUDIT_DIRECTIVES.md C5.5).
-    initial_sidebar_state="expanded",
+    # Open on a desktop, closed on a phone, where the open rail covers the page. The landing
+    # page carries its own run buttons, so neither visitor has to find the rail first.
+    initial_sidebar_state="auto",
 )
 
 #: The two appearances. Both are reading surfaces — Paper is the light one you
@@ -258,7 +259,7 @@ def _log_recovery(step, previous) -> None:
     if report.get("recovered"):
         step.item("Recovered on re-fetch", ", ".join(report["recovered"]))
     if report.get("failed"):
-        step.note(f"{len(report['failed'])} symbol(s) still unavailable and dropped "
+        step.note(f"{counted(len(report['failed']), 'symbol')} still unavailable and dropped "
                   f"from the universe: {', '.join(report['failed'])}")
     if report.get("skipped_reason"):
         step.note(f"second pass skipped ({report['skipped_reason']})")
@@ -283,9 +284,8 @@ def _symbols_from_key(symbols_key: str) -> List[str]:
     return list(symbols_list)
 
 
-def _load_historical_data(end_date: datetime, lookback_files: int,
-                          symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
-    """The cached snapshots, or [] with the failure reported.
+def _load_historical_data(end_date: datetime, symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
+    """The cached snapshots, or [] with the reason logged and kept for the run's message.
 
     The fetch below raises and this wrapper catches: st.cache_data keeps a return value
     for the hour but never an exception. The failure used to be returned as [] from inside
@@ -293,18 +293,14 @@ def _load_historical_data(end_date: datetime, lookback_files: int,
     unusable until the entry expired.
     """
     try:
-        return _fetch_historical_data(end_date, lookback_files, symbols_key)
+        return _fetch_historical_data(end_date, symbols_key)
     except Exception as e:
-        # Logged as well as surfaced: the browser message disappears on the next
-        # rerun, and this is the failure a terminal trace most needs to retain.
         log.error(f"Data fetch failed ({type(e).__name__}): {e}")
-        st.error(f"Data fetch failed: {e}")
         return []
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _fetch_historical_data(end_date: datetime, lookback_files: int,
-                           symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
+def _fetch_historical_data(end_date: datetime, symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
     """Fetch and cache historical indicator snapshots from yfinance. Raises on failure.
 
     Snapshots carry the indicator columns of backdata.COLUMN_ORDER. This
@@ -316,10 +312,10 @@ def _fetch_historical_data(end_date: datetime, lookback_files: int,
     # Announced here rather than by the caller: reaching this line IS the cache
     # miss, and saying so before the download starts puts the explanation above
     # the work instead of after it.
-    log.detail(f"cache MISS — fetching the {lookback_files}-day panel from yfinance")
+    log.detail(f"cache MISS — fetching the {_PANEL_LOOKBACK}-day panel from yfinance")
     snapshots = generate_historical_data(
         symbols_to_process=_symbols_from_key(symbols_key),
-        start_date=end_date - timedelta(days=int((lookback_files + MAX_INDICATOR_PERIOD) * 1.5) + 30),
+        start_date=end_date - timedelta(days=int((_PANEL_LOOKBACK + MAX_INDICATOR_PERIOD) * 1.5) + 30),
         end_date=end_date,
     )
     if not snapshots:
@@ -340,31 +336,35 @@ def _custom_list_digest(symbols: List[str]) -> str:
     return hashlib.sha1(",".join(str(x) for x in symbols).encode()).hexdigest()[:16]
 
 
-# Single LOOKBACK used by both the regime detection cache and the main-flow
-# fetch — so the regime card, the Phase 2 curation, and the Regime Score
-# History chart all reason about the same historical panel.
-_REGIME_LOOKBACK_FILES = 100
+# The one panel a run downloads: ~400 sessions (~19 months) of snapshots, which covers HRP's
+# three staggered 252-day windows and the 253 closes a trend reading needs. The regime reads
+# its recent end. It used to download its own shorter panel of the same symbols, so every run
+# waited for the same prices twice.
+_PANEL_LOOKBACK = 375
 
-# Estimation panel for curation: sized so the download returns ~400 sessions (~19 months)
-# of snapshots, which covers HRP's three staggered 252-day windows and the 253 closes a
-# trend reading needs. Kept apart from _REGIME_LOOKBACK_FILES so the regime card and chart
-# stay on the fast 100-day panel; cached for the hour, shared across sessions.
-_ESTIMATION_LOOKBACK_FILES = 375
+# How far back the regime history chart reaches. The reading itself uses the last ten sessions.
+_REGIME_DAYS = 183
 
-# The earliest analysis date the rail offers. Wide on purpose: the Dow and the
-# older NSE listings carry yfinance history from before it, and a date earlier
-# than a universe's own history fails its run with a message rather than
-# building anything. The estimation panel reaches ~19 months before the date.
-_EARLIEST_ANALYSIS_DATE = date(2000, 1, 1)
+
+def _regime_window(panel: list) -> list:
+    """The panel's last six months, which the regime reading and its history chart use."""
+    start = panel[-1][0] - timedelta(days=_REGIME_DAYS)
+    return [snap for snap in panel if snap[0] >= start]
+
 
 # NCO_STYLES, STYLE_LABELS, REGIME_FACTOR_ORDER, num and style_spec are ui.shared's: the
 # tabs read them too, and a second copy here could drift from the one they use.
 
 
-def _detect_regime_cached(end_date: datetime, symbols_key: str) -> Dict:
-    """The regime reading, or an UNKNOWN one that says why. Failures are not cached."""
+def _detect_regime(hist: list, end_date: datetime) -> Dict:
+    """The regime reading, or an UNKNOWN one that says why.
+
+    Reads the same snapshots as the history chart's last point, so the two are one computation.
+    """
     try:
-        return _detect_regime(end_date, symbols_key)
+        if len(hist) < 5:
+            raise RuntimeError("fewer than 5 sessions of data")
+        return MarketRegimeDetector().detect(hist, analysis_date=end_date).to_dict()
     except Exception as e:
         return {
             "regime": "UNKNOWN",
@@ -379,18 +379,10 @@ def _detect_regime_cached(end_date: datetime, symbols_key: str) -> Dict:
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _detect_regime(end_date: datetime, symbols_key: str) -> Dict:
-    """Detect market regime from the SAME cached panel the main flow uses.
-
-    Reads the _REGIME_LOOKBACK_FILES panel, so the trailing 10 days the detector consumes
-    are the trailing 10 days the Regime Score History chart's last bucket consumes: the
-    banner and the chart's last bar are the same computation on the same data.
-    Raises when there is no panel to read.
-    """
-    hist = _fetch_historical_data(end_date, _REGIME_LOOKBACK_FILES, symbols_key)
-    if len(hist) < 5:
-        raise RuntimeError("fewer than 5 sessions of data")
-    return MarketRegimeDetector().detect(hist, analysis_date=end_date).to_dict()
+def _regime_history(end_date: datetime, symbols_key: str) -> list:
+    """Every regime reading over the last six months, once per universe and date."""
+    return get_regime_history_series(_regime_window(_fetch_historical_data(end_date, symbols_key)),
+                                     window_size=10, step=1)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -461,11 +453,22 @@ def _render_landing_page() -> None:
   <div class="lede-claim">The system curates a book by measuring how its holdings move
     together, then shows what each one contributes to risk against what it costs
     in capital.</div>
-  <div class="lede-cta">Pick a date, a universe and a style in the rail, then
-    <strong>Run Analysis</strong>.</div>
 </div>""",
         unsafe_allow_html=True,
     )
+    if st.session_state.get("rail_ready", True):
+        _index = st.session_state.get("selected_index")
+        st.markdown(
+            '<div class="action-lead">Ready to run: <strong>'
+            + html_module.escape(" · ".join(filter(None, (
+                _run_label(st.session_state.get(RAIL["date"]), st.session_state.get(RAIL["style"]),
+                           st.session_state.get(RAIL["universe"]), _index),
+                money(st.session_state.get(RAIL["capital"]), {"universe": st.session_state.get(RAIL["universe"])}),
+                f"up to {st.session_state.get(RAIL['positions'])} holdings"))))
+            + "</strong>. Change any of it in the rail.</div>", unsafe_allow_html=True)
+        with st.container(key="actions-start", horizontal=True):
+            st.button("Build this book", key="start-now", type="primary", on_click=request_run)
+        render_past_date_buttons("past", lead="Or build it on a past date and see how it has done since:")
     render_section_header(
         "Engines",
         "How a book is built, the market it is built in, and what the allocation looks like "
@@ -483,7 +486,7 @@ def _render_landing_page() -> None:
             {"label": "Portfolio Styles", "value": str(len(STYLE_LABELS)),
              "subtext": "Equal weight, equal risk contribution, hierarchical risk parity and "
                         "trend reversal, each built through the same steps"},
-            {"label": "History Used", "value": f"{_ESTIMATION_LOOKBACK_FILES}d",
+            {"label": "History Used", "value": f"{_PANEL_LOOKBACK}d",
              "subtext": "Days of prices behind the risk estimates; a holding needs "
                         f"{MIN_COVERAGE:.0%} of them to be estimated"},
             {"label": "Position Cap", "value": "10%",
@@ -499,6 +502,24 @@ def _render_landing_page() -> None:
         icon="target",
     )
     render_outcome_grid(_OUTPUTS)
+
+
+def _failure_text(failed: dict) -> str:
+    """What went wrong and what to do, from a failed run's record (escaped for markup)."""
+    label = _run_label(failed.get("anchor_date"), failed.get("investment_style"),
+                       failed.get("universe"), failed.get("selected_index"))
+    message = failed.get("message")
+    if not message:      # a click on a control ends a run in progress, with nothing to report
+        return html_module.escape(f"{label} was interrupted before it finished. Run it again.")
+    return html_module.escape(f"{label}: {message} {failed.get('hint', '')}".strip())
+
+
+def _failure_buttons(key: str) -> None:
+    """The ways out of a failed run, one click each."""
+    with st.container(key=f"actions-{key}", horizontal=True):
+        st.button("Run it again", key=f"{key}-again", type="primary", on_click=request_run)
+        if st.session_state.get(RAIL["date"]) != today_ist():
+            st.button("Use today's date", key=f"{key}-today", on_click=request_run, kwargs={"date": today_ist()})
 
 
 def _quote_currency_notice(ctx: dict) -> "Optional[dict]":
@@ -519,7 +540,7 @@ def _quote_currency_notice(ctx: dict) -> "Optional[dict]":
     if detail is None:
         return None
     return {"kind": "warning", "title": "Amounts are not converted to rupees",
-            "body": detail + " Read the weights; do not place the units or the ₹ figures as orders."}
+            "body": detail + " Read the weights; do not place the units as orders."}
 
 
 def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
@@ -528,7 +549,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     Everything the reader would otherwise have to infer from a blank cell or a
     short table. These used to be scattered as captions inside whichever tab
     happened to show the affected number, which meant a book built on 28 of 30
-    names looked complete until you reached the System tab.
+    names looked complete until you reached Configuration.
     """
     at = portfolio.attrs if hasattr(portfolio, "attrs") else {}
     spec = style_spec(ctx)
@@ -544,11 +565,9 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     _failed = st.session_state.get("run_incomplete")
     if _failed:
         out.append({
-            "kind": "warning",
-            "title": "The last run did not complete",
-            "body": (f"{html_module.escape(_run_label(_failed.get('anchor_date'), _failed.get('investment_style'), _failed.get('universe'), _failed.get('selected_index')))}"
-                     " stopped before it built a book; its error was shown when it ran. "
-                     f"Every page still shows the previous book — {_book_label}."),
+            "kind": "danger", "scope": "run",
+            "title": "That run did not build a book",
+            "body": f"{_failure_text(_failed)} You are still looking at the previous book: {_book_label}.",
         })
     else:
         _rail = {
@@ -570,17 +589,17 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
                 if key == "Universe":
                     return " · ".join(str(x) for x in value if x)
                 if key == "Capital":
-                    return f"₹{value:,.0f}"
+                    return money(value, ctx)
                 return str(value)
             out.append({
                 "kind": "warning",
+                "scope": "rail",
                 "title": "The rail has changed since this book was curated",
                 "body": (f"This book is {_book_label}. The rail now differs in "
                          + "; ".join(f"{k.lower()} ({html_module.escape(_show(k, _rail[k][0]))} → "
                                      f"{html_module.escape(_show(k, _rail[k][1]))})"
                                      for k in _changed)
-                         + ". Press Run Analysis to curate that one — until then every page "
-                           "shows this book."),
+                         + "."),
             })
 
     cov_req = num(at.get("nco_coverage_required")) or 0.8
@@ -589,7 +608,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         rc_cov = num(at.get("nco_rc_coverage"))
         out.append({
             "kind": "info",
-            "title": f"{uncovered} holding(s) carry no covariance estimate",
+            "title": f"{counted(uncovered, 'holding')} without a covariance estimate",
             "body": f"Held at their full weight — {spec['label']} needs no estimate to size "
                     f"them — but every risk figure on this page is computed without them"
                     + (f", over {rc_cov:.0%} of book weight." if rc_cov is not None else "."),
@@ -598,7 +617,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     if excluded:
         out.append({
             "kind": "info",
-            "title": f"{len(excluded)} symbol(s) excluded from the book",
+            "title": f"{counted(len(excluded), 'symbol')} excluded from the book",
             "body": f"Below {cov_req:.0%} of the estimation window, so this style has no "
                     f"weight to give them: {', '.join(sorted(excluded))}.",
         })
@@ -607,7 +626,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         _names = sorted(no_trend)
         out.append({
             "kind": "info",
-            "title": f"{len(no_trend)} symbol(s) have no trend reading",
+            "title": f"{counted(len(no_trend), 'symbol')} without a trend reading",
             "body": (f"Fewer than {at.get('nco_trend_warm', TREND_WARM + 1)} usable closes, or a quote "
                      "that has stopped moving, so Trend Reversal cannot rank them: "
                      + ", ".join(_names[:20])
@@ -620,7 +639,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     if degenerate:
         out.append({
             "kind": "info",
-            "title": f"{len(degenerate)} symbol(s) with a frozen or near-riskless return series",
+            "title": f"{counted(len(degenerate), 'symbol')} with a frozen or near-riskless return series",
             "body": ("At least half their returns are exactly zero, or their variance is under 1% of "
                      "the universe's median (frozen data, or a cash-like asset an inverse-variance "
                      "allocator would pile into), so no covariance is estimated for them"
@@ -643,11 +662,11 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         _cap = num(ctx.get("capital"))
         out.append({
             "kind": "warning",
-            "title": f"{len(_unf)} holding(s) below one share at this capital",
+            "title": f"{counted(len(_unf), 'holding')} below one share at this capital",
             "body": (", ".join(_unf)
                      + (" — its weight buys" if len(_unf) == 1 else " — each weight buys")
                      + " less than one share"
-                     + (f" at ₹{_cap:,.0f}" if _cap is not None else "")
+                     + (f" at {money(_cap, ctx)}" if _cap is not None else "")
                      + (", so it holds 0 units: Broker Sync writes no quantity for it, and "
                         "any quantity already in the template is left as it was."
                         if len(_unf) == 1 else
@@ -680,7 +699,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             # with one failed fetch is a contribution, not the whole story, and
             # claiming otherwise would be a worse error than the split notice.
             _lead = ("The eligible universe ran out, and the shortfall is exactly the "
-                     "symbol(s) the data source could not deliver"
+                     "symbols the data source could not deliver"
                      if len(failed) == short else
                      "The eligible universe ran out, and the data source contributed to it")
             _body = (f"{_lead}: {_failed_names} — dropped before allocation (not listed yet, "
@@ -694,7 +713,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             _body = "The allocator zeroed the remaining names."
         out.append({
             "kind": "warning",
-            "title": f"{short} position(s) short of the request",
+            "title": f"{counted(short, 'position')} short of the request",
             "body": _body,
         })
     cap_eff = num(at.get("max_pos_pct_eff"))
@@ -715,7 +734,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         # while this fires.
         out.append({
             "kind": "info" if not short else "warning",
-            "title": f"{len(failed)} symbol(s) have no price on this date",
+            "title": f"{counted(len(failed), 'symbol')} without a price on this date",
             "body": f"Dropped from the universe (not listed yet, suspended, or the download "
                     f"failed twice): {_failed_names}."
                     + (" The book still reached its full position count, so nothing "
@@ -730,15 +749,15 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
 #: registers its pages on every run, hidden before a book exists, so the same addresses always
 #: resolve. Grouped by what a reader is asking (see _render_results).
 PAGES = (
-    ("The Book", "Holdings", ":material/inventory_2:", "_page_holdings"),
-    ("The Book", "Performance", ":material/show_chart:", "_page_performance"),
-    ("Context", "Regime", ":material/explore:", "_page_regime"),
-    ("System", "Broker Sync", ":material/sync_alt:", "_page_broker"),
-    ("System", "Configuration", ":material/tune:", "_page_system"),
+    ("The Book", "Holdings", ":material/inventory_2:", "holdings"),
+    ("The Book", "Performance", ":material/show_chart:", "performance"),
+    ("Context", "Regime", ":material/explore:", "regime"),
+    ("System", "Broker Sync", ":material/sync_alt:", "broker-sync"),
+    ("System", "Configuration", ":material/tune:", "configuration"),
 )
 
 
-def _hidden_pages(render) -> None:
+def _hidden_pages(render):
     """Register every page, hidden, each drawing ``render`` (the landing page).
 
     Before a run there is nothing for the pages to show, and the app used to draw the landing
@@ -747,14 +766,24 @@ def _hidden_pages(render) -> None:
     wakes a sleeping one the same way), then held links to pages it had never registered: the
     landing page showed, and every link in the rail did nothing until the next run. Registered
     and hidden, every address resolves, the stale links go, and the page the reader was on
-    comes back after a run.
+    comes back after a run. Returns the page the address names; the caller runs it.
     """
     def page() -> None:
         render()
         _render_footer()
 
-    st.navigation([st.Page(page, title=title, icon=icon, url_path=path, default=(i == 0))
-                   for i, (_, title, icon, path) in enumerate(PAGES)], position="hidden").run()
+    return st.navigation([st.Page(page, title=title, icon=icon, url_path=path, default=(i == 0))
+                          for i, (_, title, icon, path) in enumerate(PAGES)], position="hidden")
+
+
+def _keep_page() -> None:
+    """Name the pages before a pass that ends early, if no book has named them yet.
+
+    Such a pass otherwise sends the browser to the first page, so a shared link to
+    Performance opened on Holdings.
+    """
+    if st.session_state.portfolio is None:
+        _hidden_pages(_render_landing_page)
 
 
 def _render_results(display_capital: float):
@@ -778,9 +807,13 @@ def _render_results(display_capital: float):
     _vol = num(_at.get("nco_port_vol_ann"))
 
     total_value = portfolio["value"].sum()
+    _priced_on = training_window[-1][0].date() if training_window else None
+
+    def _day(value) -> str:
+        return value.strftime("%d %b %Y") if isinstance(value, (date, datetime)) else "—"
     cash_remaining = display_capital - total_value
 
-    def _chrome() -> None:
+    def _chrome(full: bool = False) -> None:
         """The chrome every page opens with: tape, command bar, notices, KPIs.
 
         Reading order is identity → value → trust: what was curated, what it is
@@ -790,31 +823,39 @@ def _render_results(display_capital: float):
         data-quality caveat is never further than one page from the number it
         qualifies.
 
-        The KPI strip closes the block and is part of it, not part of any one
-        page. These five numbers describe the BOOK, and the book does not
-        change when you move between its holdings, its performance and the
-        regime it was curated into — so a reader should not have to navigate
-        back to a particular page to see them. They were on Holdings alone,
-        which made that page the only one that could answer "how much is
-        deployed" and left every other page describing a book whose size was
-        off-screen.
+        A page about something else opens with one folded line of notes about the book, not
+        with five tiles and every caveat: those are on Holdings, and the size of the book is
+        in the bar. On a 900 px laptop the full block pushed each page's own content below
+        the fold.
         """
         render_ticker(current_df)
         render_top_bar(
             target=f"{_ctx.get('universe', '—')}"
                    + (f" · {_ctx['selected_index']}" if _ctx.get("selected_index") else ""),
-            price=float(total_value),
-            change_pct=None,
-            status_label=_spec["short"],
+            eyebrow="Universe",
+            status_label=_spec["label"],
             status_tone="accent",
             meta_items=[
-                ("Anchor", str(_ctx.get("anchor_date", "—"))),
-                ("Regime", str(regime_d.get("regime", "—")).replace("_", " ")),
+                ("Date", _day(_ctx.get("anchor_date"))),
+                # Only when it differs: on a holiday, or before the day's close is published.
+                ("Prices", _day(_priced_on) if _priced_on and _priced_on != _ctx.get("anchor_date") else ""),
                 ("Holdings", str(len(portfolio))),
+                ("Deployed", money(total_value, _ctx)),
+                ("Regime", str(regime_d.get("regime", "—")).replace("_", " ").title()),
             ],
         )
-        render_notice_rail(_book_notices(portfolio, _ctx))
-        render_kpi_strip(_kpis, max_cols=5, key="book-kpi")
+        _notices = _book_notices(portfolio, _ctx)
+        _first = [n for n in _notices if n.get("scope")]
+        render_notice_rail(_first)
+        if any(n["scope"] == "run" for n in _first):
+            _failure_buttons("failed")
+        elif _first:
+            with st.container(key="actions-rail", horizontal=True):
+                st.button("Run the new settings", key="rail-run", type="primary", on_click=request_run,
+                          disabled=not st.session_state.get("rail_ready", True))
+        render_notice_rail([n for n in _notices if not n.get("scope")], folded=not full)
+        if full:
+            render_kpi_strip(_kpis, max_cols=5, key="book-kpi")
 
     # Cash health, read in the direction the system actually works in: this is a
     # capital-DEPLOYMENT engine, so leftover cash is the defect and a fully
@@ -824,7 +865,8 @@ def _render_results(display_capital: float):
     # residual by construction, so "danger" was unreachable-by-design to avoid
     # and "success" required leaving >=15% of the book uninvested.
     cash_pct = (cash_remaining / display_capital * 100) if display_capital > 0 else 0
-    cash_color = "success" if cash_pct < 5 else ("info" if cash_pct < 15 else ("warning" if cash_pct < 30 else "danger"))
+    cash_color = ("success" if cash_pct < 5 else "info" if cash_pct < 15 else
+                  "warning" if cash_pct < 30 else "danger")
 
     # Risk concentration: the share of portfolio variance carried by the single
     # heaviest contributor, against the 1/N share it would carry if risk were
@@ -843,10 +885,10 @@ def _render_results(display_capital: float):
                  "warning" if _rc_ratio < 3.0 else "danger")
 
     _kpis = [
-        {"label": "Deployed", "value": f"₹{total_value:,.0f}",
+        {"label": "Deployed", "value": money(total_value, _ctx),
          "subtext": f"{total_value / display_capital * 100:.0f}% of capital",
          "color_class": "info"},
-        {"label": "Cash", "value": f"₹{cash_remaining:,.0f}",
+        {"label": "Cash", "value": money(cash_remaining, _ctx),
          "subtext": f"{cash_pct:.1f}% remaining", "color_class": cash_color},
         {"label": "Positions", "value": str(len(portfolio)),
          "subtext": f"of {_at.get('nco_positions_requested', len(portfolio))} requested",
@@ -863,6 +905,13 @@ def _render_results(display_capital: float):
          "tooltip": "1.00x is perfect balance. Above 3x, one holding carries "
                     "the book's variance whatever the capital says."},
     ]
+
+    def _export_files(kind: str) -> bytes:
+        """The book as a file, built only when its button is pressed."""
+        import export
+        if kind == "csv":
+            return export.holdings_csv(portfolio)
+        return export.workbook(portfolio, _ctx, regime_d, _book_notices(portfolio, _ctx), _spec, _priced_on)
 
     # ── Error boundary ────────────────────────────────────────────────────
     # One page failing must not take the shell down with it: the command bar,
@@ -887,12 +936,11 @@ def _render_results(display_capital: float):
 
         There is no separate overview page. One existed and it was a landing
         strip in front of the only thing it described: five numbers about a
-        book you then had to click through to see. Those numbers are now part
-        of the chrome on every page, and this one opens straight onto the book.
+        book you then had to click through to see.
         """
-        _chrome()
+        _chrome(full=True)
         _safe_render("Holdings", lambda: render_portfolio_tab(
-            portfolio, current_df, display_capital))
+            portfolio, _export_files))
 
     def _page_performance() -> None:
         _chrome()
@@ -904,7 +952,7 @@ def _render_results(display_capital: float):
             regime_d, st.session_state.get("regime_history_series", []), training_window))
 
     def _page_broker() -> None:
-        _chrome()
+        _chrome(full=True)
         _safe_render("Broker Sync", lambda: render_broker_sync_tab(portfolio))
 
     def _page_system() -> None:
@@ -920,7 +968,9 @@ def _render_results(display_capital: float):
     for i, (group, title, icon, path) in enumerate(PAGES):
         pages.setdefault(group, []).append(
             st.Page(render_page[title], title=title, icon=icon, url_path=path, default=(i == 0)))
-    st.navigation(pages, position="sidebar").run()
+    _page = st.navigation(pages, position="sidebar")
+    write_address(_ctx, _page.url_path)
+    _page.run()
     _render_footer()
 
 
@@ -933,12 +983,11 @@ def _run_analysis(
     symbols_key: str,
     universe: str,
     index: str,
-) -> bool:
+) -> None:
     """Execute the 2-phase analysis pipeline.
 
-    True only when a book was curated. A failed step reports itself and ends the
-    script run with st.stop(), which raises past the caller; an unexpected error
-    is reported here and returns False. main() treats both alike.
+    Raises RunFailed, with a message for the reader, when no book could be built. main() then
+    puts the previous book back and shows the message above it.
     """
     metrics = get_metrics()
     metrics.phases, metrics.errors, metrics.warnings = {}, [], []
@@ -994,12 +1043,10 @@ def _run_analysis(
             _t.item("Members", ", ".join(symbols_list[:8])
                     + (f" … (+{len(symbols_list) - 8})" if len(symbols_list) > 8 else ""))
             _t.ok(f"{len(symbols_list)} symbols")
-    if _resolve_err is not None:
-        st.error(f"Error resolving universe: {_resolve_err}")
-        st.stop()
     if not symbols_list:
-        st.error(f"Could not load {index or universe}: {status_msg}")
-        st.stop()
+        raise RunFailed(f"The list of names in {_universe_label} did not load.",
+                        f"{status_msg or _resolve_err or 'Nothing came back.'} Its publisher may be busy: "
+                        "run it again in a minute, or pick another universe.")
 
     try:
         # Custom styled progress container (matches Nishkarsh)
@@ -1014,9 +1061,6 @@ def _run_analysis(
         # subs carry the load-bearing datum for that milestone.
         progress_bar(progress_container, 2, "Fetching Market Data", f"yfinance · {len(symbols_list)} symbols · daily")
         metrics.start_phase("total_execution")
-        # Must match _REGIME_LOOKBACK_FILES so the regime card / regime banner /
-        # regime history chart / Phase 2 curation all share one cached panel.
-        LOOKBACK_FILES = _REGIME_LOOKBACK_FILES
         _unavailable: List[str] = []
 
         metrics.start_phase("data_fetching")
@@ -1024,16 +1068,17 @@ def _run_analysis(
         # Everything the fetch was ASKED for goes in before it runs, so a hung or
         # failed download still leaves the request on the record.
         _panel_start = selected_date - timedelta(
-            days=int((LOOKBACK_FILES + MAX_INDICATOR_PERIOD) * 1.5) + 30)
+            days=int((_PANEL_LOOKBACK + MAX_INDICATOR_PERIOD) * 1.5) + 30)
         with log.task("Historical panel",
-                      f"{LOOKBACK_FILES}-day lookback · {len(symbols_list)} symbols") as _t:
+                      f"{_PANEL_LOOKBACK}-day lookback · {len(symbols_list)} symbols") as _t:
             _t.item("Anchor", selected_date.strftime("%Y-%m-%d"))
             _t.item("Download window",
                     f"{_panel_start:%Y-%m-%d} → {selected_date:%Y-%m-%d} · snapshots after "
                     f"{MAX_INDICATOR_PERIOD} warmup bars")
             _fetches_before = _panel_fetch_count()
             _rec_before = getattr(metrics, "data_recovery", None)
-            all_hist = _load_historical_data(selected_date, LOOKBACK_FILES, symbols_key)
+            _panel = _load_historical_data(selected_date, symbols_key)
+            all_hist = _regime_window(_panel) if _panel else []
             if _panel_fetch_count() == _fetches_before:
                 _t.detail("cache HIT — panel reused (cached for the hour, shared across sessions)")
             _log_recovery(_t, _rec_before)
@@ -1042,19 +1087,22 @@ def _run_analysis(
             else:
                 _last_syms = {str(s) for s in all_hist[-1][1].get("symbol", [])}
                 _t.item("Panel span",
-                        f"{all_hist[0][0]:%Y-%m-%d} → {all_hist[-1][0]:%Y-%m-%d}")
+                        f"{_panel[0][0]:%Y-%m-%d} → {_panel[-1][0]:%Y-%m-%d}")
                 _t.item("Latest snapshot",
                         f"{len(_last_syms)} of {len(symbols_list)} symbols priced")
                 _unavailable = [s for s in (str(x).replace(".NS", "") for x in symbols_list)
                                 if s not in _last_syms]
                 if len(_last_syms) < len(symbols_list):
-                    _t.note(f"{len(symbols_list) - len(_last_syms)} symbol(s) absent from the "
+                    _t.note(f"{counted(len(symbols_list) - len(_last_syms), 'symbol')} absent from the "
                             "latest snapshot — they cannot be sized or held")
-                _t.ok(f"{len(all_hist)} trading days · {len(_last_syms)} symbols")
+                _t.ok(f"{len(_panel)} trading days · {len(_last_syms)} symbols")
         if not all_hist:
             log.error("No historical data loaded — check the universe selection and date range.")
-            st.error("No historical data loaded. Check universe selection and date range.")
-            st.stop()
+            raise RunFailed(
+                f"No prices came back for {_universe_label} on {selected_date:%d %b %Y}.",
+                "Either its names were not listed long enough before that date (a run needs about "
+                "ten months of prices behind it), or Yahoo Finance did not answer. Try a later date, "
+                "or run it again.")
 
         metrics.end_phase("data_fetching", success=True, items=len(all_hist))
         metrics.days_count = len(all_hist)
@@ -1066,7 +1114,7 @@ def _run_analysis(
         # so the headline regime can be checked against its own inputs instead of
         # being taken on trust.
         with log.task("Market regime", "8-factor fixed-weight composite") as _t:
-            regime_result = _detect_regime_cached(selected_date, symbols_key)
+            regime_result = _detect_regime(all_hist, selected_date)
             regime_name = regime_result.get("regime", "UNKNOWN")
             confidence = regime_result.get("confidence", 0.0)
             _factors = regime_result.get("factors") or {}
@@ -1089,15 +1137,11 @@ def _run_analysis(
         if len(all_hist) < 10:
             log.error(f"Insufficient training data: {len(all_hist)} trading days, 10 required. "
                       "Pick an earlier anchor date or a longer-listed universe.")
-            st.error(f"Insufficient training data: {len(all_hist)} days (need ≥10).")
             metrics.end_phase("data_fetching", success=False, error_msg=f"Insufficient data: {len(all_hist)} days")
-            st.stop()
-
-        if not st.session_state.suggested_mix:
-            log.error("Market regime could not be determined — no mix returned for this date.")
-            st.error("Market regime could not be determined. Select a valid date.")
-            metrics.end_phase("data_fetching", success=False, error_msg="Regime undetermined")
-            st.stop()
+            raise RunFailed(
+                f"{_universe_label} has only {len(all_hist)} usable days of prices before "
+                f"{selected_date:%d %b %Y}, and a run needs 10.",
+                "Pick a later date, or a universe that has been listed longer.")
 
         st.session_state.current_df = all_hist[-1][1] if all_hist else pd.DataFrame()
 
@@ -1107,10 +1151,10 @@ def _run_analysis(
         )
 
         # Regime history series — computed ONCE here and cached in session_state,
-        # so the Regime tab's chart reuses this exact computation.
+        # so the Regime page's chart reuses this exact computation.
         with log.task("Regime history", "rolling 10-day windows, step 1") as _t:
             try:
-                _regime_series = get_regime_history_series(all_hist, window_size=10, step=1)
+                _regime_series = _regime_history(selected_date, symbols_key)
             except Exception as _e:
                 _regime_series = []
                 _t.fail(f"{type(_e).__name__}: {_e}")
@@ -1172,7 +1216,7 @@ def _run_analysis(
                 }
                 _unpriced = len(_cur) - len(_prices)
                 if _unpriced > 0:
-                    _t.note(f"{_unpriced} row(s) in the snapshot carry no usable price")
+                    _t.note(f"{counted(_unpriced, 'row')} in the snapshot carry no usable price")
                 if not _prices:
                     _t.fail("no priced symbols")
                 else:
@@ -1181,27 +1225,6 @@ def _run_analysis(
             _book = pd.DataFrame()
             _curation_error = None
             try:
-                # Needs a deeper panel than the 100-day run window: a sample
-                # covariance over ~30 assets estimated from ~100 observations is
-                # too ill-conditioned to cluster on.
-                with log.task("Estimation panel",
-                              f"covariance window · {_ESTIMATION_LOOKBACK_FILES}-day lookback, "
-                              "~400 sessions") as _t:
-                    _fetches_before = _panel_fetch_count()
-                    _rec_before = getattr(metrics, "data_recovery", None)
-                    _nco_hist = _load_historical_data(
-                        selected_date, _ESTIMATION_LOOKBACK_FILES, symbols_key
-                    ) or all_hist
-                    if _panel_fetch_count() == _fetches_before:
-                        _t.detail("cache HIT — panel reused (cached for the hour, shared across sessions)")
-                    _log_recovery(_t, _rec_before)
-                    if _nco_hist is all_hist:
-                        _t.note("deep panel unavailable — falling back to the "
-                                f"{LOOKBACK_FILES}-day regime panel")
-                    _t.item("Panel span",
-                            f"{_nco_hist[0][0]:%Y-%m-%d} → {_nco_hist[-1][0]:%Y-%m-%d}")
-                    _t.ok(f"{len(_nco_hist)} trading days")
-
                 _stage60 = ("Bisecting by Cluster Variance" if _method == "HRP"
                             else "Weighting the Weakest Trends" if _method == "REVERSAL"
                             else "Allocating Across Clusters" if _spec["uses_clusters"]
@@ -1219,7 +1242,7 @@ def _run_analysis(
                     _t.item("Requested", f"{num_positions} positions · "
                                          f"cap {st.session_state.max_pos_pct*100:.0f}%")
                     _book = compute_nco_portfolio(
-                        _nco_hist, _prices, capital, num_positions,
+                        _panel, _prices, capital, num_positions,
                         method=_method, max_pos_pct=st.session_state.max_pos_pct,
                     )
                     if _book.empty:
@@ -1266,40 +1289,33 @@ def _run_analysis(
                        if _needs_cov else
                        "no symbol returned a usable price")
                 )
-                st.error(
-                    f"{investment_style} could not build a portfolio — curation raised "
-                    f"{type(_curation_error).__name__}: {_curation_error}. The run log "
-                    "carries the step it failed on."
+                _fail = (
+                    (f"{type(_curation_error).__name__}: {_curation_error}",
+                     "This is a fault in the app, not in your inputs; the run log names the step. "
+                     "Another style may still build.")
                     if _curation_error is not None else
-                    (f"{investment_style} could not build a portfolio — fewer than two names "
-                     f"({_book.attrs.get('nco_n_est', 0)}) carry {MIN_COVERAGE:.0%} of the "
-                     "estimation window with a usable return series, and a covariance needs at "
-                     "least two. A universe with more long-listed names, or Equal Weight "
-                     "(which reads no covariance), will build."
-                     if int(_book.attrs.get('nco_n_est', 0) or 0) < 2 else
-                     f"{investment_style} could not build a portfolio — the return "
-                     f"covariance was not estimable: {_book.attrs.get('nco_obs', 0)} overlapping "
-                     f"daily returns for {_book.attrs.get('nco_n_est', 0)} names with enough "
-                     f"history, and it needs at least {MIN_OBS} rows and one per name. A larger "
-                     "universe makes this worse; a smaller one, or Equal Weight (which "
-                     "reads no covariance), will build.")
+                    (f"Fewer than two names have {MIN_COVERAGE:.0%} of the estimation window, and this "
+                     "style reads how names move together.",
+                     "Choose a longer-listed universe, a later date, or Equal Weight, which needs no history.")
+                    if _needs_cov and int(_book.attrs.get('nco_n_est', 0) or 0) < 2 else
+                    (f"There are {_book.attrs.get('nco_obs', 0)} days of shared history for "
+                     f"{_book.attrs.get('nco_n_est', 0)} names; the risk estimate needs at least {MIN_OBS} "
+                     "days and one per name.",
+                     "Choose a smaller universe, or Equal Weight, which needs no history.")
                     if _needs_cov else
-                    f"{investment_style} could not build a portfolio — only "
-                    f"{_book.attrs.get('nco_trend_names', 0)} name(s) have a trend reading, which "
-                    f"needs {_book.attrs.get('nco_trend_warm', TREND_WARM + 1)} closes of history, and the "
-                    "ranking needs at least two. A universe of longer-listed names, or another "
-                    "style, will build."
+                    (f"Only {counted(_book.attrs.get('nco_trend_names', 0), 'name')} have the "
+                     f"{_book.attrs.get('nco_trend_warm', TREND_WARM + 1)} closes a trend reading needs, and a "
+                     "ranking needs two.",
+                     "Choose a longer-listed universe, a later date, or another style.")
                     if _book.attrs.get("nco_trend_names") is not None else
-                    f"{investment_style} could not build a portfolio — no symbol in this "
-                    "universe returned a usable price for the selected date. Check the "
-                    "universe selection, or try another date."
-                )
+                    ("No name in this universe had a usable price on that date.",
+                     "Try another date or universe."))
                 metrics.end_phase("curation", success=False,
                                   error_msg=(f"{type(_curation_error).__name__}: {_curation_error}"
                                              if _curation_error is not None else
                                              "Covariance not estimable" if _needs_cov
                                              else "No priced symbols"))
-                st.stop()
+                raise RunFailed(f"{investment_style} could not build a book. {_fail[0]}", _fail[1])
 
             st.session_state.portfolio = _book
             st.session_state.min_pos_pct_eff = _book.attrs.get("min_pos_pct_eff", 0.0)
@@ -1364,7 +1380,7 @@ def _run_analysis(
                         + ("" if _spec["uses_clusters"] else " · diagnostic only"))
                 if _at.get("nco_trend_excluded"):
                     _te = _at["nco_trend_excluded"]
-                    _t.note(f"{len(_te)} name(s) without a trend reading, left out: "
+                    _t.note(f"{counted(len(_te), 'name')} without a trend reading, left out: "
                             + ", ".join(f"{s} ({k} closes)" for s, k in list(_te.items())[:12])
                             + (" …" if len(_te) > 12 else ""))
                 if _at.get("nco_trend_names") is not None:
@@ -1425,7 +1441,7 @@ def _run_analysis(
                 # expensive name); Broker Sync already skips a 0-unit row.
                 _unf = unfunded_symbols(_at)
                 if _unf:
-                    _t.note(f"{len(_unf)} holding(s) below one share at this capital — "
+                    _t.note(f"{counted(len(_unf), 'holding')} below one share at this capital — "
                             + ", ".join(_unf[:12])
                             + (f" … (+{len(_unf) - 12})" if len(_unf) > 12 else "")
                             + " — 0 units, left out of Broker Sync; raise capital or lower "
@@ -1461,7 +1477,7 @@ def _run_analysis(
                     _pspec = method_spec(_pm)
                     try:
                         _pb = compute_nco_portfolio(
-                            _nco_hist, _prices, capital, num_positions,
+                            _panel, _prices, capital, num_positions,
                             method=_pm, max_pos_pct=st.session_state.max_pos_pct,
                         )
                         _why = ("no estimable covariance for this universe and date"
@@ -1513,17 +1529,18 @@ def _run_analysis(
             metrics.print_summary(log)
             log.end_run()
             progress_container.empty()
-            st.toast("Analysis Complete!")
-            return True
         else:
             # Defends against a stale style left in session state by an older
             # build — every live style maps into NCO_STYLES.
             log.error(f"Unknown portfolio style: {investment_style!r} — "
                       f"expected one of {', '.join(STYLE_LABELS)}")
-            st.error(f"Unknown portfolio style: {investment_style}")
             metrics.end_phase("curation", success=False, error_msg="Unknown style")
-            st.stop()
+            raise RunFailed(f"{investment_style!r} is not a style this version has.", "Pick one in the rail.")
 
+    except RunFailed as e:
+        log.end_run("FAILED")
+        metrics.add_error("RunFailed", e.message, "_run_analysis")
+        raise
     except Exception as e:
         # The browser message is gone on the next rerun; the traceback is the
         # only thing that says WHERE a run died, so it goes to the terminal.
@@ -1533,8 +1550,9 @@ def _run_analysis(
             log.text(_line)
         log.end_run("FAILED")
         metrics.add_error(type(e).__name__, str(e), "_run_analysis")
-        st.error(f"Initialization failed: {e}")
-    return False
+        raise RunFailed(f"The run stopped on an unexpected error: {type(e).__name__}: {e}",
+                        "This is a fault in the app, not in your inputs; the run log names the step. Run it "
+                        "again, or change the date or universe.") from e
 
 
 def _render_footer() -> None:
@@ -1578,6 +1596,8 @@ def _render_appearance_control() -> None:
 def main():
     """Main application entry point."""
     _init_session_state()
+    init_rail()
+    restore_from_address()
     # A run that did not complete left its snapshot of the previous run's state
     # (see the run dispatch below); put it back before anything reads it.
     _rollback = st.session_state.pop("run_rollback", None)
@@ -1604,16 +1624,16 @@ def main():
         st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
         selected_date = st.date_input(
             "Analysis date",
-            value=datetime.now().date(),
+            key=RAIL["date"],
             # Explicit, because Streamlit's default floor is ten years before
             # `value`, and it fails silently: an older date typed into the box
             # stays on screen with a red mark while the widget keeps returning
             # the last date it accepted — on a fresh session, today — so the
             # run was curated today and Performance had nothing to measure.
-            min_value=_EARLIEST_ANALYSIS_DATE,
-            max_value=datetime.now().date(),
+            min_value=EARLIEST_DATE,
+            max_value=today_ist(),
             help=("The snapshot the book is curated as of — any day from "
-                  f"{_EARLIEST_ANALYSIS_DATE:%d %b %Y} to today. A date before a "
+                  f"{EARLIEST_DATE:%d %b %Y} to today. A date before a "
                   "universe's history begins builds no book, and the run says so."),
             label_visibility="collapsed",
         )
@@ -1631,7 +1651,7 @@ def main():
             # achieve.
             "Weighting method",
             options=STYLE_LABELS,
-            index=0,                      # Equal Weight — nothing measured beat it reproducibly
+            key=RAIL["style"],            # starts on Equal Weight: nothing measured beat it reproducibly
             help=(
                 "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
                 "return covariance, and Equal Weight reads nothing at all. Trend Reversal "
@@ -1680,9 +1700,15 @@ def main():
         try:
             _syms, _ = resolve_universe(universe, selected_index)
             _n = len(_syms) if _syms is not None else 0
-            render_control_hint(f"{_n} symbols · yfinance" if _n else "No symbols resolved")
+            render_control_hint(f"{_n} names" if _n else "Add a file to run this universe"
+                                if universe == "Custom List" else "This list did not load")
         except Exception:  # noqa: BLE001 — a hint, never a failure
-            render_control_hint("Symbols unresolved")
+            _n = 0
+            render_control_hint("This list did not load")
+        # A Custom List with no file cannot run. Any other empty list is a failed download,
+        # which a run retries.
+        _ready = bool(_n) or universe != "Custom List"
+        st.session_state["rail_ready"] = _ready
 
         # The cache key every fetch is stored under (panel, regime).
         # A Custom List's name and index say nothing about which symbols were
@@ -1706,32 +1732,33 @@ def main():
         # 4. Parameters
         st.markdown('<div class="sidebar-title">Parameters</div>', unsafe_allow_html=True)
         capital = st.number_input(
-            "Capital ₹",
-            min_value=1000,
-            max_value=100000000,
-            value=2500000,
-            step=1000,
-            help="Total capital to allocate",
-            label_visibility="visible"
+            "Capital",
+            min_value=CAPITAL_MIN, max_value=CAPITAL_MAX, step=1000,
+            key=RAIL["capital"],
+            help="The amount to allocate, in the currency the universe is priced in. It is never converted.",
         )
+        _cap_ctx = {"universe": universe, "custom_market": st.session_state.get("custom_universe_market")}
+        render_control_hint(" · ".join(filter(None, (
+            money(capital, _cap_ctx), in_words(capital) if quote_symbol(_cap_ctx) == "₹" else ""))))
         st.session_state["capital"] = capital
 
         num_positions = st.slider(
             "Positions",
-            min_value=5,
-            max_value=100,
-            value=30,
-            step=5,
-            help="Maximum portfolio positions"
+            min_value=POSITIONS_MIN, max_value=POSITIONS_MAX, step=POSITIONS_STEP,
+            key=RAIL["positions"],
+            help="The most holdings the book may have. It has fewer when the universe runs out of eligible names.",
         )
         st.session_state.selected_positions = num_positions
         st.session_state.min_pos_pct = 1.0 / 100
         st.session_state.max_pos_pct = 10.0 / 100
 
-        # 5. Run
-        run_clicked = st.button("Run Analysis", type="primary", use_container_width=True)
+        # 5. Run — held at the foot of the rail by CSS, so it is on screen whatever the height.
+        with st.container(key="railrun"):
+            run_clicked = st.button("Run Analysis", type="primary", use_container_width=True, disabled=not _ready)
 
-        if run_clicked:
+        # The button here, a button on a page, and an address opened in a new tab all arrive
+        # as the same request, read from the same widgets.
+        if (take_request() or run_clicked) and _ready:
             st.session_state["run_params"] = {
                 "selected_date_obj": selected_date_obj,
                 "investment_style": investment_style,
@@ -1743,6 +1770,7 @@ def main():
                 "index": selected_index,
             }
             st.session_state["run_analysis"] = True
+            _keep_page()
             st.rerun()
 
         # ── Appearance ────────────────────────────────────────────────────
@@ -1764,32 +1792,36 @@ def main():
         params = st.session_state.pop("run_params")
         st.session_state.pop("run_analysis", None)
         # A run is all or nothing. Phase 1 replaces the regime, the snapshot and
-        # the regime history before curation can fail, so a failed run must put
-        # the previous run's state back — the pages then show one book, not the
-        # old book beside the failed run's regime. Both the snapshot and the
-        # "did not complete" marker are written BEFORE the run and cleared only
-        # when it completes: Streamlit drops session writes made after st.stop(),
-        # so nothing can be recorded on the way out of a failed one. The snapshot
+        # the regime history before curation can fail, so a run that fails or is
+        # interrupted (any click ends it) must put the previous run's state back.
+        # The snapshot and the "did not complete" marker are written BEFORE the
+        # run, because nothing can be recorded on the way out of an interrupted
+        # one, and cleared when it completes. The snapshot
         # is put back at the top of the next script run (main()).
         st.session_state["run_rollback"] = {k: st.session_state.get(k) for k in _RUN_STATE_KEYS}
-        st.session_state["run_incomplete"] = {
+        _record = {
             "anchor_date": params["selected_date"],
             "investment_style": params["investment_style"],
             "universe": params["universe"],
             "selected_index": params["index"],
         }
-        if not _run_analysis(
-            params["selected_date_obj"], params["investment_style"],
-            params["capital"], params["num_positions"], params["selected_date"],
-            params["symbols_key"], params["universe"], params["index"],
-        ):
-            # The run reported its own error on this page; rerunning would wipe it.
-            st.stop()
-        st.session_state.pop("run_rollback", None)
-        st.session_state.pop("run_incomplete", None)
-        # Rerun once so the result pages and their navigation are drawn from the
-        # finished run's state. The flags above are already popped, so this cannot
-        # loop, and everything it reads is in session_state or st.cache_data.
+        st.session_state["run_incomplete"] = _record
+        _keep_page()
+        try:
+            _run_analysis(
+                params["selected_date_obj"], params["investment_style"],
+                params["capital"], params["num_positions"], params["selected_date"],
+                params["symbols_key"], params["universe"], params["index"],
+            )
+        except RunFailed as e:
+            # Kept with the reason; the rerun puts the previous book back with the message
+            # above it, or the landing page when there is no book.
+            st.session_state["run_incomplete"] = {**_record, "message": e.message, "hint": e.hint}
+        else:
+            st.session_state.pop("run_rollback", None)
+            st.session_state.pop("run_incomplete", None)
+        # Rerun once so the pages and their navigation are drawn from the finished state. The
+        # flags above are already popped, so this cannot loop.
         st.rerun()
 
     if st.session_state.portfolio is None and not st.session_state.get("run_analysis"):
@@ -1800,14 +1832,12 @@ def main():
             if _failed:
                 # No earlier book to fall back to, so the failure is said here, or the
                 # next click would return to this page with no trace of the run.
-                render_warning_box(
-                    "The last run did not complete",
-                    _run_label(_failed.get("anchor_date"), _failed.get("investment_style"),
-                               _failed.get("universe"), _failed.get("selected_index"))
-                    + " stopped before it built a book; its error was shown when it ran.")
+                render_notice_rail([{"kind": "danger", "title": "That run did not build a book",
+                                     "body": _failure_text(_failed)}])
+                _failure_buttons("failed")
             _render_landing_page()
 
-        _hidden_pages(_cold_start)
+        _hidden_pages(_cold_start).run()
     elif st.session_state.portfolio is not None:
         # Capital comes from the FROZEN run_context — the amount this book was
         # actually sized against — not the live sidebar widget. Streamlit reruns
