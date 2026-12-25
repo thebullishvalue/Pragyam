@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ## [Unreleased]
 ### Changed
 - The tagline says "Daily Closing Prices" instead of "Live NSE Data": prices are Yahoo's daily closes, and not only
-  from NSE.
+  from NSE. It also names Trend Reversal in full instead of by its code, REVERSAL.
 
 ### 🔬 Research — Vyapti round trip (buy on a breadth washout, sell at 0.55): Trend Reversal has no edge
 No change to the app. `research/vyapti_exit.py`, pre-registered and run once.

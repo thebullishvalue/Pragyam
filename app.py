@@ -400,11 +400,11 @@ def _detect_regime(end_date: datetime, symbols_key: str) -> Dict:
 def _render_header() -> None:
     """Render the main masthead header."""
     # The style list is read from the registry, so the masthead names every
-    # selectable style and cannot fall behind METHOD_ORDER.
+    # selectable style and cannot fall behind METHOD_ORDER. ERC and HRP go by acronym.
     render_header(
         title=f"{PRODUCT_NAME}",
         tagline="Portfolio Curation · "
-                + " · ".join(str(METHOD_SPECS[k]["label" if k == "EQUAL" else "short"])
+                + " · ".join(str(METHOD_SPECS[k]["short" if k in ("ERC", "HRP") else "label"])
                              for k in METHOD_ORDER)
                 + " · Daily Closing Prices"
     )
