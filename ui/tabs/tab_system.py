@@ -10,10 +10,8 @@ Author: @thebullishvalue
 from __future__ import annotations
 
 import html as html_module
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 
-import numpy as np
-import pandas as pd
 import streamlit as st
 
 from ui.components import (
@@ -21,9 +19,8 @@ from ui.components import (
     render_note,
     render_section_header,
 )
-from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec,
-                       unfunded_symbols)
-from nco import MIN_COVERAGE
+from ui.shared import num, style_spec, unfunded_symbols
+from nco import MIN_COVERAGE, TREND_WARM
 from ui.theme import VERSION
 
 
@@ -83,6 +80,8 @@ def _render_system_tab(training_window: List):
                else f" - {_at['nco_positions_short']} short ("
                     + ("eligible universe exhausted"
                        if _at.get("nco_short_cause") == "universe"
+                       else "no more names trend below the average"
+                       if _at.get("nco_short_cause") == "trend_side"
                        else "allocator zeroed names") + ")")
             + (f" · {len(unfunded_symbols(_at))} below one share (0 units)"
                if unfunded_symbols(_at) else "")),
@@ -93,6 +92,9 @@ def _render_system_tab(training_window: List):
             + (f" · {len(_at.get('nco_universe_excluded') or {})} excluded"
                f" (<{num(_at.get('nco_coverage_required')) or 0.8:.0%} history)"
                if _at.get("nco_universe_excluded") else
+               f" · {len(_at['nco_trend_excluded'])} without a trend reading"
+               if _at.get("nco_trend_excluded") else
+               " · nothing excluded" if _at.get("nco_trend_names") is not None else
                " · nothing excluded (reads no covariance)" if not _needs_cov else "")
             + (f" · {len(_at.get('nco_degenerate') or {})} frozen / near-riskless"
                if _needs_cov and _at.get("nco_degenerate") else "")),
@@ -109,7 +111,7 @@ def _render_system_tab(training_window: List):
                                  if _vol is not None and _rc_cov is not None
                                  and _rc_cov < 0.999 else ""),
         "Max Position": f"{_max_eff*100:.1f}%" + (" (relaxed)" if _max_relaxed else ""),
-        "Data Source": "yfinance (NSE)",
+        "Data Source": "yfinance · daily closes",
         "Lookback Period": f"{len(training_window)} days",
     }
     render_kv_table(details)
@@ -132,7 +134,8 @@ def _render_system_tab(training_window: List):
         render_note(
             f"{_uncovered} holding(s) have less than "
             f"{num(_at.get('nco_coverage_required')) or 0.8:.0%} of the estimation window, "
-            f"or a frozen or near-riskless return series, and carry no covariance estimate. {_spec['label']} does not read one — it "
+            f"or a frozen or near-riskless return series, and carry no covariance estimate. "
+            f"{_spec['label']} does not read one — it "
             "sizes them by the same rule as everything else — but every risk figure above, and "
             "every risk column in the holdings table, is computed WITHOUT them"
             + (f", over {_rc_cov:.0%} of book weight." if _rc_cov is not None else ".")
@@ -147,8 +150,7 @@ def _render_system_tab(training_window: List):
         render_note(
             f"Cap relaxed from the nominal "
             f"{st.session_state.max_pos_pct*100:.0f}% because the selected position count "
-            "made them mathematically infeasible (too few/many positions to satisfy both "
-            "the cap and 100% allocation)."
+            "made it infeasible (too few positions to satisfy both the cap and 100% allocation)."
         )
 
     # ── Methodology ───────────────────────────────────────────────────────────
@@ -159,16 +161,27 @@ def _render_system_tab(training_window: List):
         'Capital is split equally, <code>1/N</code>, and nothing is read to do it &mdash; no '
         'covariance, no forecast. The covariance is estimated only for the risk '
         'panels, so the risk an equal split leaves unbalanced is visible.'
+        if _m_spec["short"] == "EQUAL" else
+        'Capital goes to the names whose trend tape is furthest below the universe&rsquo;s '
+        'average. It is the one style that ranks names. The covariance is estimated only for '
+        'the risk panels.'
         if not _m_spec.get("needs_covariance", True) else
         'Capital is allocated from the return covariance structure. Nothing here '
         'forecasts returns &mdash; the book is built to spread risk across genuinely '
         'distinct exposures, not to predict which holding will win.'
     )
-    _bound_label = "Why not forecast"
+    _ranks = _m_spec["short"] == "REVERSAL"
+    _bound_label = "The limit on ranking" if _ranks else "Why not forecast"
     _bound_body = (
         'Grinold\'s Fundamental Law caps forecast-driven excess return at '
-        '<code>IR = IC &times; &radic;BR &times; TC</code>. At &rho; 0.52 these '
-        '30 ETFs are only ~1.9 independent bets, so that ceiling is ~1%/yr '
+        '<code>IR = IC &times; &radic;BR &times; TC</code>, and few independent bets make '
+        'that ceiling low: about 1%/yr on the 30-ETF universe, where this style did not '
+        'beat the others. Its record rests on a wide stock universe, bought after '
+        'market-wide selloffs and held for years.'
+        if _ranks else
+        'Grinold\'s Fundamental Law caps forecast-driven excess return at '
+        '<code>IR = IC &times; &radic;BR &times; TC</code>. At &rho; 0.52 the '
+        '30-ETF universe is only ~1.9 independent bets, so that ceiling is ~1%/yr '
         'however good the signal. Covariance is estimable where expected '
         'returns are not.'
     )
@@ -218,7 +231,7 @@ def _render_system_tab(training_window: List):
                                     'between sub-clusters in inverse proportion to their variance. '
                                     'No matrix is inverted, which is what makes it robust when '
                                     'correlations are high and the sample is short.'),
-                            "REVERSAL": ('Trend Reversal: for every name with at least 253 closes, '
+                            "REVERSAL": (f'Trend Reversal: for every name with at least {TREND_WARM + 1} closes, '
                                          'Anumaan&rsquo;s trend tape <code>T</code> &mdash; its 63-, 126- '
                                          'and 252-session moves in units of its own risk forecast, '
                                          'averaged. The weights go to the names whose <code>T</code> is '

@@ -23,14 +23,16 @@ harness since v12.2's staggered HRP, `research/style_search.py`, where HRP is th
 deeper volatility and drawdown cut). That is a real improvement to the risk
 leg — which the rest of this README has always said is the leg that reproduces.
 
-**Position-count contract.** Every shipped style returns exactly the number of
-positions you select. Max Diversification was evaluated, measured well on
+**Position-count contract.** Equal Weight, ERC and HRP return exactly the number of
+positions you select, if the universe has that many eligible names. Trend Reversal
+holds only names trending below the universe's average, so its book can be shorter. Max Diversification was evaluated, measured well on
 lump-sum risk metrics, and **withdrawn anyway**: it is a corner-solution
 optimiser that drives most weights to exactly zero, so it returned 10 holdings
 when 15 were requested. A style that silently re-decides how many positions you
 hold is not a weighting method. `nco_positions_short` and `nco_short_cause` now
 record any shortfall and distinguish "the eligible universe ran out" (a data
-condition) from "the allocator zeroed names" (a defect).
+condition), "no more names trend below the average" (Trend Reversal's rule) and
+"the allocator zeroed names" (a defect).
 `nco_positions_unfunded` counts, for any style, the rows whose weight buys less
 than one share at your capital (an expensive name such as MARUTI on a 50-name
 book at ₹10L); a notice names them.
@@ -53,7 +55,7 @@ sign: green is a holding carrying *less* variance than its capital share, red is
 one carrying more.
 
 **Risk Concentration** (header card) is the heaviest holding's risk share
-against its equal share. 1.0× is perfect balance; above ~3× means one holding
+against its equal share, over the holdings that have a risk estimate. 1.0× is perfect balance; above ~3× means one holding
 dominates the book's variance.
 
 **Risk Contribution** puts capital share and variance share on one absolute
@@ -84,7 +86,7 @@ HRP, expect the book to lead on volatility and drawdown while trailing on return
 that is the trade, not a fault.
 
 **Style Comparison** answers the third question: would a different style have
-done better from this date? At run time the other two styles each build a book
+done better from this date? At run time the other styles each build a book
 from the run's own inputs — date, universe, prices, requested positions, capital
 and cap — and Analytics prices them off the same download and calendar as the
 book (their lines are in the chart legend, hidden until clicked). Two columns keep
@@ -156,3 +158,12 @@ style-search pickles (`python research/style_search.py build`) were rebuilt unde
 v12.2 code; figures from before v12.2 in the research files' RESULT blocks were
 measured on the old code, and the CVG and Managed Momentum figures in them are kept
 as the record. No harness is imported by the app.
+
+**Currency.** Capital is entered in rupees and never converted. On the US, crypto,
+commodity and currency universes the number is read in the price's own currency,
+futures contract sizes are ignored, and a notice says so: read those books for
+their weights, not as orders.
+
+**Demergers and splits.** When Yahoo has not adjusted an Indian listing's price for
+one, the Performance page carries the holding across the gap as if the new shares
+were kept at the parent's return. The app never sees the demerged shares' own price.

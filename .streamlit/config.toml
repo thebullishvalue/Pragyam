@@ -39,9 +39,9 @@
 # from the appearance menu, so a viewer cannot select a mismatching native
 # theme either. The native layer is now a known, fixed state.
 #
-# That fixed state is DARK, to agree with APPEARANCES[0] in app.py (Slate is
-# the first-run default). Paper is reached only through the app's toggle, and
-# every native control it touches is claimed in CSS by the reclaim block in
+# That fixed state is DARK. The first-run default is Paper (APPEARANCES[0] in
+# app.py), so a cold load paints this dark ground until ui/theme.css arrives.
+# Every native control Paper touches is claimed in CSS by the reclaim block in
 # ui.theme.LIGHT_TOKENS. If you add a widget that paints itself from
 # Streamlit's theme rather than from a class, claim it there — do not add a
 # section back here.

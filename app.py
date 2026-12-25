@@ -77,7 +77,6 @@ from ui.tabs import (
     render_system_tab,
 )
 from ui.components import (
-    panel,
     render_control_hint,
     render_empty_state,
     render_header,
@@ -91,7 +90,6 @@ from ui.components import (
     render_top_bar,
     render_warning_box,
 )
-import streamlit.components.v1 as components
 from regime import (
     MarketRegimeDetector,
     REGIME_COLORS,
@@ -108,31 +106,7 @@ from universe import (
     render_universe_selector,
 )
 from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
-                 MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP)
-
-try:
-    from charts import (
-        COLORS,
-        create_risk_allocation_heatmap,
-        create_risk_contribution_chart,
-        create_cluster_correlation_heatmap,
-        create_regime_history_chart,
-    )
-    CHARTS_AVAILABLE = True
-except ImportError:
-    CHARTS_AVAILABLE = False
-    COLORS = {
-        "primary": "#FFC300",
-        "success": "#10b981",
-        "danger": "#ef4444",
-        "warning": "#f59e0b",
-        "info": "#06b6d4",
-        "muted": "#888888",
-        "card": "#1A1A1A",
-        "border": "#2A2A2A",
-        "text": "#EAEAEA",
-    }
-
+                 MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # CONFIGURATION
@@ -309,9 +283,29 @@ def _symbols_from_key(symbols_key: str) -> List[str]:
     return list(symbols_list)
 
 
+def _load_historical_data(end_date: datetime, lookback_files: int,
+                          symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
+    """The cached snapshots, or [] with the failure reported.
+
+    The fetch below raises and this wrapper catches: st.cache_data keeps a return value
+    for the hour but never an exception. The failure used to be returned as [] from inside
+    the cached function, so one rate-limited download left that universe and date
+    unusable until the entry expired.
+    """
+    try:
+        return _fetch_historical_data(end_date, lookback_files, symbols_key)
+    except Exception as e:
+        # Logged as well as surfaced: the browser message disappears on the next
+        # rerun, and this is the failure a terminal trace most needs to retain.
+        log.error(f"Data fetch failed ({type(e).__name__}): {e}")
+        st.error(f"Data fetch failed: {e}")
+        return []
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
-def _load_historical_data(end_date: datetime, lookback_files: int, symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
-    """Fetch and cache historical indicator snapshots from yfinance.
+def _fetch_historical_data(end_date: datetime, lookback_files: int,
+                           symbols_key: str) -> List[Tuple[datetime, pd.DataFrame]]:
+    """Fetch and cache historical indicator snapshots from yfinance. Raises on failure.
 
     Snapshots carry the indicator columns of backdata.COLUMN_ORDER. This
     docstring is part of the cache key — st.cache_data hashes the function's
@@ -323,25 +317,14 @@ def _load_historical_data(end_date: datetime, lookback_files: int, symbols_key: 
     # miss, and saying so before the download starts puts the explanation above
     # the work instead of after it.
     log.detail(f"cache MISS — fetching the {lookback_files}-day panel from yfinance")
-    try:
-        symbols_list = _symbols_from_key(symbols_key)
-    except Exception as e:
-        log.error(f"Universe resolution failed inside the panel fetch: {e}")
-        st.error(f"Error resolving universe: {e}")
-        return []
-    
-    try:
-        return generate_historical_data(
-            symbols_to_process=symbols_list,
-            start_date=end_date - timedelta(days=int((lookback_files + MAX_INDICATOR_PERIOD) * 1.5) + 30),
-            end_date=end_date,
-        )
-    except Exception as e:
-        # Logged as well as surfaced: the browser message disappears on the next
-        # rerun, and this is the failure a terminal trace most needs to retain.
-        log.error(f"Data fetch failed ({type(e).__name__}): {e}")
-        st.error(f"Data fetch failed: {e}")
-        return []
+    snapshots = generate_historical_data(
+        symbols_to_process=_symbols_from_key(symbols_key),
+        start_date=end_date - timedelta(days=int((lookback_files + MAX_INDICATOR_PERIOD) * 1.5) + 30),
+        end_date=end_date,
+    )
+    if not snapshots:
+        raise RuntimeError("no snapshots for this universe and date")
+    return snapshots
 
 
 def _custom_list_digest(symbols: List[str]) -> str:
@@ -349,11 +332,12 @@ def _custom_list_digest(symbols: List[str]) -> str:
 
     ``UNIVERSE:Custom List|<index>`` names no symbols — resolve_universe reads
     them from session state — so two uploads could share a key and the cached
-    panel of the first be served for the second. The sha1 of the sorted
-    symbols makes the key the list itself.
+    panel of the first be served for the second. The sha1 of the
+    symbols, in listed order, makes the key the list itself: Equal Weight keeps the
+    first names in that order, so a reordered list is another universe.
     """
     import hashlib
-    return hashlib.sha1(",".join(sorted(str(x) for x in symbols)).encode()).hexdigest()[:16]
+    return hashlib.sha1(",".join(str(x) for x in symbols).encode()).hexdigest()[:16]
 
 
 # Single LOOKBACK used by both the regime detection cache and the main-flow
@@ -361,22 +345,11 @@ def _custom_list_digest(symbols: List[str]) -> str:
 # History chart all reason about the same historical panel.
 _REGIME_LOOKBACK_FILES = 100
 
-# Estimation panel used ONLY by Phase 1.5 calibration — sized from the
-# statistics, not from the display. The paired beats-default gate needs
-# MIN_PAIRED_VAL_DATES (=8) non-overlapping validation dates at horizon 10
-# under a 50/50 split, i.e. >= intelligence.min_calibration_dates() = 142
-# usable dates INSIDE the target regime family. The regime family typically
-# covers only a fraction of any trailing window, so the window must be a
-# multiple of that: at a ~40% family share, 142 / 0.4 + horizon ≈ 365 → 375.
-# The download window that sets (with the indicator warm-up) returns ~400
-# sessions (~19 months) of snapshots. The 100-day _REGIME_LOOKBACK_FILES panel was
-# structurally incapable of EVER calibrating: 90 harvest dates → 45
-# validation dates → at most 5 non-overlapping paired dates < 8, so every
-# run failed the gate before a single Optuna trial ran. Kept separate from
-# _REGIME_LOOKBACK_FILES so the regime card / chart / curation stay on the
-# fast 100-day panel; this longer panel is fetched (and cached for the hour,
-# shared across sessions) only when a run actually needs it.
-_CALIBRATION_LOOKBACK_FILES = 375
+# Estimation panel for curation: sized so the download returns ~400 sessions (~19 months)
+# of snapshots, which covers HRP's three staggered 252-day windows and the 253 closes a
+# trend reading needs. Kept apart from _REGIME_LOOKBACK_FILES so the regime card and chart
+# stay on the fast 100-day panel; cached for the hour, shared across sessions.
+_ESTIMATION_LOOKBACK_FILES = 375
 
 # The earliest analysis date the rail offers. Wide on purpose: the Dow and the
 # older NSE listings carry yfinance history from before it, and a date earlier
@@ -384,130 +357,45 @@ _CALIBRATION_LOOKBACK_FILES = 375
 # building anything. The estimation panel reaches ~19 months before the date.
 _EARLIEST_ANALYSIS_DATE = date(2000, 1, 1)
 
-# Portfolio styles, derived from nco.METHOD_SPECS rather than hardcoded here.
-# Every style travels the identical pipeline — same eligibility filter, same
-# clustering diagnostics, same risk decomposition — so any difference on screen
-# is the allocator and nothing else.
-#
-# Built from the registry so adding or retiring a style is a one-line change in
-# nco.py. The previous hardcoded dict had to be kept in sync with six other
-# `curation == "EQUAL"` checks scattered through this file; those are now all
-# registry lookups.
-NCO_STYLES = {str(METHOD_SPECS[k]["label"]): k for k in METHOD_ORDER}
-STYLE_LABELS = list(NCO_STYLES.keys())
-
-# The eight regime factors, in the order they are read: registry key, display
-# name, and the key holding that factor's own verdict ("STRONG_UPTREND",
-# "EXPANSION", …). Shared by the Regime tab and the run log so the terminal
-# trace and the screen cannot drift into naming or ordering the same eight
-# factors differently.
-REGIME_FACTOR_ORDER = [
-    ("momentum", "Momentum", "strength"),
-    ("trend", "Trend", "quality"),
-    ("breadth", "Breadth", "quality"),
-    ("velocity", "Velocity", "acceleration"),
-    ("extremes", "Extremes", "type"),
-    ("volatility", "Volatility", "regime"),
-    ("acceptance", "Acceptance", "state"),
-    ("correlation", "Correlation", "regime"),
-]
+# NCO_STYLES, STYLE_LABELS, REGIME_FACTOR_ORDER, num and style_spec are ui.shared's: the
+# tabs read them too, and a second copy here could drift from the one they use.
 
 
-def num(value) -> Optional[float]:
-    """A finite float, or None — NaN and non-numeric both read as 'no value'.
-
-    The allocator now emits NaN wherever a figure is genuinely undefined (a
-    holding with no covariance estimate, a book with no estimable covariance at
-    all). Formatting those straight into an f-string prints "nan%", which reads
-    as a broken number rather than an absent one, so every display path funnels
-    through here and renders an em dash instead.
-    """
-    try:
-        f = float(value)
-    except (TypeError, ValueError):
-        return None
-    return f if np.isfinite(f) else None
-
-
-def style_spec(ctx_or_method) -> dict:
-    """Registry record for a run context, a method code, or a style label."""
-    if isinstance(ctx_or_method, dict):
-        key = ctx_or_method.get("curation", "EQUAL")
-    else:
-        key = ctx_or_method
-    key = NCO_STYLES.get(str(key), str(key))
-    return method_spec(key)
-
-
-@st.cache_data(ttl=3600, show_spinner=False)
 def _detect_regime_cached(end_date: datetime, symbols_key: str) -> Dict:
-    """Detect market regime from the SAME cached panel the main flow uses.
-
-    Reads `_load_historical_data(end_date, _REGIME_LOOKBACK_FILES, symbols_key)`
-    so the trailing 10 days the detector consumes are identical to the trailing
-    10 days the Regime Score History chart's last bucket consumes. This makes
-    the sidebar card, the result page's regime banner, and the chart's last
-    bar three views of the SAME computation on the SAME data.
-    """
+    """The regime reading, or an UNKNOWN one that says why. Failures are not cached."""
     try:
-        hist = _load_historical_data(end_date, _REGIME_LOOKBACK_FILES, symbols_key)
+        return _detect_regime(end_date, symbols_key)
     except Exception as e:
         return {
             "regime": "UNKNOWN",
             "mix_name": "Chop/Consolidate Mix",
             "confidence": 0.30,
             "composite_score": 0.0,
-            "explanation": f"Data fetch error: {e}",
-            "color": "#6b7280",
-            "icon": "help-circle",
-            "description": "",
-        }
-
-    if not hist or len(hist) < 5:
-        return {
-            "regime": "UNKNOWN",
-            "mix_name": "Chop/Consolidate Mix",
-            "confidence": 0.30,
-            "composite_score": 0.0,
-            "explanation": "Insufficient data for regime classification.",
+            "explanation": f"No regime reading: {e}",
             "color": REGIME_COLORS["UNKNOWN"],
             "icon": "help-circle",
             "description": "",
         }
 
-    try:
-        result = MarketRegimeDetector().detect(hist, analysis_date=end_date)
-        return result.to_dict()
-    except Exception as e:
-        return {
-            "regime": "UNKNOWN",
-            "mix_name": "Chop/Consolidate Mix",
-            "confidence": 0.30,
-            "composite_score": 0.0,
-            "explanation": f"Regime detection error: {e}",
-            "color": "#6b7280",
-            "icon": "help-circle",
-            "description": "",
-        }
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _detect_regime(end_date: datetime, symbols_key: str) -> Dict:
+    """Detect market regime from the SAME cached panel the main flow uses.
 
+    Reads the _REGIME_LOOKBACK_FILES panel, so the trailing 10 days the detector consumes
+    are the trailing 10 days the Regime Score History chart's last bucket consumes: the
+    banner and the chart's last bar are the same computation on the same data.
+    Raises when there is no panel to read.
+    """
+    hist = _fetch_historical_data(end_date, _REGIME_LOOKBACK_FILES, symbols_key)
+    if len(hist) < 5:
+        raise RuntimeError("fewer than 5 sessions of data")
+    return MarketRegimeDetector().detect(hist, analysis_date=end_date).to_dict()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# TAB RENDERERS
+# SHELL
 # ══════════════════════════════════════════════════════════════════════════════
-
-
-
-
-
-
-
-
-
-
-
-
 
 def _render_header() -> None:
     """Render the main masthead header."""
@@ -595,7 +483,7 @@ def _render_landing_page() -> None:
             {"label": "Portfolio Styles", "value": str(len(STYLE_LABELS)),
              "subtext": "Equal weight, equal risk contribution, hierarchical risk parity and "
                         "trend reversal, each built through the same steps"},
-            {"label": "History Used", "value": f"{_CALIBRATION_LOOKBACK_FILES}d",
+            {"label": "History Used", "value": f"{_ESTIMATION_LOOKBACK_FILES}d",
              "subtext": "Days of prices behind the risk estimates; a holding needs "
                         f"{MIN_COVERAGE:.0%} of them to be estimated"},
             {"label": "Position Cap", "value": "10%",
@@ -611,6 +499,27 @@ def _render_landing_page() -> None:
         icon="target",
     )
     render_outcome_grid(_OUTPUTS)
+
+
+def _quote_currency_notice(ctx: dict) -> "Optional[dict]":
+    """Say so when the book is not priced in rupees: the capital is never converted."""
+    universe = ctx.get("universe")
+    if universe == "Custom List" and ctx.get("custom_market") != "Global":
+        return None
+    detail = {
+        "US Indexes": "Prices are in US dollars, so the capital was read as that many dollars.",
+        "Crypto": "Prices are in US dollars, so the capital was read as that many dollars.",
+        "Custom List": "Prices are in each listing's own currency, and the capital was read as "
+                       "that many units of it.",
+        "Commodities": "Prices are futures quotes in US dollars or cents, and contract sizes are "
+                       "ignored, so the units are not numbers of contracts.",
+        "Currency": "Each pair is priced in its own quote currency, so the units are not lots "
+                    "and the values cannot be added up as money.",
+    }.get(str(universe))
+    if detail is None:
+        return None
+    return {"kind": "warning", "title": "Amounts are not converted to rupees",
+            "body": detail + " Read the weights; do not place the units or the ₹ figures as orders."}
 
 
 def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
@@ -693,6 +602,20 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             "body": f"Below {cov_req:.0%} of the estimation window, so this style has no "
                     f"weight to give them: {', '.join(sorted(excluded))}.",
         })
+    no_trend = at.get("nco_trend_excluded") or {}
+    if no_trend:
+        _names = sorted(no_trend)
+        out.append({
+            "kind": "info",
+            "title": f"{len(no_trend)} symbol(s) have no trend reading",
+            "body": (f"Fewer than {at.get('nco_trend_warm', TREND_WARM + 1)} usable closes, or a quote "
+                     "that has stopped moving, so Trend Reversal cannot rank them: "
+                     + ", ".join(_names[:20])
+                     + (f" … (+{len(_names) - 20})" if len(_names) > 20 else "") + "."),
+        })
+    _money = _quote_currency_notice(ctx)
+    if _money:
+        out.append(_money)
     degenerate = at.get("nco_degenerate") or {}
     if degenerate:
         out.append({
@@ -700,7 +623,8 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             "title": f"{len(degenerate)} symbol(s) with a frozen or near-riskless return series",
             "body": ("At least half their returns are exactly zero, or their variance is under 1% of "
                      "the universe's median (frozen data, or a cash-like asset an inverse-variance "
-                     "allocator would pile into), so no covariance is estimated for them" + (" and this style has no weight to give "
+                     "allocator would pile into), so no covariance is estimated for them"
+                     + (" and this style has no weight to give "
                      "them" if at.get("nco_needs_covariance", True) else "; they are held, without risk "
                      "figures") + f": {', '.join(sorted(degenerate))}."),
         })
@@ -741,8 +665,11 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     # causal link the code already knows — two warnings for one problem, which
     # reads as two problems. Where they coincide, the shortfall notice names
     # the cause and the second notice stands down.
-    recovery = getattr(get_metrics(), "data_recovery", None) or {}
-    failed = [str(s) for s in (recovery.get("failed") or [])]
+    # Frozen with the run: the fetch report it used to read is cleared on every run and not
+    # rewritten when the panel comes from the cache, so the notice vanished on a second run.
+    failed = [str(s) for s in (ctx.get("unavailable") or [])]
+    _failed_names = (", ".join(sorted(failed)[:20])
+                     + (f" … (+{len(failed) - 20})" if len(failed) > 20 else ""))
     short = int(at.get("nco_positions_short", 0) or 0)
     short_from_universe = at.get("nco_short_cause") == "universe"
     caused_by_fetch = bool(short and short_from_universe and failed)
@@ -756,8 +683,8 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
                      "symbol(s) the data source could not deliver"
                      if len(failed) == short else
                      "The eligible universe ran out, and the data source contributed to it")
-            _body = (f"{_lead}: {', '.join(sorted(failed))} — dropped before allocation "
-                     f"after a dedicated re-fetch also failed.")
+            _body = (f"{_lead}: {_failed_names} — dropped before allocation (not listed yet, "
+                     "suspended, or the download failed twice).")
         elif short_from_universe:
             _body = "The eligible universe ran out."
         elif at.get("nco_short_cause") == "trend_side":
@@ -788,9 +715,9 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         # while this fires.
         out.append({
             "kind": "info" if not short else "warning",
-            "title": f"{len(failed)} symbol(s) unavailable from the data source",
-            "body": f"Dropped from the universe after a dedicated re-fetch: "
-                    f"{', '.join(sorted(failed))}."
+            "title": f"{len(failed)} symbol(s) have no price on this date",
+            "body": f"Dropped from the universe (not listed yet, suspended, or the download "
+                    f"failed twice): {_failed_names}."
                     + (" The book still reached its full position count, so nothing "
                        "was lost but the choice." if not short else
                        " The universe was that much smaller before the allocator "
@@ -904,12 +831,11 @@ def _render_results(display_capital: float):
     # perfectly balanced. This is the headline number for a risk-based book —
     # it says in one figure whether the allocator actually spread the risk or
     # merely spread the capital.
-    _rc = pd.to_numeric(portfolio.get("risk_contribution", pd.Series(dtype=float)),
-                        errors="coerce").dropna()
-    _n_pos = max(len(portfolio), 1)
-    _eq_rc = 1.0 / _n_pos
-    _top_rc = float(_rc.max()) if len(_rc) else float("nan")
-    _rc_ratio = (_top_rc / _eq_rc) if (len(_rc) and _eq_rc > 0) else float("nan")
+    # From the book's own attributes, as on the Configuration page: the equal share is taken
+    # over the holdings that HAVE a risk estimate. Dividing by every holding read 1.42x here
+    # and 1.35x there on a book with one unestimated name.
+    _conc = num(_at.get("nco_rc_concentration"))
+    _rc_ratio = _conc if _conc is not None else float("nan")
     # 1.0x is perfect balance; below ~1.5x is well spread, above ~3x means one
     # holding dominates the book's variance.
     _rc_color = ("info" if not np.isfinite(_rc_ratio) else
@@ -1083,16 +1009,15 @@ def _run_analysis(
         #
         # Single progress bar contract: `progress_container` is the ONE
         # progress surface for the whole run. Every milestone below renders
-        # into it with a STRICTLY NON-DECREASING percentage — the bands are
-        # Phase 1 (Data & Regime) 0-20, Phase 1.5 (Intelligence) 20-35,
-        # Phase 2 (Strategies & Curation) 35-100 — so the bar can never move
-        # backwards regardless of which Phase 1.5 branch executes. Labels are
-        # Title Case; subs carry the load-bearing datum for that milestone.
+        # into it with a STRICTLY NON-DECREASING percentage: Phase 1 (Data &
+        # Regime) 0-20, Phase 2 (Curation) 20-100. Labels are Title Case;
+        # subs carry the load-bearing datum for that milestone.
         progress_bar(progress_container, 2, "Fetching Market Data", f"yfinance · {len(symbols_list)} symbols · daily")
         metrics.start_phase("total_execution")
         # Must match _REGIME_LOOKBACK_FILES so the regime card / regime banner /
         # regime history chart / Phase 2 curation all share one cached panel.
         LOOKBACK_FILES = _REGIME_LOOKBACK_FILES
+        _unavailable: List[str] = []
 
         metrics.start_phase("data_fetching")
 
@@ -1120,6 +1045,8 @@ def _run_analysis(
                         f"{all_hist[0][0]:%Y-%m-%d} → {all_hist[-1][0]:%Y-%m-%d}")
                 _t.item("Latest snapshot",
                         f"{len(_last_syms)} of {len(symbols_list)} symbols priced")
+                _unavailable = [s for s in (str(x).replace(".NS", "") for x in symbols_list)
+                                if s not in _last_syms]
                 if len(_last_syms) < len(symbols_list):
                     _t.note(f"{len(symbols_list) - len(_last_syms)} symbol(s) absent from the "
                             "latest snapshot — they cannot be sized or held")
@@ -1134,8 +1061,6 @@ def _run_analysis(
 
         progress_bar(progress_container, 14, "Data Loaded", f"{len(all_hist)} days · {len(symbols_list)} symbols")
 
-        # Regime detection — pass intelligence context so the 8 factor weights are
-        # the learned ones (Intelligence mode) or the shared defaults (Standard).
         progress_bar(progress_container, 16, "Detecting Market Regime", "8-factor composite scoring")
         # Every factor is printed with the weight it carries into the composite,
         # so the headline regime can be checked against its own inputs instead of
@@ -1181,19 +1106,16 @@ def _run_analysis(
             f"{regime_name.replace('_', ' ')} regime · {confidence:.0%} confidence",
         )
 
-        # Regime history series — computed ONCE here (moved up from its old
-        # position after Phase 2) so Phase 1.5 can condition calibration on
-        # the regime actually in effect at each historical date (see
-        # Cached in session_state so the Regime tab's chart reuses this exact
-        # computation instead of recomputing it.
+        # Regime history series — computed ONCE here and cached in session_state,
+        # so the Regime tab's chart reuses this exact computation.
         with log.task("Regime history", "rolling 10-day windows, step 1") as _t:
             try:
-                _regime_series_for_harvest = get_regime_history_series(all_hist, window_size=10, step=1)
+                _regime_series = get_regime_history_series(all_hist, window_size=10, step=1)
             except Exception as _e:
-                _regime_series_for_harvest = []
+                _regime_series = []
                 _t.fail(f"{type(_e).__name__}: {_e}")
             else:
-                _seq = [getattr(r, "regime", None) for r in _regime_series_for_harvest]
+                _seq = [getattr(r, "regime", None) for r in _regime_series]
                 _transitions = sum(1 for a, b in zip(_seq, _seq[1:]) if a != b)
                 if not _seq:
                     _t.warn("no readings — the history chart will be empty")
@@ -1201,13 +1123,13 @@ def _run_analysis(
                     _t.item("Span", f"{str(_seq[0]).replace('_', ' ')} → "
                                     f"{str(_seq[-1]).replace('_', ' ')}")
                     _t.ok(f"{len(_seq)} readings · {_transitions} regime transitions")
-        st.session_state.regime_history_series = _regime_series_for_harvest
+        st.session_state.regime_history_series = _regime_series
 
         # PHASE 2: CURATION
         #
         # Four styles, one pipeline. Equal Weight reads nothing; ERC and HRP
-        # weight from the return covariance; Trend Reversal from Anumaan's trend tape. There is no conviction score, no
-        # regime passport and no
+        # weight from the return covariance; Trend Reversal from Anumaan's
+        # trend tape. There is no conviction score, no regime passport and no
         # strategy layer — all three were removed after measurement showed the
         # conviction blend had no cross-sectional predictive power on this
         # universe (IC ~0.00-0.04, sign unstable) and the 95-strategy library
@@ -1259,18 +1181,16 @@ def _run_analysis(
             _book = pd.DataFrame()
             _curation_error = None
             try:
-                # Needs a deeper panel than the 126-day run window: a sample
-                # covariance over ~30 assets estimated from 126 observations is
-                # too ill-conditioned to cluster on. Reuses the same cache key
-                # as the calibration panel, so it is free whenever that has
-                # already been fetched.
+                # Needs a deeper panel than the 100-day run window: a sample
+                # covariance over ~30 assets estimated from ~100 observations is
+                # too ill-conditioned to cluster on.
                 with log.task("Estimation panel",
-                              f"covariance window · {_CALIBRATION_LOOKBACK_FILES}-day lookback, "
+                              f"covariance window · {_ESTIMATION_LOOKBACK_FILES}-day lookback, "
                               "~400 sessions") as _t:
                     _fetches_before = _panel_fetch_count()
                     _rec_before = getattr(metrics, "data_recovery", None)
                     _nco_hist = _load_historical_data(
-                        selected_date, _CALIBRATION_LOOKBACK_FILES, symbols_key
+                        selected_date, _ESTIMATION_LOOKBACK_FILES, symbols_key
                     ) or all_hist
                     if _panel_fetch_count() == _fetches_before:
                         _t.detail("cache HIT — panel reused (cached for the hour, shared across sessions)")
@@ -1291,7 +1211,7 @@ def _run_analysis(
                              f"{len(_prices)} symbols · {_spec['short']}")
 
                 with log.task("Allocate", f"{_spec['label']} · {_spec['formula']}") as _t:
-                    _t.item("Eligibility", "names with a trend reading (≥253 closes)"
+                    _t.item("Eligibility", f"names with a trend reading (≥{TREND_WARM + 1} closes)"
                             if _method == "REVERSAL"
                             else "every priced symbol (reads no covariance)"
                             if not _spec.get("needs_covariance", True)
@@ -1366,7 +1286,7 @@ def _run_analysis(
                     if _needs_cov else
                     f"{investment_style} could not build a portfolio — only "
                     f"{_book.attrs.get('nco_trend_names', 0)} name(s) have a trend reading, which "
-                    f"needs {_book.attrs.get('nco_trend_warm', 253)} closes of history, and the "
+                    f"needs {_book.attrs.get('nco_trend_warm', TREND_WARM + 1)} closes of history, and the "
                     "ranking needs at least two. A universe of longer-listed names, or another "
                     "style, will build."
                     if _book.attrs.get("nco_trend_names") is not None else
@@ -1396,7 +1316,16 @@ def _run_analysis(
                 # the eligible universe runs out, and the style comparison
                 # must quote what every book was ASKED for.
                 "num_positions": num_positions,
+                # Universe names with no price on the date, for the notice rail.
+                "unavailable": _unavailable,
             }
+            if universe == "Custom List":
+                # An uploaded list says nothing about its market in its name, and the
+                # uploader can change after the run.
+                st.session_state.run_context["custom_market"] = st.session_state.get(
+                    "custom_universe_market", "India")
+                st.session_state.run_context["custom_tickers"] = {
+                    str(s).replace(".NS", ""): str(s) for s in symbols_list}
 
             _at = _book.attrs
             _disp = num(_at.get("nco_rc_dispersion"))
@@ -1433,6 +1362,11 @@ def _run_analysis(
                          if _at.get("nco_cov_estimable", True)
                          else "not estimable for this window")
                         + ("" if _spec["uses_clusters"] else " · diagnostic only"))
+                if _at.get("nco_trend_excluded"):
+                    _te = _at["nco_trend_excluded"]
+                    _t.note(f"{len(_te)} name(s) without a trend reading, left out: "
+                            + ", ".join(f"{s} ({k} closes)" for s, k in list(_te.items())[:12])
+                            + (" …" if len(_te) > 12 else ""))
                 if _at.get("nco_trend_names") is not None:
                     _t.item("Trend tape",
                             f"{_at['nco_trend_names']} names with a reading; the book holds those "
@@ -1532,6 +1466,8 @@ def _run_analysis(
                         )
                         _why = ("no estimable covariance for this universe and date"
                                 if _pspec.get("needs_covariance", True)
+                                else "fewer than two names have a trend reading"
+                                if _pb.attrs.get("nco_trend_names") is not None
                                 else "no symbol had a usable price")
                     except Exception as _e:
                         _pb, _why = pd.DataFrame(), f"{type(_e).__name__}: {_e}"
@@ -1719,7 +1655,7 @@ def main():
                 "the weakest trends after market-wide selloffs. On NSE stocks (the 200 most "
                 "liquid, 2017-26, bought on Vyapti breadth washouts and held) it beat Equal "
                 "Weight, ERC and HRP: XIRR 15.3% against 10.3%, ahead on 69% of purchases, "
-                "and 12.0% against 10.2% without its five largest winners. It did NOT beat "
+                "and 11.9% against 10.2% without its five largest winners. It did NOT beat "
                 "the best style on the ETF universe, and over one year it was not ahead: a "
                 "rule for stock universes, held for years. Only names trending below the "
                 "average are held, so the book can be shorter than the positions asked for.\n\n"
@@ -1851,15 +1787,9 @@ def main():
             st.stop()
         st.session_state.pop("run_rollback", None)
         st.session_state.pop("run_incomplete", None)
-        # The sidebar painted BEFORE this run executed, so its regime card and
-        # regime card still shows pre-run state ("Run Analysis to detect...")
-        # — the freshly-computed regime sits in session_state but nothing
-        # repaints the sidebar in this script run. Rerun once (the same idiom
-        # Phase 1.5 uses after a successful calibration): the flags above are
-        # already popped so this cannot loop, every panel the repaint touches
-        # is now cached (regime/data/portfolio all in session_state or
-        # st.cache_data), the sidebar repaints from fresh state, and the
-        # result page renders via st.session_state.portfolio.
+        # Rerun once so the result pages and their navigation are drawn from the
+        # finished run's state. The flags above are already popped, so this cannot
+        # loop, and everything it reads is in session_state or st.cache_data.
         st.rerun()
 
     if st.session_state.portfolio is None and not st.session_state.get("run_analysis"):

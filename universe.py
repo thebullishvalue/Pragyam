@@ -96,14 +96,14 @@ INDEX_URL_MAP = {
     "NIFTY MIDCAP 50":  f"{BASE_URL}ind_niftymidcap50list.csv",
     "NIFTY MIDCAP 100": f"{BASE_URL}ind_niftymidcap100list.csv",
     "NIFTY MIDCAP 150": f"{BASE_URL}ind_niftymidcap150list.csv",
-    "NIFTY MID SELECT": f"{BASE_URL}ind_niftymidcapselectlist.csv",
+    "NIFTY MID SELECT": f"{BASE_URL}ind_niftymidcapselect_list.csv",
     # Smallcap
     "NIFTY SMLCAP 50":  f"{BASE_URL}ind_niftysmallcap50list.csv",
     "NIFTY SMLCAP 100": f"{BASE_URL}ind_niftysmallcap100list.csv",
     "NIFTY SMLCAP 250": f"{BASE_URL}ind_niftysmallcap250list.csv",
     # Sectoral
     "NIFTY BANK":         f"{BASE_URL}ind_niftybanklist.csv",
-    "NIFTY PRIVATE BANK": f"{BASE_URL}ind_niftypvtbanklist.csv",
+    "NIFTY PRIVATE BANK": f"{BASE_URL}ind_nifty_privatebanklist.csv",
     "NIFTY PSU BANK":     f"{BASE_URL}ind_niftypsubanklist.csv",
     "NIFTY AUTO":         f"{BASE_URL}ind_niftyautolist.csv",
     "NIFTY FIN SERVICE":  f"{BASE_URL}ind_niftyfinancelist.csv",
@@ -112,7 +112,7 @@ INDEX_URL_MAP = {
     "NIFTY MEDIA":        f"{BASE_URL}ind_niftymedialist.csv",
     "NIFTY METAL":        f"{BASE_URL}ind_niftymetallist.csv",
     "NIFTY ENERGY":       f"{BASE_URL}ind_niftyenergylist.csv",
-    "NIFTY INFRA":        f"{BASE_URL}ind_niftyinfrastructurelist.csv",
+    "NIFTY INFRA":        f"{BASE_URL}ind_niftyinfralist.csv",
     "NIFTY PHARMA":       f"{BASE_URL}ind_niftypharmalist.csv",
     "NIFTY REALTY":       f"{BASE_URL}ind_niftyrealtylist.csv",
 }
@@ -139,7 +139,7 @@ COMMODITY_TICKERS = {
     "SB=F": "Sugar",
     "CC=F": "Cocoa",
     "OJ=F": "Orange Juice",
-    "LBS=F": "Lumber",
+    "LBR=F": "Lumber",
     "LE=F": "Live Cattle",
     "HE=F": "Lean Hogs",
     "GF=F": "Feeder Cattle",
@@ -165,7 +165,7 @@ CURRENCY_TICKERS = {
     "GBPAUD=X": "GBP/AUD",
     "USDSGD=X": "USD/SGD",
     "USDHKD=X": "USD/HKD",
-    "USDCNH=X": "USD/CNH",
+    "USDCNY=X": "USD/CNY",
     "USDZAR=X": "USD/ZAR",
     "USDMXN=X": "USD/MXN",
     "USDTRY=X": "USD/TRY",
@@ -185,13 +185,13 @@ CRYPTO_TICKERS = {
     "TRX-USD": "Tron",
     "LINK-USD": "Chainlink",
     "DOT-USD": "Polkadot",
-    "POL-USD": "Polygon (POL)",
+    "POL28321-USD": "Polygon (POL)",
     "LTC-USD": "Litecoin",
     "BCH-USD": "Bitcoin Cash",
     "SHIB-USD": "Shiba Inu",
     "AVAX-USD": "Avalanche",
     "NEAR-USD": "Near Protocol",
-    "UNI-USD": "Uniswap",
+    "UNI7083-USD": "Uniswap",
     "XLM-USD": "Stellar",
     "ETC-USD": "Ethereum Classic",
     "XMR-USD": "Monero",
@@ -199,10 +199,12 @@ CRYPTO_TICKERS = {
 }
 
 # ── Hardcoded Dow Jones 30 components ─────────────────────────────────────────
+# As of 2026-06-29, when Alphabet replaced Verizon. (Sherwin-Williams replaced Dow Inc. on
+# 2024-11-08; the list still held DOW and was missing AXP until v13.4.)
 DOW_JONES_TICKERS = [
     "AMZN", "AMGN", "AAPL", "BA", "CAT", "CSCO", "CVX", "GS", "HD", "HON",
     "IBM", "JNJ", "JPM", "KO", "MCD", "MMM", "MRK", "MSFT", "NKE", "PG",
-    "CRM", "SHW", "TRV", "UNH", "V", "VZ", "WMT", "DIS", "DOW", "NVDA"
+    "CRM", "SHW", "TRV", "UNH", "V", "GOOGL", "WMT", "DIS", "AXP", "NVDA"
 ]
 
 # ── Wikipedia URLs for India Index fallback ───────────────────────────────────
@@ -222,9 +224,44 @@ def get_etf_universe() -> Tuple[List[str], str]:
     return ETF_UNIVERSE, f"✓ Loaded {len(ETF_UNIVERSE)} ETFs"
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
+FNO_LOTS_URL = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
+
+
+def _parse_fno_lots(text: str) -> List[str]:
+    """Stock symbols from NSE's F&O market-lot file: the rows under its "Derivatives on
+    Individual Securities" heading (the index contracts come before it)."""
+    out: List[str] = []
+    in_stocks = False
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.split(",")]
+        if len(cells) < 2:
+            continue
+        if cells[1].lower() == "symbol":
+            # The file's first header opens the index block, its second the stocks.
+            in_stocks = "individual" in cells[0].lower()
+            continue
+        if in_stocks and cells[1]:
+            out.append(cells[1])
+    return list(dict.fromkeys(out))
+
+
 def get_fno_stock_list() -> Tuple[Optional[List[str]], str]:
-    """Fetch F&O stock list from NSE with institutional-grade fallbacks."""
+    """Fetch the F&O stock list from NSE. Non-cached wrapper, so a failure is not pinned for
+    the cache TTL (mirrors get_index_stock_list)."""
+    try:
+        return _get_fno_stock_list_cached()
+    except Exception as e:
+        return None, f"Error fetching F&O Stocks: {e}"
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _get_fno_stock_list_cached() -> Tuple[List[str], str]:
+    """Inner cached fetcher. Raises on failure so Streamlit does not memoise the failure.
+
+    There is no NIFTY 500 fallback. The list used to degrade to all 500 of its members with
+    a note only the run log carried, so a book asked for on F&O stocks was built on names
+    with no F&O contract: an honest failure is better than a substituted universe.
+    """
     # ── Primary: NSE JSON API ──
     try:
         headers = {
@@ -251,55 +288,15 @@ def get_fno_stock_list() -> Tuple[Optional[List[str]], str]:
     except Exception:
         pass
 
-    # ── Fallback 1: nsepython (if installed) ──
-    try:
-        from nsepython import nse_get_advances_declines
-        stock_data = nse_get_advances_declines()
-        if isinstance(stock_data, pd.DataFrame):
-            symbols = None
-            if 'SYMBOL' in stock_data.columns:
-                symbols = stock_data['SYMBOL'].tolist()
-            elif 'symbol' in stock_data.columns:
-                symbols = stock_data['symbol'].tolist()
-            if symbols:
-                symbols_ns = [str(s) + ".NS" for s in symbols if s and str(s).strip()]
-                return symbols_ns, f"⚠ NSE API failed → Loaded {len(symbols_ns)} F&O securities via nsepython"
-    except ImportError:
-        pass
-    except Exception:
-        pass
-
-    # ── Fallback 2: NSE Archives (NIFTY 500 as proxy for depth) ──
-    try:
-        url = f"{BASE_URL}ind_nifty500list.csv"
-        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-        # TLS verification ON by default; only relax on a genuine SSL failure
-        # (see AUDIT_DIRECTIVES.md B2 — this endpoint feeds symbols that later
-        # flow into real broker orders via Broker Sync).
-        try:
-            response = requests.get(url, headers=headers, timeout=10)
-        except requests.exceptions.SSLError:
-            import warnings as _warnings
-            try:
-                from logger_config import console
-                console.warning("NSE archives TLS verification failed for F&O fallback — retrying unverified")
-            except Exception:
-                pass
-            with _warnings.catch_warnings():
-                _warnings.simplefilter("ignore")
-                response = requests.get(url, headers=headers, verify=False, timeout=10)
-        if response.status_code == 200:
-            csv_file = io.StringIO(response.text)
-            stock_df = pd.read_csv(csv_file)
-            symbol_col = next((c for c in stock_df.columns if c.lower() == 'symbol'), None)
-            if symbol_col:
-                symbols = stock_df[symbol_col].tolist()
-                symbols_ns = [str(s) + ".NS" for s in symbols if s and str(s).strip()]
-                return symbols_ns, f"⚠ NSE API failed → Loaded {len(symbols_ns)} stocks from NIFTY 500 Archive"
-    except Exception:
-        pass
-
-    return None, "All F&O fetch sources failed (NSE API, nsepython, Archives)"
+    # ── Fallback: the market-lot file NSE publishes for every F&O contract ──
+    response = requests.get(FNO_LOTS_URL, timeout=15, headers={
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'})
+    response.raise_for_status()
+    symbols = _parse_fno_lots(response.text)
+    if len(symbols) < 50:
+        raise RuntimeError("NSE API and market-lot file both failed")
+    return ([s + ".NS" for s in symbols],
+            f"✓ Fetched {len(symbols)} F&O securities from NSE's market-lot file")
 
 
 def _parse_wiki_table(url: str, min_count: int = 10) -> Optional[List[str]]:
@@ -437,26 +434,12 @@ def _get_india_index_stock_list_cached(index: str) -> Tuple[Optional[List[str]],
                 'Cache-Control': 'max-age=0',
             }
             session = requests.Session()
-            # TLS verification ON by default (was verify=False unconditionally
-            # — disabling certificate validation exposes the machine that
-            # later places real orders via Broker Sync to MITM tampering of
-            # the fetched constituent list; see AUDIT_DIRECTIVES.md B2). Only
-            # relax it as a last-resort retry on a genuine SSL failure, and
-            # say so loudly.
-            try:
-                session.get("https://archives.nseindia.com", headers=arch_headers, timeout=10)
-                response = session.get(url, headers=arch_headers, timeout=15)
-            except requests.exceptions.SSLError:
-                import warnings as _warnings
-                try:
-                    from logger_config import console
-                    console.warning(f"NSE archives TLS verification failed for {index} — retrying unverified")
-                except Exception:
-                    pass
-                with _warnings.catch_warnings():
-                    _warnings.simplefilter("ignore")
-                    session.get("https://archives.nseindia.com", headers=arch_headers, verify=False, timeout=10)
-                    response = session.get(url, headers=arch_headers, verify=False, timeout=15)
+            # TLS verification is ON, with no unverified retry. Someone able to tamper with
+            # this list can also break the certificate, so a retry with verify=False
+            # accepted exactly the response verification exists to refuse — and these
+            # symbols go on to broker orders. A failure falls through to the next source.
+            session.get("https://archives.nseindia.com", headers=arch_headers, timeout=10)
+            response = session.get(url, headers=arch_headers, timeout=15)
             response.raise_for_status()
             stock_df = pd.read_csv(io.StringIO(response.text))
             symbol_col = next((c for c in stock_df.columns if c.strip().lower() in ('symbol', 'ticker', 'code')), None)
@@ -519,15 +502,19 @@ def _get_us_index_stock_list_cached(index: str) -> Tuple[Optional[List[str]], st
         raise RuntimeError("Could not parse S&P 500 table from Wikipedia")
 
     elif index == "NASDAQ 100":
-        url = "https://en.wikipedia.org/wiki/NASDAQ-100"
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
-        tables = pd.read_html(io.StringIO(response.text))
-        for tbl in tables:
-            if 'Symbol' in tbl.columns or 'Ticker' in tbl.columns:
-                col = 'Symbol' if 'Symbol' in tbl.columns else 'Ticker'
-                symbols = tbl[col].dropna().astype(str).tolist()
-                symbols = [s.replace('.', '-') for s in symbols if s.strip()]
+        # The members moved to their own article in 2026; the index's page is kept as a fallback.
+        for url in ("https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+                    "https://en.wikipedia.org/wiki/NASDAQ-100"):
+            response = requests.get(url, headers=headers, timeout=15)
+            if response.status_code != 200:
+                continue
+            for tbl in pd.read_html(io.StringIO(response.text)):
+                col = next((c for c in tbl.columns
+                            if str(c).strip().lower() in ('symbol', 'ticker')), None)
+                if col is None:
+                    continue
+                symbols = tbl[col].dropna().astype(str).str.strip().tolist()
+                symbols = [s.replace('.', '-') for s in symbols if s]
                 if len(symbols) > 50:
                     return symbols, f"✓ Fetched {len(symbols)} NASDAQ 100 constituents from Wikipedia"
         raise RuntimeError("Could not parse NASDAQ 100 table")
@@ -714,20 +701,28 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
                         if not s: continue
                         # Apply suffix logic
                         if market_type == "India":
-                            if "=F" not in s and not s.endswith(".NS"):
-                                s = f"{s.upper()}.NS"
-                            else:
-                                s = s.upper()
+                            s = s.upper()
+                            # Already a Yahoo ticker (.NS, a BSE .BO, a future, an index): as is.
+                            if not (s.endswith((".NS", ".BO")) or "=" in s or s.startswith("^")):
+                                s = f"{s}.NS"
                         else:
                             s = s.upper()
                         clean_symbols.append(s)
-                    
+                    # One row per symbol, in the file's order: a repeat is not a second name.
+                    clean_symbols = list(dict.fromkeys(clean_symbols))
+
                     # Store in session state
                     import hashlib
-                    list_str = ",".join(sorted(clean_symbols))
+                    # Not sorted: Equal Weight keeps the first names in listed order, so the
+                    # same symbols in another order are another universe.
+                    list_str = ",".join(clean_symbols)
                     list_hash = hashlib.md5((list_str + market_type).encode()).hexdigest()[:8]
                     
                     st.session_state.custom_universe_symbols = clean_symbols
+                    # What the book is priced and benchmarked in (analytics.resolve_benchmark).
+                    st.session_state.custom_universe_market = (
+                        "India" if market_type == "India"
+                        or all(s.endswith((".NS", ".BO")) for s in clean_symbols) else "Global")
                     st.session_state.custom_universe_status = f"✓ Loaded {len(clean_symbols)} custom symbols ({market_type})"
                     
                     # Return hash as selected_index to ensure cache uniqueness

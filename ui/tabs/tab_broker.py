@@ -9,7 +9,7 @@ Author: @thebullishvalue
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -21,8 +21,6 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.shared import NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec
-import html as html_module
 
 from logger_config import get_console
 
@@ -42,6 +40,9 @@ def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, in
     case (see AUDIT_DIRECTIVES.md B8). Returns (mutated JSON, instruments
     updated, instruments matched-but-skipped-for-zero-units).
     """
+    if not isinstance(json_data, list):
+        # Said, not skipped: a file of another shape used to sync nothing and read NO MATCH.
+        raise ValueError("not a broker basket: expected a JSON list of orders")
     updated = 0
     skipped_zero = 0
     for item in json_data:
@@ -57,6 +58,28 @@ def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, in
         except Exception:
             continue
     return json_data, updated, skipped_zero
+
+
+def _sync_gaps(templates: List[list], quantity_map: Dict[str, int]) -> Tuple[List[str], List[str]]:
+    """(template instruments the book does not fund, funded holdings in no template).
+
+    The first keep the quantity already in the file, so importing it still orders them;
+    the second are bought by no file. Neither shows in the count of instruments updated.
+    """
+    seen, kept = set(), set()
+    for item in (i for t in templates for i in t if isinstance(i, dict)):
+        symbol = (item.get("instrument") or {}).get("tradingsymbol")
+        if not symbol:
+            continue
+        seen.add(str(symbol))
+        try:
+            quantity = float((item.get("params") or {}).get("quantity") or 0)
+        except (TypeError, ValueError):
+            quantity = 0.0
+        if quantity > 0 and quantity_map.get(symbol, 0) <= 0:
+            kept.add(str(symbol))
+    funded = {s for s, u in quantity_map.items() if u > 0}
+    return sorted(kept), sorted(funded - seen)
 
 
 def _render_broker_sync_tab(portfolio: pd.DataFrame):
@@ -108,6 +131,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
     json_files = st.session_state.get("broker_sync_json_uploader")
     # (fname, payload_or_None, updated_count, skipped_zero_count, error_or_None)
     results: List[Tuple[str, Optional[str], int, int, Optional[str]]] = []
+    synced: List[list] = []
     if json_files:
         for j_file in json_files:
             try:
@@ -115,10 +139,12 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                 content = _json.load(j_file)
                 updated_json, count, skipped_zero = _sync_broker_json(content, qty_map)
                 results.append((j_file.name, _json.dumps(updated_json, indent=4), count, skipped_zero, None))
+                synced.append(updated_json)
             except Exception as e:
                 results.append((j_file.name, None, 0, 0, str(e)))
     n_templates = len(results)
     ok = sum(1 for _, p, _, _, _ in results if p is not None)
+    _kept, _absent = _sync_gaps(synced, qty_map)
     total_updated = sum(c for _, p, c, _, _ in results if p is not None)
     total_skipped_zero = sum(s for _, p, _, s, _ in results if p is not None)
 
@@ -218,7 +244,19 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                     col_precision={"Updated": 0},
                     max_height=320,
                 )
-                for fname, payload, _c, _s, err in results:
+                _errors = [f"**{fname}**: {err}" for fname, _p, _c, _s, err in results if err]
+                if _errors:
+                    render_note("Not synced — " + "; ".join(_errors) + ".")
+                if synced and _absent:
+                    render_note(
+                        f"**{len(_absent)} holding(s) are in no uploaded template**, so no file "
+                        f"orders them: {', '.join(_absent)}.")
+                if _kept:
+                    render_note(
+                        f"**{len(_kept)} instrument(s) are not funded in this book and keep the "
+                        f"quantity in your file**, so importing it still orders them: "
+                        f"{', '.join(_kept)}. Remove them if you want only this book.")
+                for _i, (fname, payload, _c, _s, err) in enumerate(results):
                     if payload is not None and err is None:
                         st.download_button(
                             label=f"Download {fname}",
@@ -226,7 +264,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                             file_name=f"updated_{fname}",
                             mime="application/json",
                             use_container_width=True,
-                            key=f"broker_sync_dl_{fname}",
+                            key=f"broker_sync_dl_{_i}_{fname}",
                         )
 
     # ── Full-width METHOD card (Obsidian Quant fidelity) — mirrors the

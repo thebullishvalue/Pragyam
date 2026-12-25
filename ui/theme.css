@@ -2350,7 +2350,7 @@
    the pill this block removes. */
 [data-baseweb="popover"] [aria-disabled="true"],
 [data-baseweb="popover"] [role="menuitem"][disabled] {
-    color: var(--ink-muted) !important;
+    color: var(--ink-tertiary) !important;
     opacity: 0.7 !important;
 }
 [data-baseweb="popover"] li[role="option"],

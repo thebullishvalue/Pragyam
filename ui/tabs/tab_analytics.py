@@ -27,13 +27,10 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num,
-                       style_spec)
+from ui.shared import style_spec
 from nco import METHOD_ORDER, METHOD_SPECS
 import html as html_module
 from datetime import date, datetime
-
-import streamlit.components.v1 as components
 
 from logger_config import get_console
 
@@ -72,6 +69,7 @@ def _analytics_series_cached(
     bench_ticker: str, bench_name: str,
     alt_units: Optional[Tuple[float, ...]] = None,
     peer_units: Optional[PeerUnits] = None,
+    tickers: Optional[Tuple[Tuple[str, str], ...]] = None,
 ):
     """Cached wrapper around analytics.build_return_series.
 
@@ -89,7 +87,8 @@ def _analytics_series_cached(
 
     `peer_units` is ``((style code, symbols, units), ...)`` — the other styles'
     books from this run. Their names join the same download for the same
-    reason.
+    reason. `tickers` maps stored symbols to Yahoo tickers for an uploaded list,
+    whose market the symbol alone does not say.
     """
     from analytics import FETCH_FAILED, build_return_series
     _port = pd.DataFrame({"symbol": list(symbols), "units": list(units)})
@@ -109,6 +108,7 @@ def _analytics_series_cached(
         result = build_return_series(
             _port, days_back, bench_ticker, bench_name,
             anchor_date=anchor_dt, alt_quantities=_alt, peer_quantities=_peers,
+            tickers=dict(tickers) if tickers else None,
         )
         _port_value, _, _bench_returns, _err, _unpriced, _, _, _peer_out, _ = result
         if _err:
@@ -478,9 +478,13 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     # actually curated under. Browsing the sidebar after a run must not resolve
     # the benchmark against a different universe than the holdings came from.
     _ctx = st.session_state.get("run_context") or {}
-    universe = _ctx.get("universe") or st.session_state.get("selected_universe") or "default"
-    selected_index = _ctx.get("selected_index") or st.session_state.get("selected_index")
-    bench_ticker, bench_name = resolve_benchmark(universe, selected_index)
+    # The rail is read only when there is no context at all: an ETF book has no index, and
+    # filling that from the rail measured it against whatever index was being browsed.
+    _scope = _ctx if _ctx.get("universe") else {
+        "universe": st.session_state.get("selected_universe") or "default",
+        "selected_index": st.session_state.get("selected_index")}
+    universe, selected_index = _scope["universe"], _scope.get("selected_index")
+    bench_ticker, bench_name = resolve_benchmark(universe, selected_index, _ctx.get("custom_market"))
     RISK_FREE_RATE = resolve_risk_free_rate(bench_ticker)
 
     # Guard: needs a curated portfolio with priced units.
@@ -600,6 +604,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
              alt_value, bench_value, peer_out, name_prices) = _analytics_series_cached(
                 _symbols, _units, anchor_dt.isoformat(), days_back, bench_ticker, bench_name,
                 alt_units=_alt_units, peer_units=_peer_units,
+                tickers=tuple(sorted((_run_ctx.get("custom_tickers") or {}).items())) or None,
             )
     except _SeriesFetchFailed as _e:
         render_interpretation_card(
@@ -909,8 +914,8 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
            f"Extrapolating a window this short multiplies its noise by the same factor it "
            f"multiplies the return, so the rate is withheld while the excess it is built from "
            f"is not.")
-        + f" **Up/Down Capture** are the share of the benchmark's rise and fall the book "
-        f"participates in — the ideal pairing is above 100% up and below 100% down. **Tracking "
-        f"Error** is the volatility of the difference, so it measures how far the book is allowed "
-        f"to wander from the market, not whether it wandered profitably."
+        + " **Up/Down Capture** are the share of the benchmark's rise and fall the book "
+        "participates in — the ideal pairing is above 100% up and below 100% down. **Tracking "
+        "Error** is the volatility of the difference, so it measures how far the book is allowed "
+        "to wander from the market, not whether it wandered profitably."
     )

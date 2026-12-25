@@ -336,26 +336,9 @@ def calculate_all_indicators(
 
 
 def get_default_universe() -> List[str]:
-    """Get the default ETF universe from the universe module.
-
-    universe.ETF_UNIVERSE is the single source of truth (see
-    AUDIT_DIRECTIVES.md B4 — this function previously had its own
-    hardcoded 30-symbol list that had silently drifted from
-    universe.ETF_UNIVERSE, a THIRD divergent definition alongside
-    symbols.txt). If the universe module is ever unavailable, fall back to
-    symbols.txt (kept in sync with universe.ETF_UNIVERSE) rather than a
-    second hardcoded copy that can drift again.
-    """
-    try:
-        from universe import ETF_UNIVERSE
-        return ETF_UNIVERSE
-    except ImportError:
-        try:
-            here = os.path.dirname(os.path.abspath(__file__))
-            with open(os.path.join(here, "symbols.txt"), "r") as f:
-                return [line.strip() for line in f if line.strip()]
-        except OSError:
-            return []
+    """The default ETF universe: universe.ETF_UNIVERSE, the single source of truth."""
+    from universe import ETF_UNIVERSE
+    return ETF_UNIVERSE
 
 # Default universe (can be overridden by caller)
 SYMBOLS_UNIVERSE = get_default_universe()

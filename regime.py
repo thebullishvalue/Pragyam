@@ -7,7 +7,7 @@ Market regime detection with multi-factor composite scoring.
 This module is now DISPLAY AND CONTEXT ONLY. Conviction scoring lived here and
 was removed: measured on the ETF universe the blend had no cross-sectional
 predictive power (IC ~0.00-0.04, sign unstable across horizons), and the
-portfolio is now curated from the return covariance structure (see nco.py).
+portfolio is now curated by the allocator styles in nco.py.
 The regime read is retained because it is genuinely informative about market
 state, not because anything downstream is conditioned on it.
 
@@ -226,6 +226,24 @@ class RegimeResult:
 # REGIME DETECTOR
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _share(mask: pd.Series, *inputs: pd.Series) -> float:
+    """Share of names meeting a condition, over the names whose inputs exist.
+
+    A comparison with NaN is False, so a plain ``.mean()`` counts a name with no
+    200-day average as one trading BELOW it, and a universe without volume as one
+    with no positive oscillator. NaN when no name has the inputs.
+    """
+    ok = pd.concat([pd.to_numeric(s, errors="coerce").notna() for s in inputs], axis=1).all(axis=1)
+    return float(mask[ok].astype(float).mean()) if bool(ok.any()) else float("nan")
+
+
+def _slope(values: list) -> float:
+    """Least-squares slope over the finite readings; 0.0 when fewer than two exist."""
+    y = np.asarray(values, dtype=float)
+    ok = np.isfinite(y)
+    return float(np.polyfit(np.arange(len(y))[ok], y[ok], 1)[0]) if ok.sum() > 1 else 0.0
+
+
 class MarketRegimeDetector:
     """
     Institutional-grade market regime detector.
@@ -285,7 +303,10 @@ class MarketRegimeDetector:
                 explanation="Insufficient data (< 5 periods) for regime classification.",
             )
 
-        window = historical_data[-min(10, len(historical_data)):]
+        # Indicators as floats: a universe without volume arrives with pd.NA columns.
+        window = [(d, df.assign(**{c: pd.to_numeric(df[c], errors="coerce").astype(float)
+                                   for c in df.columns if c.endswith("latest") or c == "price"}))
+                  for d, df in historical_data[-min(10, len(historical_data)):]]
         last_date, latest_df = window[-1]
         result_date = analysis_date or last_date
 
@@ -329,9 +350,9 @@ class MarketRegimeDetector:
         rsi_vals = [df["rsi latest"].mean() for _, df in window]
         osc_vals = [df["osc latest"].mean() for _, df in window]
         cur_rsi = rsi_vals[-1]
-        rsi_trend = np.polyfit(range(len(rsi_vals)), rsi_vals, 1)[0]
+        rsi_trend = _slope(rsi_vals)
         cur_osc = osc_vals[-1]
-        osc_trend = np.polyfit(range(len(osc_vals)), osc_vals, 1)[0]
+        osc_trend = _slope(osc_vals)
 
         if cur_rsi > 65 and rsi_trend > 0.5:    strength, score = "STRONG_BULLISH", 2.0
         elif cur_rsi > 55 and rsi_trend >= 0:    strength, score = "BULLISH", 1.0
@@ -346,11 +367,13 @@ class MarketRegimeDetector:
         }
 
     def _trend(self, window: list) -> Dict[str, Any]:
-        above200 = [(df["price"] > df["ma200 latest"]).mean() for _, df in window]
-        align90 = [(df["ma90 latest"] > df["ma200 latest"]).mean() for _, df in window]
+        above200 = [_share(df["price"] > df["ma200 latest"], df["price"], df["ma200 latest"])
+                    for _, df in window]
+        align90 = [_share(df["ma90 latest"] > df["ma200 latest"], df["ma90 latest"], df["ma200 latest"])
+                   for _, df in window]
         cur200   = above200[-1]
         cur_align = align90[-1]
-        consistency = np.polyfit(range(len(above200)), above200, 1)[0]
+        consistency = _slope(above200)
 
         if cur200 > 0.75 and cur_align > 0.70 and consistency >= 0: quality, score = "STRONG_UPTREND", 2.0
         elif cur200 > 0.60 and cur_align > 0.55:                    quality, score = "UPTREND", 1.0
@@ -366,11 +389,18 @@ class MarketRegimeDetector:
         }
 
     def _breadth(self, df: pd.DataFrame) -> Dict[str, Any]:
-        rsi_bull = (df["rsi latest"] > 50).mean()
-        osc_pos  = (df["osc latest"] > 0).mean()
-        rsi_weak = (df["rsi latest"] < 40).mean()
-        osc_os   = (df["osc latest"] < -50).mean()
+        rsi, osc = df["rsi latest"], df["osc latest"]
+        rsi_bull = _share(rsi > 50, rsi)
+        osc_pos  = _share(osc > 0, osc)
+        rsi_weak = _share(rsi < 40, rsi)
+        osc_os   = _share(osc < -50, osc)
         divergence = abs(rsi_bull - osc_pos)
+        if not np.isfinite(divergence):
+            # No volume, no oscillator (currency pairs): participation cannot be read, which
+            # is not the same as RSI and the oscillator disagreeing.
+            return {"quality": "UNKNOWN", "score": 0.0,
+                    "rsi_bullish_pct": round(rsi_bull, 3), "osc_positive_pct": round(osc_pos, 3),
+                    "divergence": float("nan")}
 
         if rsi_bull > 0.70 and osc_pos > 0.60 and divergence < 0.15: quality, score = "STRONG_BROAD", 2.0
         elif rsi_bull > 0.55 and osc_pos > 0.45:                      quality, score = "HEALTHY", 1.0
@@ -406,7 +436,7 @@ class MarketRegimeDetector:
             for _, df in window
         ]
         cur_bbw = bbw[-1]
-        trend = np.polyfit(range(len(bbw)), bbw, 1)[0]
+        trend = _slope(bbw)
 
         bbw_arr = np.asarray(bbw, dtype=float)
         pct = float((bbw_arr <= cur_bbw).mean()) if len(bbw_arr) > 1 else 0.5
@@ -424,8 +454,11 @@ class MarketRegimeDetector:
         }
 
     def _extremes(self, df: pd.DataFrame) -> Dict[str, Any]:
-        os_pct = (df["zscore latest"] < -2.0).mean()
-        ob_pct = (df["zscore latest"] > 2.0).mean()
+        z = df["zscore latest"]
+        os_pct = _share(z < -2.0, z)
+        ob_pct = _share(z > 2.0, z)
+        if not np.isfinite(os_pct):
+            return {"type": "UNKNOWN", "score": 0.0, "oversold_pct": os_pct, "overbought_pct": ob_pct}
 
         if os_pct > 0.40:   ext, score = "DEEPLY_OVERSOLD", 1.5
         elif ob_pct > 0.40: ext, score = "DEEPLY_OVERBOUGHT", -1.5
@@ -440,16 +473,21 @@ class MarketRegimeDetector:
         }
 
     def _correlation(self, df: pd.DataFrame) -> Dict[str, Any]:
-        rsi_med = df["rsi latest"].median()
-        osc_med = df["osc latest"].median()
-        rsi_dir = abs((df["rsi latest"] > rsi_med).mean() - 0.5) * 2.0
-        osc_dir = abs((df["osc latest"] > osc_med).mean() - 0.5) * 2.0
-        agree = (
-            ((df["rsi latest"] < 40) & (df["osc latest"] < -30)).mean() +
-            ((df["rsi latest"] > 60) & (df["osc latest"] > 30)).mean()
-        )
-        disp = (df["rsi latest"].std() / 50 + df["osc latest"].std() / 100) / 2
-        raw = np.clip((rsi_dir + osc_dir) / 2 * (1.0 - disp) + agree * 0.3, 0, 1)
+        """Herding proxy: how one-sided the universe is, less how dispersed its readings are.
+
+        The direction terms measure the share of names on one side of NEUTRAL (RSI 50,
+        oscillator 0). They used to split at the universe's own median, which puts half the
+        names on each side by definition, so every reading came out LOW_CORRELATION.
+        """
+        rsi, osc = df["rsi latest"], df["osc latest"]
+        if not (rsi.notna() & osc.notna()).any():
+            return {"regime": "UNKNOWN", "score": 0.0, "correlation_score": float("nan")}
+        rsi_dir = abs(_share(rsi > 50, rsi) - 0.5) * 2.0
+        osc_dir = abs(_share(osc > 0, osc) - 0.5) * 2.0
+        agree = (_share((rsi < 40) & (osc < -30), rsi, osc)
+                 + _share((rsi > 60) & (osc > 30), rsi, osc))
+        disp = (rsi.std() / 50 + osc.std() / 100) / 2 if len(df) > 1 else 0.0
+        raw = float(np.clip((rsi_dir + osc_dir) / 2 * (1.0 - disp) + agree * 0.3, 0, 1))
 
         if raw > 0.7:   regime, score = "HIGH_CORRELATION", -0.5
         elif raw < 0.4: regime, score = "LOW_CORRELATION", 0.5

@@ -524,6 +524,55 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [13.4.0] - 2026-12-25
+A full audit. The calculation and data defects were reproduced before they were fixed; the wording ones were found by
+reading. `tests/test_audit.py` holds 23 offline checks, 18 of which fail on 13.3.0.
+### Fixed — data and universes
+- **F&O Stocks was silently the Nifty 500** whenever NSE's API refused the request. It now reads NSE's own market-lot
+  file (218 stocks) and otherwise fails with a message.
+- **Nifty Private Bank, Infra, Mid Select and Nasdaq 100 could not load.** The source addresses had moved.
+- **Dow 30 list:** American Express and Alphabet in, Dow Inc. and Verizon out (as of 2026-06-29).
+- **Lumber, Polygon, Uniswap and the offshore yuan** used tickers with no usable data on Yahoo. The yuan pair is now
+  the onshore USD/CNY.
+- **Known gaps, not fixable here:** Yahoo has one day of history for cocoa (`CC=F`) and starts NIFTYIETF on 2026-09-22,
+  so cocoa cannot be held on a past date, and NIFTYIETF only by Equal Weight and only since then.
+- **A constituent list is never fetched without checking the certificate.** A failed check was retried unverified, and
+  those symbols go on to broker orders.
+- **A failed download is no longer remembered for an hour** (price panel, regime reading, F&O list).
+- **Custom List:** `.BO`, index and futures tickers are left as written; repeats count once; the same names in another
+  order are another universe, because Equal Weight keeps the first ones listed.
+### Fixed — Performance page
+- **Crypto books and single-holding books never loaded.** Crypto was requested as `BTC-USD.NS`.
+- **Global custom lists** were requested as NSE stocks and measured against Nifty 50; they now use the S&P 500.
+- **Commodity, crypto and currency books** were scored against the rupee risk-free rate.
+- **Several benchmarks were wrong or empty.** Smallcap 50 and 100 and Midcap 100 pointed at Yahoo tickers with one day of
+  history, which left the page empty; Next 50 was labelled Midcap; Nifty 200 used the Nifty 100; the bank, financial
+  and infrastructure indexes fell back to Nifty 50.
+- **A book with no index took its benchmark from the rail** when the rail had been changed after the run.
+- **Unadjusted demergers and splits** showed as losses (TMPV −40% on 2025-10-14, TRENT −33% on 2026-01-01).
+- **Sortino** used the spread of losing days about their own mean, not the downside deviation.
+- **Max drawdown** missed a loss on the first day.
+- **Crypto is annualised on 365 days**, here and in the ex-ante volatility.
+### Fixed — allocator and regime
+- **Trend Reversal** no longer reads repeated (dead) closes, and leaves out a name whose quote has stopped. It now lists
+  the names without a trend reading, which it dropped without a word. Books without a dead quote are unchanged for all
+  four styles (48 of 48 compared). Its research figures were measured without this rule, on liquid stocks.
+- **Regime:** a name without a 200-day average counted as below it; a universe without volume read as "divergent"; the
+  Correlation factor could only ever say "low". Its weight is 0, so the composite is not affected by that last one.
+### Fixed — screen and Broker Sync
+- **Broker Sync names what it did not write:** instruments in your file that this book does not fund keep their old
+  quantity and are still ordered on import, and holdings that are in no template are not ordered at all. A file that is
+  not a list of orders is an error; two files with one name no longer crash the page.
+- **Books not priced in rupees say so.** The capital is not converted.
+- **Risk Concentration** read differently in the header and in Configuration when a holding had no risk estimate.
+- **Names with no price on the date** are listed on every run, not only on the run that downloaded the data.
+- **Wrong wording:** Trend Reversal described as an equal split that reads nothing; the regime's confidence and its chart
+  band described backwards; "none of its styles forecasts a return".
+- Trend Reversal's evidence quotes the figures after the BCG price repair: 15.30% and 11.93% (were 15.34 and 11.98).
+### Changed
+- `pyproject.toml` pins the Streamlit version `requirements.txt` requires, and lists lxml.
+- Second copies of the style and regime tables in `app.py`, unused imports and references to removed features are gone.
+
 ## [13.3.0] - 2026-12-24
 ### Added
 - **Trend Reversal, a fourth style.** It holds the names whose Anumaan trend tape is furthest below the universe's

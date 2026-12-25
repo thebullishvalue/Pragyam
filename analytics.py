@@ -67,18 +67,25 @@ TIMEFRAMES: Dict[str, Optional[int]] = {
 # since those are passed as `selected_index` too, not just NIFTY names.
 _INDEX_BENCHMARKS: Dict[str, Tuple[str, str]] = {
     "NIFTY 50":         ("^NSEI",      "NIFTY 50"),
-    "NIFTY NEXT 50":    ("^NSMIDCP",   "NIFTY Midcap"),   # proxy
+    "NIFTY NEXT 50":    ("^NSMIDCP",   "NIFTY Next 50"),
     "NIFTY 100":        ("^CNX100",    "NIFTY 100"),
-    "NIFTY 200":        ("^CNX100",    "NIFTY 100"),       # proxy
+    "NIFTY 200":        ("^CNX200",    "NIFTY 200"),
     "NIFTY 500":        ("^CRSLDX",    "NIFTY 500"),
     "NIFTY MIDCAP 50":  ("^NSEMDCP50", "NIFTY Midcap 50"),
-    "NIFTY MIDCAP 100": ("NIFTY_MIDCAP_100.NS", "NIFTY Midcap 100"),
+    "NIFTY MIDCAP 100": ("NIFTYMIDCAP150.NS",   "NIFTY Midcap 150"),    # proxy
     "NIFTY MIDCAP 150": ("NIFTYMIDCAP150.NS",   "NIFTY Midcap 150"),
     "NIFTY MID SELECT": ("^NSEMDCP50", "NIFTY Midcap 50"),  # proxy
-    "NIFTY SMLCAP 50":  ("^CNXSC",     "NIFTY Smallcap"),
-    "NIFTY SMLCAP 100": ("^CNXSC",     "NIFTY Smallcap 100"),
+    # Yahoo carries ONE day of history for ^CNXSC, NIFTY_MIDCAP_100.NS and NIFTYSMLCAP50.NS
+    # (checked 2026-12-25). The book is valued on its benchmark's calendar, so each left the
+    # Performance page with a single point: these three use the nearest index with a history.
+    "NIFTY SMLCAP 50":  ("NIFTYSMLCAP250.NS", "NIFTY Smallcap 250"),  # proxy
+    "NIFTY SMLCAP 100": ("NIFTYSMLCAP250.NS", "NIFTY Smallcap 250"),  # proxy
     "NIFTY SMLCAP 250": ("NIFTYSMLCAP250.NS", "NIFTY Smallcap 250"),
     "NIFTY BANK":         ("^NSEBANK", "NIFTY Bank"),
+    "NIFTY PRIVATE BANK": ("^NSEBANK", "NIFTY Bank"),       # proxy: one day of history
+    "NIFTY PSU BANK":     ("^CNXPSUBANK", "NIFTY PSU Bank"),
+    "NIFTY FIN SERVICE":  ("NIFTY_FIN_SERVICE.NS", "NIFTY Financial Services"),
+    "NIFTY INFRA":        ("^CNXINFRA", "NIFTY Infrastructure"),
     "NIFTY IT":           ("^CNXIT",   "NIFTY IT"),
     "NIFTY AUTO":         ("^CNXAUTO", "NIFTY Auto"),
     "NIFTY PHARMA":       ("^CNXPHARMA", "NIFTY Pharma"),
@@ -112,12 +119,17 @@ _UNIVERSE_BENCHMARKS: Dict[str, Tuple[str, str]] = {
 
 
 def resolve_benchmark(universe: str = "default",
-                      selected_index: Optional[str] = None) -> Tuple[str, str]:
+                      selected_index: Optional[str] = None,
+                      market: Optional[str] = None) -> Tuple[str, str]:
     """Return (yahoo_ticker, display_name) for the active (universe, index).
 
     A specific index selection (NIFTY family or US_INDEX_LIST) wins;
     otherwise fall back to the exact-match universe default, then NIFTY 50.
+    ``market`` is an uploaded list's own market ("Global" or "India"): a Global list
+    is measured against the S&P 500 and priced under its symbols as written.
     """
+    if market == "Global":
+        return _UNIVERSE_BENCHMARKS["US Indexes"]
     if selected_index and selected_index in _INDEX_BENCHMARKS:
         return _INDEX_BENCHMARKS[selected_index]
     if universe in _UNIVERSE_BENCHMARKS:
@@ -125,9 +137,12 @@ def resolve_benchmark(universe: str = "default",
     return (DEFAULT_BENCHMARK_TICKER, DEFAULT_BENCHMARK_NAME)
 
 
-# US-denominated benchmark tickers — any resolved benchmark starting with one
-# of these means the book (and its risk-free comparison) is USD, not INR.
-_USD_BENCHMARK_TICKERS = {"^GSPC", "^DJI", "^NDX"}
+# US-denominated benchmark tickers — any resolved benchmark in this set means the
+# book (and its risk-free comparison) is USD, not INR, and that its symbols are
+# already Yahoo tickers. DBC, UUP and BTC-USD were missing until v13.4: every crypto
+# holding was then requested as "BTC-USD.NS", so Performance never loaded for a
+# crypto book, and commodity and currency books were scored against the INR rate.
+_USD_BENCHMARK_TICKERS = {"^GSPC", "^DJI", "^NDX", "DBC", "UUP", "BTC-USD"}
 
 
 def resolve_risk_free_rate(benchmark_ticker: str) -> float:
@@ -166,6 +181,8 @@ def fetch_analysis_data(
     symbols: list, days_back: int,
     benchmark_ticker: str = DEFAULT_BENCHMARK_TICKER,
     benchmark_name: str = DEFAULT_BENCHMARK_NAME,
+    anchor_date: Optional[datetime] = None,
+    tickers: Optional[Dict[str, str]] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Fetch historical close prices for the portfolio and its benchmark.
 
@@ -177,6 +194,11 @@ def fetch_analysis_data(
     prices the curated book — it sizes ``units`` off adjusted closes (yfinance's
     default), so the analytics return series must start from the same adjusted
     price or the total return won't reconcile with the downloaded portfolio.
+
+    A demerger or split yfinance left unadjusted after ``anchor_date`` is carried
+    FORWARD (_carry_corporate_actions), the counterpart of the back-adjustment
+    backdata makes in the estimation panel. ``tickers`` names the Yahoo ticker of a
+    symbol outright, for the lists whose market a bare symbol does not say.
     """
     end_date = datetime.now()
     start_date = end_date - timedelta(days=days_back)
@@ -200,11 +222,12 @@ def fetch_analysis_data(
         # US books (USD benchmark) store bare, already-valid Yahoo tickers;
         # appending .NS to them (the NSE default) breaks the entire fetch.
         is_us = benchmark_ticker in _USD_BENCHMARK_TICKERS
-        ticker_map = {_to_yf_ticker(s, is_us): s for s in symbols}
-        tickers = list(ticker_map.keys())
+        known = tickers or {}
+        ticker_map = {known.get(s) or _to_yf_ticker(s, is_us): s for s in symbols}
+        wanted = list(ticker_map.keys())
 
         portfolio_data = yf.download(
-            tickers=tickers,
+            tickers=wanted,
             start=start_date.strftime("%Y-%m-%d"),
             end=end_date.strftime("%Y-%m-%d"),
             interval="1d", progress=False, threads=True, auto_adjust=True,
@@ -212,18 +235,50 @@ def fetch_analysis_data(
         if portfolio_data.empty:
             return pd.DataFrame(), benchmark_df
 
-        if len(tickers) == 1:
-            portfolio_close = portfolio_data["Close"].to_frame()
-            portfolio_close.columns = [symbols[0]]
-        else:
-            portfolio_close = portfolio_data["Close"]
-            portfolio_close.columns = [ticker_map.get(c, c) for c in portfolio_close.columns]
+        # yfinance returns a frame even for one ticker; older versions, a series.
+        portfolio_close = portfolio_data["Close"]
+        portfolio_open = portfolio_data["Open"]
+        if isinstance(portfolio_close, pd.Series):
+            portfolio_close = portfolio_close.to_frame(wanted[0])
+            portfolio_open = portfolio_open.to_frame(wanted[0])
+        portfolio_close = _carry_corporate_actions(portfolio_close, portfolio_open, anchor_date)
+        portfolio_close.columns = [ticker_map.get(c, c) for c in portfolio_close.columns]
 
         portfolio_aligned = portfolio_close.reindex(valid_dates).ffill()
         return portfolio_aligned, benchmark_df
 
     except Exception:
         return pd.DataFrame(), pd.DataFrame()
+
+
+def _carry_corporate_actions(close: pd.DataFrame, open_: pd.DataFrame,
+                             anchor_date: Optional[datetime]) -> pd.DataFrame:
+    """Undo the price gap of an unadjusted demerger or split inside the holding window.
+
+    Same detection as the estimation panel (backdata.corporate_action_gaps), opposite
+    direction: prices FROM the event on are divided by its ratio, so the price the
+    units were bought at, and with it each holding's weight, stays as it was. A book
+    holding TMPV through its 2025-10-14 demerger showed a -40% day its holder never
+    had. Like the panel's rule it treats the demerged shares as kept at the parent's
+    return. A bad print is unpriced and the last price carries over it.
+    """
+    from backdata import corporate_action_gaps
+    events, spans = corporate_action_gaps(close, open_)
+    out = close.copy()
+    first = pd.Timestamp(anchor_date) if anchor_date is not None else close.index[0]
+    for sym, t0, t1 in spans:
+        out.loc[(out.index >= t0) & (out.index < t1), sym] = np.nan
+    for sym, t, k in events:
+        if t > first and np.isfinite(k) and k > 0:
+            out.loc[out.index >= t, sym] = out.loc[out.index >= t, sym] / k
+    return out
+
+
+def periods_per_year(index: pd.Index) -> int:
+    """Observations a year for a daily series: 365 when it trades weekends (crypto), else 252."""
+    if not isinstance(index, pd.DatetimeIndex) or len(index) == 0:
+        return 252
+    return 365 if float((index.dayofweek >= 5).mean()) > 0.15 else 252
 
 
 def compute_metrics(
@@ -233,8 +288,13 @@ def compute_metrics(
 ) -> Dict[str, Any]:
     """Compute institutional-grade performance metrics from a daily return series.
 
-    Ported verbatim (behaviour-preserving) from the SWING engine. Handles short
-    periods, negative totals, zero volatility, and missing benchmark data.
+    From the SWING engine. Handles short periods, negative totals, zero volatility,
+    and missing benchmark data. Annualised on 252 sessions a year, or 365 for a series
+    that trades weekends. Two definitions differ from the engine since v13.4: Sortino
+    divides by the downside deviation (it used the standard deviation of the losing
+    days about their own mean, which ignores how large the losses are), and the
+    drawdown counts the capital put in as the first peak (a loss on the first day was
+    invisible).
     """
     m: Dict[str, Any] = {}
 
@@ -256,6 +316,7 @@ def compute_metrics(
 
     total_ret = (1 + returns).prod() - 1
     n_days = len(returns)
+    ppy = periods_per_year(returns.index)
     # Geometric annualization exponent. This was previously capped at 1 for
     # sub-year windows (min(252/n_days, 1)), which made "CAGR" silently equal
     # the RAW PERIOD RETURN for any window of 20-251 trading days — the
@@ -266,7 +327,7 @@ def compute_metrics(
     # the sub-quarter reliability concern is handled by cagr_meaningful
     # below (UI hides CAGR/Alpha/Calmar under 60 days), not by quietly
     # de-annualizing the number.
-    ann_factor = 252 / n_days
+    ann_factor = ppy / n_days
     m["total_return"] = total_ret * 100
 
     # Annualizing a sub-quarter return window is statistically indefensible
@@ -280,37 +341,34 @@ def compute_metrics(
     m["cagr_meaningful"] = n_days >= CAGR_MIN_DAYS
     if total_ret > -1:
         if n_days < 20:
-            m["cagr"] = total_ret * (252 / n_days) * 100
+            m["cagr"] = total_ret * (ppy / n_days) * 100
         else:
             m["cagr"] = ((1 + total_ret) ** ann_factor - 1) * 100
     else:
         m["cagr"] = -100
 
     daily_vol = returns.std()
-    m["volatility"] = daily_vol * np.sqrt(252) * 100 if daily_vol > 0 else 0
+    m["volatility"] = daily_vol * np.sqrt(ppy) * 100 if daily_vol > 0 else 0
     m["daily_vol"] = daily_vol * 100
 
     cum = (1 + returns).cumprod()
-    peak = cum.expanding().max()
+    peak = cum.expanding().max().clip(lower=1.0)
     dd = (cum - peak) / peak
     m["max_drawdown"] = dd.min() * 100
     m["drawdown_series"] = dd * 100
 
-    rf_daily = rf_rate / 252
+    rf_daily = rf_rate / ppy
     excess = returns - rf_daily
     excess_mean = excess.mean()
 
     if daily_vol > 1e-8:
-        m["sharpe"] = (excess_mean / daily_vol) * np.sqrt(252)
+        m["sharpe"] = (excess_mean / daily_vol) * np.sqrt(ppy)
     else:
         m["sharpe"] = 0 if abs(excess_mean) < 1e-8 else (np.sign(excess_mean) * 10)
 
-    downside = returns[returns < 0]
-    if len(downside) > 0:
-        downside_vol = downside.std()
-        m["sortino"] = (excess_mean / downside_vol) * np.sqrt(252) if downside_vol > 1e-8 else m["sharpe"]
-    else:
-        m["sortino"] = m["sharpe"] * 1.5 if m["sharpe"] > 0 else 0
+    # Undefined, not large, when no day fell short of the risk-free rate.
+    downside_dev = float(np.sqrt((np.minimum(excess, 0.0) ** 2).mean()))
+    m["sortino"] = (excess_mean / downside_dev) * np.sqrt(ppy) if downside_dev > 1e-8 else float("nan")
 
     if abs(m["max_drawdown"]) > 0.01:
         m["calmar"] = m["cagr"] / abs(m["max_drawdown"])
@@ -375,13 +433,13 @@ def compute_metrics(
             aligned_days = len(aligned)
             # Same exponent convention as ann_factor above (the min(...,1)
             # cap that de-annualized sub-year windows was removed there too).
-            aligned_ann = 252 / aligned_days
+            aligned_ann = ppy / aligned_days
             p_total_aligned = (1 + p_ret).prod() - 1
 
             def _cagr_on(total_ret_: float, n_: int, ann_: float) -> float:
                 if total_ret_ <= -1:
                     return -1.0
-                return (total_ret_ * (252 / n_)) if n_ < 20 else ((1 + total_ret_) ** ann_ - 1)
+                return (total_ret_ * (ppy / n_)) if n_ < 20 else ((1 + total_ret_) ** ann_ - 1)
 
             b_cagr = _cagr_on(b_total, aligned_days, aligned_ann)
             p_cagr = _cagr_on(p_total_aligned, aligned_days, aligned_ann)
@@ -406,7 +464,7 @@ def compute_metrics(
             # measurement problem the short window does not actually have, and
             # left a book anchored a few weeks ago with a dash where its one
             # risk-adjusted verdict belongs.
-            rf_period = rf_rate * (aligned_days / 252.0)
+            rf_period = rf_rate * (aligned_days / float(ppy))
             m["alpha_period"] = (
                 p_total_aligned - (rf_period + m["beta"] * (b_total - rf_period))
             ) * 100
@@ -416,7 +474,7 @@ def compute_metrics(
             m["correlation"] = corr if not np.isnan(corr) else 0
             m["r_squared"] = m["correlation"] ** 2
 
-            tracking = (p_ret - b_ret).std() * np.sqrt(252)
+            tracking = (p_ret - b_ret).std() * np.sqrt(ppy)
             m["tracking_error"] = tracking * 100
             m["info_ratio"] = ((p_cagr - b_cagr) / tracking) if tracking > 1e-8 else 0
             m["treynor"] = ((p_cagr - rf_rate) / m["beta"]) if abs(m["beta"]) > 0.01 else 0
@@ -443,6 +501,7 @@ def build_return_series(
     anchor_date: Optional[datetime] = None,
     alt_quantities: Optional[Dict[str, float]] = None,
     peer_quantities: Optional[Dict[str, Dict[str, float]]] = None,
+    tickers: Optional[Dict[str, str]] = None,
 ) -> Tuple[pd.Series, pd.Series, Optional[pd.Series], str, list, pd.Series, pd.Series,
            Dict[str, Dict[str, Any]], pd.DataFrame]:
     """From a curated portfolio, produce
@@ -489,6 +548,8 @@ def build_return_series(
     value series above is built from: ``holding_attribution`` splits any of those
     books' returns into its names' contributions with it, and they add up exactly.
     Empty on every error return.
+
+    ``tickers`` is passed to fetch_analysis_data.
     """
     _empty = pd.Series(dtype=float)
     _no_names = pd.DataFrame(columns=["start", "end"], dtype=float)
@@ -506,12 +567,14 @@ def build_return_series(
     _extra = sorted({s for q in peer_quantities.values() for s in q} - set(symbols))
     peer_reason = ""
     port_prices, bench_prices = fetch_analysis_data(symbols + _extra, days_back,
-                                                    benchmark_ticker, benchmark_name)
+                                                    benchmark_ticker, benchmark_name, anchor_date,
+                                                    tickers)
     if port_prices.empty and _extra:
         # The peers must never cost the book its own series: a download that
         # failed with their names in it is retried with the book's alone.
         port_prices, bench_prices = fetch_analysis_data(symbols, days_back,
-                                                        benchmark_ticker, benchmark_name)
+                                                        benchmark_ticker, benchmark_name, anchor_date,
+                                                    tickers)
         peer_reason = "prices for its holdings could not be fetched"
     if port_prices.empty:
         return _empty, _empty, None, FETCH_FAILED, sorted(held), _empty, _empty, {}, _no_names
@@ -669,6 +732,7 @@ __all__ = [
     "resolve_risk_free_rate",
     "fetch_analysis_data",
     "compute_metrics",
+    "periods_per_year",
     "build_return_series",
     "holding_attribution",
 ]

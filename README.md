@@ -6,7 +6,7 @@
 
 Portfolio Curation · Equal Weight · ERC · HRP · Trend Reversal · Live NSE Data
 
-[![Version](https://img.shields.io/badge/version-13.3.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-13.4.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
@@ -31,7 +31,7 @@ stocks, and not on the ETF universe.
 | **Equal Weight** *(default)* | baseline | Identical `1/N` per holding. The default because nothing beat it reproducibly; see below. Lowest turnover of any style. |
 | **Equal Risk Contribution** | preservation | Solves so every holding contributes the same share of portfolio variance. The preferred risk-reduction style on return: beats HRP on the any-date hit rate in 6 of 6 cells across two stock universes, at about 0.6x its turnover. In-repo (every name held, net, 2007-26): −0.49 %/yr against Equal Weight on Nifty 50 and −1.27 on Dow 30, at volatility 20.1 / 15.3 against 22.2 / 16.5. |
 | **Risk Parity (HRP)** | preservation | Clusters by correlation distance, then splits capital by recursive bisection on cluster variance. Inverts no matrix. Averaged over three staggered estimation windows (v12.2). The deepest volatility and drawdown cut of the styles (volatility 18.8 / 14.2, max drawdown −49.3% / −36.4% on Nifty 50 / Dow 30), at −0.54 / −2.47 %/yr against Equal Weight and about 1.7× ERC's turnover. Measured holding every name: at 30 of 50 positions it is the 30 lowest-variance names (19.11 %/yr against 19.56). |
-| **Trend Reversal** | accumulation | Holds the names whose Anumaan trend tape (the 63-, 126- and 252-session moves in units of their own risk forecast, averaged) is furthest below the universe's average, weighted by how far. On NSE stocks (the 200 most liquid, point-in-time, delisted companies included, bought on Vyapti breadth washouts 2017-26 and held): XIRR 15.34% against Equal Weight's 10.34%, ERC 9.09 and HRP 9.75, ahead of the best of the three on 69% of purchases; 11.98% against 10.22 without its five largest winners ([tape_atlas2](research/tape_atlas2.py)). Not ahead of the best style on the ETF universe, and not over one year: a stock-universe rule, held for years. The book can hold fewer names than asked. |
+| **Trend Reversal** | accumulation | Holds the names whose Anumaan trend tape (the 63-, 126- and 252-session moves in units of their own risk forecast, averaged) is furthest below the universe's average, weighted by how far. On NSE stocks (the 200 most liquid, point-in-time, delisted companies included, bought on Vyapti breadth washouts 2017-26 and held): XIRR 15.30% against Equal Weight's 10.34%, ERC 9.09 and HRP 9.75, ahead of the best of the three on 69% of purchases; 11.93% against 10.22 without its five largest winners ([tape_atlas2](research/tape_atlas2.py)). Not ahead of the best style on the ETF universe, and not over one year: a stock-universe rule, held for years. The book can hold fewer names than asked. |
 
 Every style travels the identical pipeline — same eligibility filter, same
 clustering diagnostics, same risk decomposition — so any difference on screen is
@@ -42,7 +42,7 @@ the allocator and nothing else.
 | Tab | Contents |
 |---|---|
 | **Portfolio** | Holdings with weight, risk share, volatility, independence · risk-profile heatmap · **risk-contribution chart** · cluster correlation matrix |
-| **Analytics** | Head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other two styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
+| **Analytics** | Head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
 | **Regime** | 8-factor composite + history. Context only — nothing is conditioned on it |
 | **Broker Sync** | Writes curated units into broker order-template JSONs |
 | **System** | Configuration, methodology, execution metrics |
@@ -69,6 +69,7 @@ backdata.py     yfinance fetch + indicator panel
 analytics.py    portfolio-vs-benchmark metrics
 charts.py       Plotly builders
 universe.py     universe resolution
+tests/          regression tests (python -m pytest tests)
 research/       offline evidence harness (not imported by the app)
 ```
 
@@ -113,8 +114,8 @@ See [LICENSE](LICENSE).
 
 Pragyam is a research and decision-support tool, not investment advice. Nothing it shows is
 a recommendation to buy or sell any security, and past or measured results do not guarantee
-future ones. Every decision made with it is your own. None of its styles forecasts a
-return.
+future ones. Every decision made with it is your own. Equal Weight, ERC and HRP forecast no
+return; Trend Reversal ranks names on a measured pattern that may not repeat.
 
 ---
 

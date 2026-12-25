@@ -340,12 +340,10 @@ def apply_momentum_tilt(base: np.ndarray, scores: pd.Series,
     exists to provide. Multiplying preserves the base's risk ordering and only
     re-weights within it. At lam = 0 this returns the base exactly.
 
-    MEASURED at lam = 0.5 on ERC: beat equal weight in 98.2% of 60-month SIP
-    streams started 2012-2016 and 100.0% of those started 2017-2021 (Nifty 50,
-    115 start months, two disjoint halves). Honest caveat: the tilt's INCREMENTAL
-    t-statistic over plain ERC is below 1 on every universe tested, and it is
-    negative on Dow 30. It wins often and by little — which is what a SIP needs
-    — but it is not a large or independently proven effect.
+    MEASURED at lam = 0.5 on a correct ERC: it beat equal weight in 0 of 115
+    five-year SIP streams (Nifty 50) and by +0.19%/yr on lump-sum, alpha t 1.68.
+    An earlier 98-100% SIP hit rate was an artifact of a defect in the ERC solver
+    (see METHOD_SPECS["ERC_MOM"]). Research only; not selectable.
     """
     z = rank_z(scores).to_numpy(dtype=float)
     w = np.asarray(base, dtype=float) * np.clip(1.0 + lam * z, 0.0, None)
@@ -521,15 +519,15 @@ METHOD_SPECS = {
         "evidence": ("Measured on Vyapti breadth washouts, each purchase held (research/tape_atlas.py, "
                      "research/tape_atlas2.py, pre-registered, run once). On NSE stocks (the 200 "
                      "most liquid, point-in-time, delisted companies included, 2017-26, 97 "
-                     "purchases) XIRR 15.34% against Equal Weight's 10.34%, ERC 9.09 and HRP "
+                     "purchases) XIRR 15.30% against Equal Weight's 10.34%, ERC 9.09 and HRP "
                      "9.75, ahead of the best of the three on 69% of purchases; without its five "
-                     "largest winners 11.98% against 10.22 (62%). Its ten best stocks gave under a "
+                     "largest winners 11.93% against 10.22 (62%). Its ten best stocks gave under a "
                      "third of its gain. It did NOT beat the best style on the 30-fund ETF universe "
                      "(10.76% against HRP's 10.46 but ahead on only 44% of purchases) or on the "
                      "21-sleeve index book. A long-horizon rule: over one year it was not ahead. "
                      "When fewer names than the positions asked for trend below average, the book "
                      "holds fewer."),
-        "long_run": ("NSE stocks 2017-26: XIRR 15.34% against Equal Weight's 10.34 on washout "
+        "long_run": ("NSE stocks 2017-26: XIRR 15.30% against Equal Weight's 10.34 on washout "
                      "purchases held; not ahead on the ETF universe"),
         "sip_default": False,
     },
@@ -631,6 +629,13 @@ def _apply_cap(w: np.ndarray, cap: float) -> np.ndarray:
     return w
 
 
+def dead_quote_mask(px: pd.DataFrame) -> pd.DataFrame:
+    """True where a close repeats the one before it inside a run of >= _DEAD_QUOTE_RUN repeats."""
+    same = px.diff().eq(0)
+    run = same.apply(lambda c: c.groupby((~c).cumsum()).transform("sum"))
+    return same & (run >= _DEAD_QUOTE_RUN)
+
+
 def build_returns_matrix(history: Sequence[Tuple[object, pd.DataFrame]],
                          symbols: Optional[List[str]] = None,
                          lookback: int = 252,
@@ -664,9 +669,7 @@ def build_returns_matrix(history: Sequence[Tuple[object, pd.DataFrame]],
     # a frozen name otherwise enters the covariance with variance ~0, and HRP gave
     # it ~100% of raw weight (J&KBANK, NIFTY SMLCAP 250, Oct 2016 - Feb 2017).
     px = px.where(px > 0)
-    _same = px.diff().eq(0)
-    _run = _same.apply(lambda c: c.groupby((~c).cumsum()).transform("sum"))
-    _dead = _same & (_run >= _DEAD_QUOTE_RUN)
+    _dead = dead_quote_mask(px)
     dead_counts = {str(c): int(k) for c, k in _dead.sum().items() if k}
     if dead_counts:
         px = px.mask(_dead)
@@ -848,7 +851,8 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     Selection AND weighting both come from the allocator: weights are computed
     over every eligible symbol, the top `num_positions` by weight are kept, and
     those are renormalized. Equal Weight, ERC and HRP forecast nothing (ERC and
-    HRP weight from the covariance, Equal Weight from nothing).
+    HRP weight from the covariance, Equal Weight from nothing). Trend Reversal
+    ranks names on Anumaan's trend tape and holds only the below-average side.
 
     ELIGIBILITY IS PER-STYLE, because it is a property of the weight formula.
     Styles that read the covariance (`needs_covariance` in METHOD_SPECS) can only
@@ -889,6 +893,9 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     rets = build_returns_matrix(history, symbols=list(prices.keys()), lookback=lookback)
     est_names = list(rets.columns)
     n_est = len(est_names)
+    # Observations a year: 365 for a panel that trades weekends (crypto), else 252.
+    _wk = pd.DatetimeIndex(rets.index).dayofweek if len(rets) else np.zeros(0)
+    _ppy = 365.0 if len(_wk) and float(np.mean(_wk >= 5)) > 0.15 else 252.0
     # Is the covariance estimable? Enough observations outright, and at least
     # MIN_OBS_PER_ASSET (one) per asset. Behaviour is unchanged from the old
     # `4.0 * n / 4.0`; T/n is recorded so a book estimated near 1 is visible.
@@ -929,10 +936,24 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     else:
         alloc_names = [s for s in prices if _is_priced(prices.get(s))]
     _trend: Optional[pd.Series] = None
+    _trend_excluded: Dict[str, int] = {}     # symbol -> usable closes, too few for a reading
+    _trend_requested = 0
     if _m == "REVERSAL":
         # Eligible = has a trend reading. T needs TREND_WARM + 1 closes of the name.
-        _trend = anumaan_trend(build_price_matrix(history, symbols=alloc_names))
-        alloc_names = [s for s in alloc_names if np.isfinite(_trend.get(s, np.nan))]
+        # A dead quote is no close here either: repeated prices shrink sigma-hat, which
+        # stretches T, and a frozen loser then ranks among the weakest trends in the
+        # universe. A name whose quote is dead TODAY has no trend to read at all.
+        _tpx = build_price_matrix(history, symbols=alloc_names)
+        _tdead = dead_quote_mask(_tpx) if not _tpx.empty else _tpx
+        _tpx = _tpx.mask(_tdead) if not _tpx.empty else _tpx
+        _trend = anumaan_trend(_tpx)
+        if not _tpx.empty:
+            _trend[_tdead.iloc[-1].reindex(_trend.index).fillna(False).astype(bool)] = np.nan
+        _closes = (_tpx > 0).sum() if not _tpx.empty else pd.Series(dtype=float)
+        _trend_requested = len(alloc_names)
+        _trend_excluded = {str(s): int(_closes.get(s, 0)) for s in alloc_names
+                           if not np.isfinite(_trend.get(s, np.nan))}
+        alloc_names = [s for s in alloc_names if s not in _trend_excluded]
         if len(alloc_names) < 2:
             empty.attrs.update(nco_trend_names=len(alloc_names), nco_trend_warm=TREND_WARM + 1)
             return empty
@@ -1087,7 +1108,7 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
         # Per-asset diagnostics for the risk heatmap: annualized volatility, and
         # each holding's correlation to the finished book (how much it moves WITH
         # the portfolio, i.e. how little it diversifies).
-        ann_vol[covered] = np.sqrt(np.diag(sub_cov)) * np.sqrt(252)
+        ann_vol[covered] = np.sqrt(np.diag(sub_cov)) * np.sqrt(_ppy)
         book_ret = R[:, cidx] @ wc
         corr_to_book[covered] = np.nan_to_num(np.array([
             float(np.corrcoef(R[:, j], book_ret)[0, 1]) if np.std(R[:, j]) > 1e-12 else 0.0
@@ -1189,6 +1210,8 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     if _trend is not None:
         # How many names carried a trend reading, and the T of each holding.
         out.attrs["nco_trend_names"] = int(len(alloc_names))
+        out.attrs["nco_trend_warm"] = TREND_WARM + 1
+        out.attrs["nco_trend_excluded"] = dict(_trend_excluded)
         out.attrs["nco_trend"] = {str(k): float(v) for k, v in _trend.reindex(sel).items()}
     if _hrp_windows is not None:
         # The staggered windows HRP averaged (sessions back = HRP_STEP × each entry).
@@ -1200,7 +1223,7 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     # covariance holds a name that has none.
     out.attrs["nco_universe"] = int(len(alloc_names))
     out.attrs["nco_estimation_universe"] = int(n_est)
-    out.attrs["nco_port_vol_ann"] = (float(np.sqrt(max(port_var, 0.0)) * np.sqrt(252))
+    out.attrs["nco_port_vol_ann"] = (float(np.sqrt(max(port_var, 0.0)) * np.sqrt(_ppy))
                                      if np.isfinite(port_var) else float("nan"))
     # What share of the book's weight the risk figures above actually describe.
     # 1.0 for every covariance-driven style, by construction.
@@ -1236,6 +1259,7 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     _excl = dict(rets.attrs.get("excluded", {})) if not rets.empty else {}
     _degen = dict(rets.attrs.get("degenerate", {})) if not rets.empty else {}
     out.attrs["nco_universe_requested"] = int(n_est + len(_excl) + len(_degen) if _needs_cov
+                                              else _trend_requested if _trend is not None
                                               else len(alloc_names))
     out.attrs["nco_universe_excluded"] = dict(_excl) if _needs_cov else {}
     out.attrs["nco_diagnostic_excluded"] = dict(_excl)
@@ -1303,5 +1327,11 @@ __all__ = [
     "apply_momentum_tilt",
     "build_returns_matrix",
     "build_price_matrix",
+    "dead_quote_mask",
+    "anumaan_trend",
+    "trend_reversal_weights",
+    "TREND_HORIZONS",
+    "TREND_WARM",
+    "TREND_Z_CLIP",
     "compute_nco_portfolio",
 ]

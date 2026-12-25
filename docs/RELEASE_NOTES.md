@@ -3,11 +3,29 @@
 The narrative behind the major releases, newest first. The [changelog](../CHANGELOG.md) is the
 complete record.
 
-## What changed in v13
+## What changed in v13.4
+
+A full audit of the product. Nothing changed in how Equal Weight, ERC and HRP build a
+book; Trend Reversal stopped reading frozen quotes. What changed is what you can trust:
+
+- **Performance works on crypto books and single-holding books**, which always failed before.
+- **Four indexes load again** (Nifty Private Bank, Infra, Mid Select and Nasdaq 100), and
+  "F&O Stocks" is the real F&O list instead of a silent Nifty 500.
+- **Sortino, drawdown, benchmarks and demergers** are measured correctly, so some figures on
+  the Performance page differ from v13.3 for the same book.
+- **Books not priced in rupees say so**, and Broker Sync names what it did not write.
+
+## What changed in v13.3
+
+**Trend Reversal**, a fourth style: it holds the names trending least against their universe.
+It beat the other three on NSE stocks bought on washouts and held for years, and did not on
+the ETF universe or over short holds.
+
+## What changed in v13.0
 
 v13 removes the two styles that read the tape — the **Conviction-Value Grid (CVG)**
 and **Managed Momentum (MMOM)** — and everything that existed only to feed them.
-The styles are back to Equal Weight, ERC and HRP.
+The styles went back to Equal Weight, ERC and HRP (v13.3 added Trend Reversal).
 
 - **Gone from the product:** `cvgrid.py`, `pragati.py`, `samanvaya.py` and
   `intraday.py` (the conviction and value tapes, the 3 × 3 state map, the macro

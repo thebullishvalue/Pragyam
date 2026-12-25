@@ -9,8 +9,6 @@ Author: @thebullishvalue
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
-
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -22,11 +20,7 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER,
-                       STYLE_LABELS, num, style_spec)
-import html as html_module
-
-import streamlit.components.v1 as components
+from ui.shared import style_spec
 
 # Charts are optional: a missing plotly must degrade this tab to its tables
 # and readouts rather than take the whole app down on import.

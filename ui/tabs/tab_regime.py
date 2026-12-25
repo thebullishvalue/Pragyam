@@ -10,10 +10,8 @@ Author: @thebullishvalue
 from __future__ import annotations
 
 import html as html_module
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
-import numpy as np
-import pandas as pd
 import streamlit as st
 
 from ui.components import (
@@ -24,7 +22,7 @@ from ui.components import (
     render_note,
     render_section_header,
 )
-from ui.shared import NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, num, style_spec
+from ui.shared import REGIME_FACTOR_ORDER
 from regime import FACTOR_WEIGHTS, get_regime_history_series
 
 # Charts are optional: a missing plotly must degrade this tab to its tables
@@ -51,7 +49,6 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
     mix_name = regime_result.get("mix_name", "—")
     confidence = regime_result.get("confidence", 0.0)
     score = regime_result.get("composite_score", 0.0)
-    color = regime_result.get("color", "#888888")
     icon_key = regime_result.get("icon", "help-circle")
     factors_raw = regime_result.get("factors", {})
 
@@ -120,7 +117,7 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
          "subtext": "Weighted sum of eight factors · −2 to +2",
          "color_class": "neutral"},
         {"label": "Confidence", "value": f"{float(confidence):.0%}",
-         "subtext": "Agreement across the eight",
+         "subtext": "Set by the score band, cut when breadth diverges",
          "color_class": "info" if confidence >= 0.6 else "warning"},
         {"label": "Window", "value": "10d",
          "subtext": "Trailing indicator window", "color_class": "neutral"},
@@ -161,9 +158,8 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
                 'factors, each scored on a signed <code>[-2, +2]</code> scale (bearish ↔ bullish). '
                 'The weighted sum places the market on the regime hierarchy from '
                 '<strong>Strong Bull</strong> down to <strong>Crisis</strong>. The eight factor '
-                'weights are <strong>fixed</strong> (regime.FACTOR_WEIGHTS) regardless of mode — '
-                'the regime detector is not calibrated. Only the four-signal '
-                'regime read is <strong>context only</strong> — the allocator is not conditioned on it.'
+                'weights are <strong>fixed</strong> (regime.FACTOR_WEIGHTS) and never calibrated. '
+                'The regime is <strong>context only</strong>: no weight is conditioned on it.'
             '</div>'
             '<div class="intel-method-grid">'
 
@@ -231,8 +227,8 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
             render_note(
                 "The composite score blends eight factors with **fixed** weights, so the same "
                 "market conditions always produce the same reading. The shaded band is "
-                "confidence: wider means the factors disagree. This is **context only** — the "
-                "portfolio is curated from the return covariance and is not conditioned on the "
+                "confidence: wider means more confident. This is **context only** — no style is "
+                "conditioned on the "
                 "regime, so a bearish reading does not move a single weight."
             )
 

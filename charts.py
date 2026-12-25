@@ -570,6 +570,7 @@ __all__ = [
     "COLORS",
     "create_regime_history_chart",
     "create_risk_allocation_heatmap",
+    "create_risk_contribution_chart",
     "create_cluster_correlation_heatmap",
     "create_benchmark_comparison_chart",
 ]
