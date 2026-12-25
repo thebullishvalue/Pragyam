@@ -170,7 +170,7 @@ inject_css(theme=st.session_state["theme"])
 # The terminal's masthead, once per process; library output joins the run trace.
 from logger_config import capture_library_output
 capture_library_output()
-log.banner(PRODUCT_NAME, VERSION, "Portfolio Curation · Live NSE Data")
+log.banner(PRODUCT_NAME, VERSION, "Portfolio Curation · Daily Closing Prices")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -406,7 +406,7 @@ def _render_header() -> None:
         tagline="Portfolio Curation · "
                 + " · ".join(str(METHOD_SPECS[k]["label" if k == "EQUAL" else "short"])
                              for k in METHOD_ORDER)
-                + " · Live NSE Data"
+                + " · Daily Closing Prices"
     )
 
 
