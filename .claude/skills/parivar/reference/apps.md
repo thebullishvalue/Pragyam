@@ -8,24 +8,30 @@ A session can reach only the repositories attached to it. Use `list_repos`, then
 | App | Repo (dir) | Run | Tests | Version lives in | README badge |
 |---|---|---|---|---|---|
 | Tattva | `tattva` | `streamlit run app.py` | `pytest -q` (tests/) | `core/config.py` | `version-X-` |
-| Nishkarsh | `Nishkarsh` | `streamlit run app.py` | `pytest -q` (CI: fast suite; slow suite skipped) | `core/config.py` | `version-X-` |
+| Nishkarsh | `Nishkarsh` | `streamlit run app.py` | `pytest -m "not slow" -q` (what CI runs) | `core/config.py` | `version-X-` |
 | Arthagati | `arthagati` | `streamlit run arthagati.py` | none (compile check) | `config.py` `VERSION      = "vX"` | `version-X-` |
-| Vyāpti | `vyapti` | `streamlit run app.py` | `pytest -q` (CI on 3.10 and 3.13) | `breadth/__init__.py` `__version__` | `version-X-` |
-| Pragyam | `pragyam` | `streamlit run app.py` | none (compile check) | `ui/theme.py` `VERSION="vX"` **and** `pyproject.toml` | `version-X-` |
+| Vyāpti | `vyapti` | `streamlit run app.py` | `pytest -q` and `ruff check .` (CI on 3.10 and 3.13) | `breadth/__init__.py` `__version__` | `version-X-` |
+| Pragyam | `pragyam` | `streamlit run app.py` | `pytest -q tests` (one file; also compile-check) | `ui/theme.py` `VERSION="vX"` **and** `pyproject.toml` | `version-X-` |
 | Sanket | `sanket` | `streamlit run sanket.py` | `pytest -q` (tests/) | `sanket.py` `VERSION="vX"` | `version-X-` |
 | Vaaydo | `vaaydo` | `streamlit run app.py` | `pytest -q` | `app.py` `VERSION` | `version-X-` |
 | Nivesa | `nivesa` | `streamlit run app.py` | `pytest -q` (~370 tests, about 95 s) | `core/config.py` `VERSION` | `version-X-` |
 | Samhita | `samhita` | `streamlit run samhita.py` | none (compile check) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
 | Swing | `swing` | `streamlit run swing.py` | none (compile check) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
-| Anumaan, the Terminal | `indicator` (`terminal/`) | `cd terminal && streamlit run app.py` | `pytest -q terminal/tests` | `terminal/ui/theme.py` `VERSION` | `version-X-` (repo README) |
+| Anumaan, the Terminal | `indicator` (`terminal/`) | `cd terminal && streamlit run app.py` | `cd terminal && pytest -q`, then `node --check` each `ui/static/*.js` | `terminal/ui/theme.py` `VERSION` | `version-X-` (repo README) |
 | Aarambh | `Aarambh` (`aarambh`) | `streamlit run correl.py` | `pytest -q` (tests/) | `aarambh/__init__.py` `__version__` | `version-X-` |
 
-Only Nishkarsh and Vyāpti run CI. After pushing, check it with
+**CI tests** run in four repos. Vyāpti also requires `ruff` clean. Nishkarsh's run only on main and on pull
+requests, so a branch push shows nothing until it lands. Sanket's and the Terminal's run on any push that
+touches their code. Tattva, Vaaydo and Sanket also have scheduled data workflows, which commit to main by
+themselves: expect main to have moved, and rebase. Check a push with
 `gh api repos/thebullishvalue/<repo>/commits/<sha>/check-runs`.
-For the apps without tests, run `python -m py_compile` over every changed `.py` file.
+Arthagati, Samhita and Swing have no tests: run `python -m py_compile` over every changed `.py` file and
+rely on the browser checks.
 
-**Badges drift.** Three were found stale in one pass: Sanket, Nivesa and the Terminal. Read the badge on
-every release and correct it, even when it is not the line you came to change.
+This table is a snapshot. If a file or command is not where it says, trust the repo and correct the table.
+
+**Badges drift.** Sanket's, Nivesa's, Tattva's and the Terminal's have all been found stale.
+`scripts/drift.py` compares version, badge and newest changelog entry in every member.
 
 ## Changelog heads (copy the newest entry's form exactly)
 
@@ -64,8 +70,24 @@ The Google Sheet the apps read is the owner's. Keep its URL and ID out of every 
 and file you write. Set it only in scratch env vars or type it into the rail input for the run. If you
 don't have it, ask the owner.
 
-## Which apps have a run button
+## Reaching every page
 
-Some apps compute only after a button press. Pass `RUN_LABEL` to the walker for those (for example
-Aarambh's `RUN_LABEL="Run analysis"`). Nivesa has none; its pages come from `st.navigation`. Apps built on
-`st.tabs` are walked tab by tab.
+`sweep.js` presses the rail's primary button itself. `walk.js` needs its label in `RUN_LABEL` (a regular
+expression, case-insensitive).
+
+| App | Pages | Run button |
+|---|---|---|
+| Tattva, Nishkarsh, Arthagati, Pragyam | navigation, after a run | Run Analysis |
+| Vyāpti, Aarambh | navigation, after a run | Run analysis, then Re-run analysis |
+| Sanket | tabs, two modes | Signal Screen (the default): RUN SCREEN. Ranked Book loads itself; REFRESH BOOK rebuilds it |
+| Vaaydo | tabs, by mode | RUN SCREENER, RUN HARVEST or RUN DESK |
+| Samhita, Swing | navigation and tabs | needs a portfolio; without one, their charts are not reached: say so |
+| Nivesa | navigation, no run | none |
+| Terminal | desk tabs and dialogs | none; also walk every dialog and Settings tab |
+
+- **Pragyam:** set the analysis date to a past one (`RAIL_DATE`), or Performance and Style Attribution have
+  no history and are never drawn.
+- **Terminal:** try a share, one with loss years, an index and a coin (RELIANCE, IDEA, NIFTY, BTCUSD).
+- **Vyāpti:** run NSE ALL and the ETF 30 as well as the default universe.
+- If the owner's sheet is not available, a synthetic stand-in checks layout, format and colour. Say in the
+  report that the numbers were synthetic.

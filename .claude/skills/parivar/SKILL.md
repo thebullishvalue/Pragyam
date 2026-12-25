@@ -8,9 +8,12 @@ description: Bring a Pragyam-family Streamlit app (Tattva, Nishkarsh, Arthagati,
 The twelve apps share one design system and one set of conventions. Owners keep changing the apps, so
 fidelity drifts. This skill finds the drift and fixes it, then releases the fix the way each app releases.
 
-- `reference/standards.md`: the rules, each with the defect that set it.
+- `reference/standards.md`: the rules, with the defects that set them, and the settled exceptions (§12).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
-- `scripts/`: the walker and helpers.
+- `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
+- `scripts/sweep.js`: measures type, contrast, clipping, overflow and whole words at eleven widths.
+- `scripts/walk.js`: full-height screenshots, number and text scans, every chart's hover.
+- `scripts/slice.py`, `scripts/measure.js`: cut screenshots to read; measure an alignment.
 
 Read both references before starting.
 
@@ -59,11 +62,11 @@ Make a task list from these steps and keep it current.
 - For a new member, the "change" is the whole app.
 
 ### A2. Shared files
-- Diff `ui/theme.py`, `ui/theme.css`, `ui/components.py`, `ui/format.py` and `logger_config.py` against
-  the newest family member.
-- Each difference must be a name, an accent, or a marked app block.
-- Note any change the owner made to a shared file. It is either a regression to undo or an improvement
-  to carry to the family; say which.
+- Run `python scripts/drift.py /home/user --ref origin/main`. Any `DRIFT` line is a finding. `info` lines are
+  known differences between members; read the ones that name this app.
+- Then `git diff <last audit> origin/main -- '*ui/theme.*' '*ui/components.py' '*logger_config.py'`. A change
+  the owner made to a shared file is either a regression to undo or an improvement to carry to the family;
+  say which.
 
 ### A3. Read the new code
 Read every new or changed page, chart builder and formatter in full, not just the diff hunks. Hunt for:
@@ -77,6 +80,11 @@ Read every new or changed page, chart builder and formatter in full, not just th
 - empty strings in table cells;
 - ISO dates in prose;
 - short and full rupees in one view;
+- a time without IST; a threshold typed into prose; text from outside put into HTML unescaped;
+- green or red on something that is not a gain, a loss or a side;
+- a widget this app never used before (check it on Paper);
+- cache or store writes that two sessions could make at once;
+- an element drawn only on some runs (it resets the tabs);
 - mid-file imports;
 - dead branches.
 
@@ -105,6 +113,16 @@ for spec in "1440 1000 PAPER 1" "1440 1000 SLATE 1" "834 1112 PAPER 0" "834 1112
 done
 grep -v 'iso: \["[^"]*v[0-9.]* *·' walk-*.out     # the footer's build stamp is an expected ISO date
 ```
+Then the measured sweep, split so each part finishes in a few minutes:
+```bash
+for t in Paper Slate; do for w in 1440,1024 834,390 1920,1280,768 600,430,360,320; do
+  NODE_PATH=$(npm root -g) node sweep.js 8651 $w $t > sweep-$t-$w.jsonl 2> sweep-$t-$w.err & done; done; wait
+tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":true}, with the page count you expect
+```
+- **A clean result counts only if the pages were reached.** The scanners once called four apps clean without
+  getting past their run. Check the page count, the `done` line and a screenshot of each page. In the report,
+  name what was not reached.
+- Heavy apps: run two parts at a time rather than eight.
 - **Restart the server after editing code.** Streamlit does not reload imported modules reliably, and a
   stale server will show the old code.
 - Two walkers can share one server in parallel.
@@ -171,9 +189,16 @@ Drive the forms and dialogs with small Playwright scripts:
 ## Procedure C: a new member joins
 1. Attach the repo (`add_repo`) and clone it. Read all of it.
 2. Diff its shared files against the family. Port every missing family rule (procedure A2 in reverse).
-3. Audit and walk it fully (procedure A).
+3. Audit and walk it fully (procedure A), against its own pinned packages.
 4. Add it to the family table in every member's README (count word, a row with its one-line purpose).
    Bump each as a family release.
+5. Add it to this skill, in every repo: `apps.md`, the `APPS` table in `drift.py`, and the description above.
+
+## Keep this skill current
+
+When the user settles a new rule, or an audit finds a defect class not listed, add it to `standards.md` (and
+a check to a script if it can be measured) in the same release. The twelve copies stay identical: change one,
+copy it to all, on branches, and ask before main.
 
 ## Pitfalls already paid for
 - Full-page screenshots capture one viewport, because Streamlit scrolls `stMain`. Resize the viewport to
@@ -184,5 +209,11 @@ Drive the forms and dialogs with small Playwright scripts:
   (`charCodeAt` → 2212) before "fixing" it.
 - `st.columns` ratios are ignored inside forms. A two-button row needs a horizontal container.
 - Interrupted Bash calls and auto-mode refusals of identical commands: re-run once.
+- A scanner that has never failed proves nothing: when you write or change one, run it on the version before
+  the fix, or on a planted defect, and see it fail.
+- A blank band in a screenshot is often a chart still drawing. Look again before reporting it.
+- Playwright on phone widths: set the viewport, then reload; also turn portrait to landscape and back,
+  because Plotly keeps margins from the old width.
+- A crash during an audit may be the test setup. Reproduce it with the app's own command first.
 - Commit only the files you changed. `git status` first, because the owner may have uncommitted files in
   a shared checkout.

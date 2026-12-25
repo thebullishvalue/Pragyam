@@ -1,0 +1,174 @@
+// Parivar sweep: the measured fidelity scan. Every page and tab, at each width, in Paper and Slate:
+// the landing first, then the app after its run. One JSON finding per line on stdout; the last line is
+// {"done":true,"errors":[...]}. No finding lines = clean. No "done" line = the sweep did not finish.
+//
+//   NODE_PATH=$(npm root -g) node sweep.js <port> [widths] [themes] [--norun] > sweep.jsonl
+//
+//   widths  default 1920,1440,1280,1024,834,768,600,430,390,360,320      themes  default Paper,Slate
+//   --norun         stay on the landing / skip pressing the rail's primary button
+//   env ONLY_PAGE   visit only pages whose link contains this
+//   env RAIL_DATE   type this date in the rail's first date field before the run (Pragyam: a past date,
+//                   or its Performance page has no history and is never really checked)
+//   env PICK        "current=>option;..." rail selects to change before the run
+//
+// Checks: ascii-minus · font-off-scale · font-family · text-low-contrast · chart-text-low-contrast ·
+//   chart-font-off-scale · text-ellipsis · text-clipped · past-edge · page-overflow-x ·
+//   dark-surface-on-paper · panel-title-wrap · word-broken · button-overflow · streamlit-chrome
+// stderr prints "pages N": 0 on an app that has pages means the run never finished, so the result is void.
+const { chromium } = require('playwright');
+
+function CHECK() {
+  const SCALE = [9, 10, 11, 12, 13, 15, 19, 24, 32];
+  const F = []; const W = innerWidth;
+  const rgb = s => { const m = (s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const contrast = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+  const effBg = (el, win) => {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgb(win.getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; }
+    if (win !== window) { const fr = [...document.querySelectorAll('iframe')].find(f => f.contentWindow === win); if (fr) return effBg(fr, window); }   // a transparent frame shows the page behind it
+    const app = document.querySelector('[data-testid="stApp"]'); return (app && rgb(getComputedStyle(app).backgroundColor)) || { r: 255, g: 255, b: 255 };
+  };
+  const where = el => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const k = [...(e.classList || [])].find(c => c.startsWith('st-key-')); if (k) return k; } return ''; };
+  const tag = el => el.tagName.toLowerCase() + [...(el.classList || [])].filter(c => !/^(st-emotion|e[a-z0-9]{5,}|st-[a-z]{1,3}$)/.test(c)).slice(0, 2).map(c => '.' + c).join('');
+  const snip = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const push = (check, el, text, extra) => F.push({ check, where: where(el), el: tag(el), text: snip(text), ...(extra || {}) });
+  const visible = (el, win) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = win.getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; if (e.hasAttribute && e.hasAttribute('hidden')) return false; } return true; };
+  const inScroller = (el, stop) => { const w = el.ownerDocument.defaultView; for (let s = el.parentElement; s && s !== stop; s = s.parentElement) { if (/(auto|scroll)/.test(w.getComputedStyle(s).overflowX)) return true; } return false; };
+  const RXM = /(^|[\s(\[:=·,|>\/])-[\d₹$]/;
+  const paper = (() => { const c = effBg(document.querySelector('[data-testid="stMain"]') || document.body, window); return lum(c) > 0.5; })();
+  const main = document.querySelector('[data-testid="stMain"]');
+  const sb = document.querySelector('[data-testid="stSidebar"]'); const sbOpen = sb && sb.getAttribute('aria-expanded') === 'true';
+  // page overflow
+  const over = document.scrollingElement.scrollWidth - W; if (over > 1) F.push({ check: 'page-overflow-x', where: '', el: 'html', text: '', px: over });
+  const roots = [main].concat(sbOpen ? [sb] : []);
+  const textEls = new Map();      // element -> its own window (a table frame has its own)
+  const walkDoc = (doc, win, root, label) => {
+    const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent; if (!t || !t.trim()) continue;
+      const el = n.parentElement; if (!el || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(el.tagName)) continue;
+      if (!visible(el, win)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+      if (RXM.test(t)) push('ascii-minus', el, label + t);
+      if (el.closest('svg')) {   // chart text: on scale, and readable against the plot's ground
+        const cs = win.getComputedStyle(el); const fill = rgb(el.getAttribute('fill') && !/url/.test(el.getAttribute('fill')) ? el.getAttribute('fill') : cs.fill) || rgb(el.style.fill);
+        const fs = parseFloat(el.style.fontSize || cs.fontSize);
+        const svgBg = effBg(el.closest('svg').parentElement, win);
+        const onShape = /slicetext|bartext-inside/.test(el.getAttribute('class') || '') || !!el.closest('.treemaplayer, .pielayer, .sunburstlayer, .heatmaplayer');
+        if (fill && fill.a > 0.3 && !onShape && contrast(fill, svgBg) < 2.2 && !el.closest('.hoverlayer')) push('chart-text-low-contrast', el, label + t, { ratio: +contrast(fill, svgBg).toFixed(2), fill: `${fill.r},${fill.g},${fill.b}` });
+        if (fs && !SCALE.includes(Math.round(fs))) push('chart-font-off-scale', el, label + t, { fs });
+        continue;
+      }
+      textEls.set(el, win);
+    }
+    for (const el of root.querySelectorAll('[title]')) { const t = el.getAttribute('title'); if (t && RXM.test(t) && visible(el, win)) push('ascii-minus', el, label + 'title: ' + t); }
+  };
+  for (const root of roots) walkDoc(document, window, root, root === sb ? 'rail: ' : '');
+  for (const f of main.querySelectorAll('iframe')) { try { const d = f.contentDocument; if (d && d.body && visible(f, window)) walkDoc(d, f.contentWindow, d.body, 'table: '); } catch (e) { } }
+  for (const [el, win] of textEls) {
+    const cs = win.getComputedStyle(el); const fs = parseFloat(cs.fontSize);
+    const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    if (/Material|Symbols/i.test(cs.fontFamily)) continue;            // icon glyphs, not type
+    if (!SCALE.includes(Math.round(fs)) && !el.closest('[data-testid="stSidebarNavLink"], [data-testid="stToolbar"], [data-testid="stHeader"]')) push('font-off-scale', el, el.innerText, { fs });
+    if (!/^(Inter|JetBrains Mono)$/.test(fam) && !el.closest('[data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stIconMaterial"], .material-symbols-rounded')) push('font-family', el, el.innerText, { fam });
+    const col = rgb(cs.color); const bg = effBg(el, win);
+    if (col && col.a > 0.4) { const cr = contrast(col, bg); if (cr < 2.2 && !el.closest('[disabled], [aria-disabled="true"], [data-testid="stSliderThumbValue"]')) push('text-low-contrast', el, el.innerText, { ratio: +cr.toFixed(2) }); }
+    const fr = win === window ? null : [...main.querySelectorAll('iframe')].find(f => f.contentWindow === win);
+    if (el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(cs.overflowX) && !inScroller(el, el.ownerDocument.body)) push(cs.textOverflow === 'ellipsis' ? 'text-ellipsis' : 'text-clipped', el, el.innerText, { w: el.clientWidth, need: el.scrollWidth });
+    const r = el.getBoundingClientRect(); if (!fr && (r.right > W + 1 || r.left < -1) && !inScroller(el, document.body) && !el.closest('[data-testid="stSidebar"]')) push('past-edge', el, el.innerText, { l: Math.round(r.left), r: Math.round(r.right) });
+  }
+  // dark or native surfaces on Paper
+  if (paper) for (const el of main.querySelectorAll('div, input, textarea, button, section, ul, li, span, label')) {
+    const c = rgb(getComputedStyle(el).backgroundColor); if (!c || c.a < 0.5) continue;
+    const r = el.getBoundingClientRect(); if (r.width * r.height < 300 || !visible(el, window)) continue;
+    if (lum(c) < 0.08) push('dark-surface-on-paper', el, el.innerText || el.value, { bg: `${c.r},${c.g},${c.b}` });
+  }
+  // panel headers
+  for (const hd of main.querySelectorAll('.panel-hdr')) {
+    if (!hd.offsetParent) continue;
+    const t = hd.querySelector('.ph-title'); if (!t) continue;
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 17; const lines = Math.round(t.getBoundingClientRect().height / lh);
+    const rg = document.createRange(); rg.selectNodeContents(t); const nat = [...rg.getClientRects()].reduce((s, x) => s + x.width, 0);
+    const cs = getComputedStyle(hd); const inner = hd.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (lines > 1 && nat + 2 < inner) push('panel-title-wrap', hd, t.innerText, { lines });
+  }
+  // whole words on buttons, tabs and segments (page, open rail, dialogs)
+  for (const el of document.querySelectorAll('[data-testid="stMain"] button, [role="dialog"] button, [data-baseweb="tab"]' + (sbOpen ? ', [data-testid="stSidebar"] button' : ''))) {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height || !visible(el, window)) continue;
+    const wk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = wk.nextNode(); n; n = wk.nextNode()) { if (/Material|Symbols/i.test(getComputedStyle(n.parentElement).fontFamily)) continue;
+      for (const m of n.textContent.matchAll(/\S+/g)) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length);
+        if (new Set([...g.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) push('word-broken', el, m[0]); } }
+    if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) push('button-overflow', el, el.innerText);
+  }
+  // Streamlit chrome the family hides
+  const dep = document.querySelector('[data-testid="stAppDeployButton"], [data-testid="stToolbarActions"] button');
+  if (dep && dep.offsetParent) push('streamlit-chrome', dep, dep.innerText || 'deploy/menu');
+  return { paper, F };
+}
+
+(async () => {
+  const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+  const port = args[0]; const widths = (args[1] || '1920,1440,1280,1024,834,768,600,430,390,360,320').split(',').map(Number);
+  const themes = (args[2] || 'Paper,Slate').split(',');
+  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  const errs = new Set(); p.on('pageerror', e => errs.add(String(e).slice(0, 160))); p.on('console', m => { if (m.type() === 'error') errs.add(m.text().slice(0, 160)); });
+  const busy = () => p.evaluate(() => { const s = document.querySelector('[data-testid="stStatusWidget"]'); return !!(s && /Running/i.test(s.innerText)) || !!document.querySelector('.progress-card'); }).catch(() => true);
+  const idle = async (ms = 600000) => { const t0 = Date.now(); await p.waitForTimeout(1200); for (let n = 0; n < 3 && Date.now() - t0 < ms;) { n = (await busy()) ? 0 : n + 1; await p.waitForTimeout(600); } };
+  await p.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-testid="stSidebar"], .st-key-ap_seg', { state: 'attached', timeout: 180000 }); await idle();
+  const THEME_BTN = '[data-testid="stSidebar"] [data-testid^="stBaseButton-segmented_control"], .st-key-ap_seg [data-testid^="stBaseButton-segmented_control"]';
+  const setTheme = async t => { const x = p.locator(THEME_BTN, { hasText: t }); if (await x.count()) { await x.first().evaluate(e => e.click()); await idle(); } };
+  const pick = async () => { for (const pair of (process.env.PICK || '').split(';').filter(Boolean)) { const [cur, opt] = pair.split('=>');
+      await p.locator('[data-testid="stSidebar"] [data-testid="stSelectbox"]').filter({ hasText: cur }).first().click(); await p.waitForTimeout(500);
+      await p.locator('[role="option"]', { hasText: opt }).first().click(); await idle(); console.error('picked', opt); } };
+  const setDate = async () => { if (!process.env.RAIL_DATE) return; const d = p.locator('[data-testid="stSidebar"] [data-testid="stDateInput"] input').first();
+      await d.click(); await d.press('Control+a'); await d.type(process.env.RAIL_DATE); await d.press('Enter'); await p.keyboard.press('Escape'); await idle(); console.error('date', await d.inputValue()); };
+  const runIt = async () => { await pick(); await setDate(); const r = p.locator('[data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]'); if (await r.count()) { await r.first().evaluate(e => e.click()); await p.waitForTimeout(3000); await idle(1200000); } };
+  const navPages = async () => { for (let i = 0; i < 60; i++) { const n = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stSidebarNavLink"]')].map(a => a.getAttribute('href'))); if (n.length || i >= 59) return n; await p.waitForTimeout(1000); } return []; };
+
+  const openRail = async () => { const x = p.locator('[data-testid="stExpandSidebarButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().click(); await p.waitForTimeout(600); } };
+  const closeRail = async () => { const x = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapseButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().click().catch(() => {}); await p.waitForTimeout(500); } };
+  const out = (o) => console.log(JSON.stringify(o));
+  const stages = [];
+  // landing first (cold start), then run
+  stages.push('landing');
+  for (const theme of themes) {
+    await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
+    await setTheme(theme);
+    if (theme === themes[0]) {
+      for (const w of widths) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(700); const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'landing', theme, w, page: 'landing', tab: '', ...f }); }
+      // the same landing in the second theme is checked below via a fresh pass
+    }
+  }
+  // landing in remaining themes
+  for (const theme of themes.slice(1)) {
+    await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
+    await setTheme(theme);
+    for (const w of widths) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(700); const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'landing', theme, w, page: 'landing', tab: '', ...f }); }
+  }
+  if (!process.argv.includes('--norun')) {
+    await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
+    await runIt();
+  }
+  const pages = (await navPages()).filter(h => !process.env.ONLY_PAGE || (h || '').includes(process.env.ONLY_PAGE));
+  console.error('pages', pages.length);
+  for (const theme of themes) {
+    await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
+    await setTheme(theme);
+    for (const href of (pages.length ? pages : [null])) {
+      await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
+      if (href) { await p.locator(`[data-testid="stSidebarNavLink"][href="${href}"]`).first().evaluate(e => e.click()); await idle(); }
+      const pg = href ? href.replace(/^.*\//, '') || 'home' : 'app';
+      for (const w of widths) {
+        await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(800); if (w < 1024) await closeRail(); else await openRail();
+        const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stMain"] [role="tab"]')].filter(t => t.offsetParent).map(t => t.innerText.trim()));
+        for (const t of (tabs.length ? tabs : [''])) {
+          if (t) { await p.locator('[data-testid="stMain"] [role="tab"]', { hasText: t }).first().evaluate(e => e.click()).catch(() => {}); await p.waitForTimeout(600); }
+          const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'app', theme, w, page: pg, tab: t, ...f });
+        }
+      }
+    }
+  }
+  out({ done: true, errors: [...errs] });
+  await b.close();
+})().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });
