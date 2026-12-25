@@ -1,0 +1,188 @@
+---
+name: parivar
+description: Bring a Pragyam-family Streamlit app (Tattva, Nishkarsh, Arthagati, Vyāpti, Pragyam, Sanket, Vaaydo, Nivesa, Samhita, Swing, Anumaan the Terminal, Aarambh) to family fidelity, or carry one app's fix to the whole family. Run when the user says "parivar" or /parivar, asks to "bring X up to family standards/fidelity", says "updates were made to X", "carry the fix to the other members", or a new member joins the family. Covers the shared-file diff, code audit, running every page at every width and theme with hovers and forms, fixing, testing, versioning, changelog, branch push, and asking before main.
+---
+
+# Parivar: family fidelity for the Pragyam family
+
+The twelve apps share one design system and one set of conventions. Owners keep changing the apps, so
+fidelity drifts. This skill finds the drift and fixes it, then releases the fix the way each app releases.
+
+- `reference/standards.md`: the rules, each with the defect that set it.
+- `reference/apps.md`: per-app run, test, version, changelog and data facts.
+- `scripts/`: the walker and helpers.
+
+Read both references before starting.
+
+## Hard rules (never bend)
+
+1. **Never push to main without the user's explicit "Push" for that change.** Develop on a branch
+   (`claude/<app>-fidelity`, or `claude/<topic>` for a family carry). Push the branch, then ask. Push to
+   main only as a fast-forward: `git push origin HEAD:main`, after
+   `git merge-base --is-ancestor origin/main HEAD`. Never force-push main.
+2. **Scratch data only.**
+   - Nivesa: `NIVESA_DATA_DIR`, never the real ledger.
+   - Terminal: `ANUMAAN_STORE_DIR`.
+   - Samhita/Swing: never touch `Summary Report.xlsx`.
+   - Never commit data, stores, `intel.db`, or workbooks.
+3. **The owner's Google Sheet URL/ID never enters a repo**: no file, commit, test or changelog. Use scratch
+   env vars or the rail input only.
+4. **Preserve line endings** (Pragyam CRLF, Vaaydo mixed). Byte-level edits for those files.
+5. Each commit message ends with the Co-Authored-By and Claude-Session lines this session's system
+   reminder gives. No model names in commits or files.
+6. Stop only the processes you started. Don't `rm -f` broad globs.
+7. When asking for approval, end the message with the question in its own paragraph. Name the app and
+   the target (for example: "Want me to push Nivesa 3.15.5 from `claude/nivesa-fidelity` to main?").
+
+## Setup (once per session)
+
+```bash
+S=<scratchpad>
+python3 -m venv $S/venv && $S/venv/bin/pip install -q -r /home/user/<app>/requirements.txt
+#   (one venv per app when the pins differ; e.g. Aarambh pins plotly 7.1.0, statsmodels, scipy)
+$S/venv/bin/pip install -q pytest pillow ruff
+cp -r <this skill>/scripts $S/parivar          # the walker and helpers
+```
+
+- Playwright and Chromium are preinstalled. Run node as `NODE_PATH=$(npm root -g) node …`.
+- Don't run `playwright install`.
+- Fetch every repo first (`git fetch origin main`). Branch from `origin/main`, not a stale local main.
+
+## Procedure A: audit one app ("bring X up to family standards")
+
+Make a task list from these steps and keep it current.
+
+### A1. Know what changed
+- Find the last fidelity release in the CHANGELOG (an entry describing a family fix, or your last audit).
+  Then run `git log --oneline <that>..origin/main` and `git diff --stat <that> origin/main`.
+- Read every changelog entry since then; it tells you which pages and features are new.
+- For a new member, the "change" is the whole app.
+
+### A2. Shared files
+- Diff `ui/theme.py`, `ui/theme.css`, `ui/components.py`, `ui/format.py` and `logger_config.py` against
+  the newest family member.
+- Each difference must be a name, an accent, or a marked app block.
+- Note any change the owner made to a shared file. It is either a regression to undo or an improvement
+  to carry to the family; say which.
+
+### A3. Read the new code
+Read every new or changed page, chart builder and formatter in full, not just the diff hunks. Hunt for:
+- f-strings formatting a value that can be negative (`:.2f`, `:g`, `:,.0f`) without the minus helper;
+- `f"{n} things"` with no plural;
+- hex colours;
+- charts not routed through `render_chart_panel`;
+- `%{y}` in a hover where the axis has a tick suffix;
+- raw `hovertemplate`s missing units;
+- `st.columns` ratios inside forms;
+- empty strings in table cells;
+- ISO dates in prose;
+- short and full rupees in one view;
+- mid-file imports;
+- dead branches.
+
+### A4. Make data that exercises every page
+- An empty book hides most defects. Build scratch data that reaches every state: gains and losses (negative
+  numbers), zeros, missing values, long names, stale and fresh dates, warnings and errors, every notice
+  kind, every empty state.
+- Nivesa:
+  - The book comes from `tests/fixture_book.py`.
+  - Build `intel.db` with `intel/store.py`'s writers (`put_rating`, `put_action`, `put_price`,
+    `put_event`) plus direct inserts into `instrument`, `offer`, `bond`, `issuer_report`, `issuer_fin`
+    and `source_status`.
+  - Include a downgrade, a default flag, puts/calls, failing and passing candidates, and a failed source.
+  - ISINs must pass the check digit.
+- Loosen policy limits in scratch settings if needed to get a non-empty result (for example a Pick that
+  places bonds).
+
+### A5. Run it and walk every page
+```bash
+cd /home/user/<app> && (<ENV>=$S/<scratch> $S/venv/bin/python -m streamlit run <entry> \
+    --server.port 8651 --server.headless true > $S/server.log 2>&1 &)
+cd $S/parivar
+for spec in "1440 1000 PAPER 1" "1440 1000 SLATE 1" "834 1112 PAPER 0" "834 1112 SLATE 0" \
+            "390 844 PAPER 1" "390 844 SLATE 0" "844 390 PAPER 1"; do
+  set -- $spec; NODE_PATH=$(npm root -g) node walk.js 8651 $1 $2 $3 shots $4 > walk-$1x$2-$3.out 2>&1
+done
+grep -v 'iso: \["[^"]*v[0-9.]* *·' walk-*.out     # the footer's build stamp is an expected ISO date
+```
+- **Restart the server after editing code.** Streamlit does not reload imported modules reliably, and a
+  stale server will show the old code.
+- Two walkers can share one server in parallel.
+- Every output line is a candidate defect. Read the `alerts` lines: they are the app's own warnings.
+
+### A6. Look at the screenshots
+- The walker misses layout defects: misalignment, a button at the wrong place, a column that should be
+  right-aligned, an empty cell, a truncated column, a legend over a plot.
+- Run `$S/venv/bin/python slice.py shots` and read the slices.
+- Read at least:
+  - every new or changed page at desktop, in one theme;
+  - every page at phone width (390), in the other theme;
+  - tablet (834) for pages with a hero card or a rail-dependent layout.
+
+### A7. Exercise what the walker can't
+Drive the forms and dialogs with small Playwright scripts:
+- submit, validate, error paths, override and clear, save and reset, uploads, links between pages.
+- Click inputs with `locator.evaluate(el => el.click())` on phones (the rail intercepts clicks).
+- Text in CSS uppercase reads uppercase in `innerText`: match case-insensitively.
+- For charts in `closest` hover mode, hover each mark directly (the walker does this).
+- For alignment questions, measure with `measure.js` before and after. Don't judge alignment by eye.
+
+### A8. Fix
+- Fix in the app. If the defect is in a shared file, fix it there and mark it for a family carry
+  (procedure B).
+- Keep each fix minimal, with a one-line comment saying what was wrong.
+- Verify each fix live after restarting the server.
+
+### A9. Test and lint
+- Run the app's tests, with its data env var pointed at scratch.
+- For apps without tests, `py_compile` the changed files.
+- Compare ruff on the changed files before and after (`git stash` round trip); add no new findings.
+
+### A10. Release on the branch
+1. Bump the version and the README badge.
+2. Add a changelog entry in that app's exact head style (`reference/apps.md`). One bullet per user-visible
+   fix: bold lead, then what it read before and what it reads now.
+3. Commit, then push the branch, retrying 4 times with backoff:
+   ```bash
+   git -c user.name=Claude -c user.email=noreply@anthropic.com commit
+   git -c push.negotiate=true push -u origin <branch>
+   ```
+4. **Before pushing, fetch origin/main again.** If the owner released meanwhile:
+   - rebuild the branch on origin/main (`git diff <old-base> HEAD -- <code paths>` then `git apply --3way`);
+   - renumber your version past theirs;
+   - re-check their new UI too;
+   - re-run the tests.
+5. Report findings and fixes to the user: what was wrong, what it does now, what you left alone and why.
+   Then ask to push to main.
+
+## Procedure B: carry a fix to the family
+
+1. Get the exact rule or code from the app where it was verified.
+2. For each member it applies to, start from fresh `origin/main` on a branch named for the topic.
+   - Apply the fix where that member's code has the same shape.
+   - Where the shape differs, adapt it and note how.
+   - Skip members it doesn't apply to, and say why.
+3. Verify in each running app, not just one: walk the affected pages, and measure if it is a layout fix.
+4. Run tests or compile checks for every member. Bump the version and badge, add a changelog entry per
+   member (the same wording adapted to each style), and push every branch.
+5. Ask once, for all of them: "Want me to push these N branches to main?". On "Push", fast-forward each and
+   report every new main hash.
+
+## Procedure C: a new member joins
+1. Attach the repo (`add_repo`) and clone it. Read all of it.
+2. Diff its shared files against the family. Port every missing family rule (procedure A2 in reverse).
+3. Audit and walk it fully (procedure A).
+4. Add it to the family table in every member's README (count word, a row with its one-line purpose).
+   Bump each as a family release.
+
+## Pitfalls already paid for
+- Full-page screenshots capture one viewport, because Streamlit scrolls `stMain`. Resize the viewport to
+  `stMain.scrollHeight` (the walker does).
+- Nav link `innerText` starts with the material icon's name. Take the last line.
+- Table text lives in iframes, so a page-text scan "passes" while the tables are wrong.
+- A minus in a monospace font can look like a hyphen in a screenshot. Check the character code
+  (`charCodeAt` → 2212) before "fixing" it.
+- `st.columns` ratios are ignored inside forms. A two-button row needs a horizontal container.
+- Interrupted Bash calls and auto-mode refusals of identical commands: re-run once.
+- Commit only the files you changed. `git status` first, because the owner may have uncommitted files in
+  a shared checkout.
