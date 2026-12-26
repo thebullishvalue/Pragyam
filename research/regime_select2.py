@@ -78,7 +78,7 @@ RESULT (run once 2026-12-26) — NO SELECTOR PASSES: 0 of 28 STRONG, 0 of 28 FAI
 
 AFTER THE RUN (description, not tested in advance; it cannot pass anything)
     · One pattern has the same sign on all four universes: Trend Reversal does better over the 12 months after a LOW
-      score. Its return over the mean of the other three, 12 months after M63 LOW against after the rest: ETF +2.75 / −2.39
+      score. Its return over the mean of the other three, 12 months from M63 LOW against the rest: ETF +2.75 / −2.39
       (t 1.98), NSE +4.42 / +2.22 (0.25), NIFTY +9.59 / −3.01 (1.75), DOW +7.67 / +0.45 (3.51). Those rest on 8, 6, 13
       and 11 separate weak spells, NIFTY and DOW hold today's winners, and the four share the same crises. It is what
       the washout studies found by another road, not a new edge.
