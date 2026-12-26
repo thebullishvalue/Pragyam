@@ -34,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.1.0"
+VERSION = "v14.1.1"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -667,7 +667,7 @@ _POPOVER_GUARD_JS = (  # no double quotes: it is embedded in one below
     "e.stopPropagation();});"
     # On a phone the open rail covers the page, so a run started from it closes it.
     "document.body.addEventListener('click',function(e){var t=e.target;"
-    "if(window.innerWidth<768&&t&&t.closest&&t.closest('.st-key-railrun button'))setTimeout(function(){"
+    "if(window.innerWidth<768&&t&&t.closest&&t.closest('[data-testid=stSidebar] button[kind^=primary]'))setTimeout(function(){"
     "var b=document.querySelector('[data-testid=stSidebarCollapseButton] button');if(b)b.click();},150);});"
     # A new query string on the same page replaces its history entry, so Back leaves the page in one press.
     "var h=window.history,p=h.pushState;h.pushState=function(s,x,u){"

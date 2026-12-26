@@ -5,7 +5,7 @@
 //   NODE_PATH=$(npm root -g) node walk.js <port> <width> <height> <PAPER|SLATE> <outdir> <hover 0|1> [pages]
 //
 //   pages     optional comma list of page/tab names to visit (default: all)
-//   env RUN_LABEL  a button to press once before walking (e.g. "Run analysis"); RUN_WAIT ms to wait (60000)
+//   env RUN_LABEL  a button to press once before walking (e.g. "Run analysis"); RUN_WAIT ms at most (120000)
 //   env SETTLE     ms to wait after each page change (default 9000)
 //
 // Output lines are "[WxH-THEME] <page> <check>: [...]". Silence means clean. Checks:
@@ -30,7 +30,9 @@ const { chromium } = require('playwright');
   const closeRail = async () => { if (+w > 900) return; if (!(await p.evaluate(() => { const s = document.querySelector('[data-testid="stSidebar"]'); return !!s && s.getAttribute('aria-expanded') === 'true'; }))) return; const c = p.locator('[data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarHeader"] button').first(); if (await c.count()) await c.evaluate(x => x.click()).catch(() => {}); await p.waitForTimeout(800); };
   await openRail();
   if (theme !== 'PAPER') { const t = p.getByRole('button', { name: new RegExp('^' + theme + '$', 'i') }).first(); if (await t.count()) { await t.evaluate(x => x.click()); await p.waitForTimeout(4000); } }
-  if (process.env.RUN_LABEL) { const r = p.getByRole('button', { name: new RegExp('^' + process.env.RUN_LABEL + '$', 'i') }).first(); if (await r.count()) { await r.evaluate(x => x.click()); await p.waitForTimeout(+(process.env.RUN_WAIT || 60000)); } else console.log(`[${tag}] RUN_LABEL not found`); }
+  if (process.env.RUN_LABEL) { const r = p.getByRole('button', { name: new RegExp('^' + process.env.RUN_LABEL + '$', 'i') }).first(); if (await r.count()) { await r.evaluate(x => x.click()); 
+      // the pages say the run is done; a fixed wait walked the landing page alone when an app was slow, and said nothing
+      await p.waitForSelector('[data-testid="stSidebarNavLink"], [data-testid="stMain"] [data-baseweb="tab"]', { state: 'attached', timeout: +(process.env.RUN_WAIT || 120000) }).catch(() => console.log(`[${tag}] VOID: no pages after the run`)); await p.waitForTimeout(4000); } else console.log(`[${tag}] RUN_LABEL not found`); }
 
   // Pages: st.navigation links (innerText carries the icon name first: keep the last line), else tabs.
   let mode = 'nav';
@@ -82,10 +84,11 @@ const { chromium } = require('playwright');
       if (hm === 'closest') {   // closest-mode charts answer only on a mark: hover each bar/point
         const pts = await c.evaluate(el => [...el.querySelectorAll('.point path, .bars path, .points path')].slice(0, 60).map(x => { const q = x.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width]; }).filter(a => a[2] > 0));
         for (const [x, y] of pts) { await p.mouse.move(x, y); await look(); }
-      } else {
+      }
+      if (hm !== 'closest' || !seen.size) {      // a heatmap has no points: hover it on a grid as well
         const rects = await c.evaluate(el => [...el.querySelectorAll('.nsewdrag')].map(d => { const q = d.getBoundingClientRect(); return { x: q.x, y: q.y, width: q.width, height: q.height }; }));
         for (const bb of rects) { if (bb.width < 30) continue;
-          for (const fx of [0.03, 0.2, 0.4, 0.6, 0.8, 0.97]) for (const fy of [0.15, 0.5, 0.85]) { await p.mouse.move(bb.x + bb.width * fx, bb.y + bb.height * fy); await look(); } }
+          for (const fx of [0.03, 0.2, 0.42, 0.6, 0.8, 0.97]) for (const fy of [0.15, 0.5, 0.85]) { await p.mouse.move(bb.x + bb.width * fx, bb.y + bb.height * fy); await look(); } }
       }
       if (!seen.size) console.log(`[${tag}] ${label} chart${i}: NO HOVER`);
       await p.mouse.move(2, 2);

@@ -540,6 +540,20 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.1.1] - 2026-12-27
+### Changed
+- **The risk map has one row per holding.** It was the other way round, and past a dozen holdings the figures ran into each other.
+- The correlation map's scale stands above it, so a phone keeps the plot's width.
+- Bull, Chop and Bear stand in the regime chart's margin. The score ran through them.
+- **The family skill** has what this pass taught.
+
+### Fixed
+- **A figure is never cut in two.** On a 1280px laptop a long rupee amount dropped its last digit to a second line, and on
+  a phone its sign stood alone above it. The row now takes the size at which its longest figure fits.
+- A line never starts with a dot, and a plus or minus stays with its rupees.
+- Greek letters keep their case in headings: σ had become Σ, which means a sum.
+- A table one or two rows longer than its panel is shown whole, and an empty cell reads "—".
+
 ## [14.1.0] - 2026-12-27
 ### Changed
 - **Easier to read, in both appearances.** Text stands at 7:1 or more against what it sits on (it was 4.5:1).

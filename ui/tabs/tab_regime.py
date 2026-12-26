@@ -23,6 +23,7 @@ from ui.components import (
     render_section_header,
 )
 from ui.shared import REGIME_FACTOR_ORDER
+from ui.theme import _zero_unsigned
 from regime import FACTOR_WEIGHTS, get_regime_history_series
 
 # Charts are optional: a missing plotly must degrade this tab to its tables
@@ -86,7 +87,7 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
             f'<div class="factor-head">'
             f'<span class="factor-name">{html_module.escape(fname)}</span>'
             f'<span class="factor-verdict">{html_module.escape(fl)}'
-            f'<span class="factor-score {tone}">{fs:+.1f}</span></span>'
+            f'<span class="factor-score {tone}">{_zero_unsigned(f"{fs:+.1f}")}</span></span>'
             f'</div>'
             f'<div class="factor-track">{fill}</div>'
             f'</div>'

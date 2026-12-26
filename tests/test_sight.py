@@ -112,3 +112,53 @@ def test_a_list_shows_its_focus_once():
     # the brand's line is the only one
     assert not re.search(r'\n\[data-testid="stSidebarNav"\] \{[^}]*border-top', CSS)
     assert '[data-baseweb="select"] input:is(:focus, :focus-visible) { outline: none !important; }' in CSS
+
+
+def test_the_rail_closes_on_a_phone_once_run_is_pressed():
+    """It covers the page there, so the result of the run was out of sight behind it."""
+    from ui import theme
+    js = theme._POPOVER_GUARD_JS
+    assert "[data-testid=stSidebar] button[kind^=primary]" in js and "window.innerWidth<768" in js
+    assert '"' not in js          # it is written inside a double-quoted string
+
+
+def test_a_greek_letter_keeps_its_case_in_a_heading():
+    # headings are set in capitals, where a sigma reads as a sum
+    keep = '<span style="text-transform:none;position:relative">{}</span>'.format
+    assert components._prettify_header("Oscillator σ") == "Oscillator σ"          # its capital is Σ
+    assert components._own_case("Oscillator σ") == "Oscillator " + keep("σ")
+    # a hat stands over its letter: the mono face drew it beside
+    assert components._own_case("κ\u0302") == keep('κ<span style="position:absolute;left:0">ˆ</span>')
+    assert keep("κ") in components._phrases("price · κ") and components._phrases("a < b") == "a &lt; b"
+
+
+def test_a_figure_is_never_cut_in_two():
+    """At 1280px the last digit of a portfolio's value stood on a line of its own."""
+    assert components._figure("₹25,93,005.97") == '<h2 data-n="13"><span>₹25,93,005.97</span></h2>'
+    assert components._figure("NIFTY TOTAL MARKET").startswith('<h2 data-n="6">') and 'data-n="0"' in components._figure("")
+    assert ".metric-card h2[data-n] { container-type: inline-size; }" in CSS
+
+
+def test_a_cell_is_never_blank_and_a_row_over_is_shown():
+    import pandas as pd
+    assert [components._fmt_cell(v, 2) for v in (None, "", "  ", "x")] == ["—", "—", "—", "x"]
+    seen = []
+    keep, components._components_html = components._components_html, lambda html, height, **_: seen.append(height)
+    try:
+        frame = pd.DataFrame({"Name": [f"n{i}" for i in range(11)], "Value": range(11)})
+        components.render_data_table(frame, max_height=33 + 33 * 10, label_col="Name")
+        assert seen[-1] >= 33 + 33 * 11
+    finally:
+        components._components_html = keep
+
+
+def test_a_panel_is_the_only_frame():
+    assert '[class*="st-key-panel-"] .empty-state { border: none;' in CSS
+    assert ':has(+ [data-testid="stLayoutWrapper"] > [class*="st-key-footband-"])' in CSS
+
+
+def test_a_separator_never_starts_a_line_nor_a_sign_ends_one():
+    """At 390px "· v2.4.0" opened a line and "-" was left at the end of one, its rupees below."""
+    from ui.components import _glue
+    assert _glue("a \u00b7 b") == "a\u00a0\u00b7 b"
+    assert _glue("\u2212\u20b9446.20") == "\u2212\u2060\u20b9446.20"

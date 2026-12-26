@@ -145,7 +145,7 @@ def create_regime_history_chart(regime_series: list) -> go.Figure:
     # colour, so a routine "Chop" gridline was drawn in the one hue reserved
     # for a warning.
     # The LINE is the quarter-strength tint; its LABEL is the tone at full
-    # strength, inside the plot above the line's right end. Drawn in the
+    # strength, in a margin kept for it at the line's right end. Drawn in the
     # line's own 25% colour past the plot's edge, the labels were too faint to
     # read and the panel's edge cut them.
     for y_val, color, tone, label in [
@@ -159,13 +159,13 @@ def create_regime_history_chart(regime_series: list) -> go.Figure:
             line_color=color,
             line_width=0.8,
             annotation_text=label,
-            annotation_position="top right",
-            annotation_font=dict(color=chart_color(tone), size=10, family="JetBrains Mono, monospace"),
-            annotation_font_size=12,
+            annotation_position="right",          # in the margin, at its own line: inside the plot the score ran through it
+            annotation_font=dict(color=chart_color(tone), size=12, family="JetBrains Mono, monospace"),
             opacity=0.9,
         )
 
     fig.update_layout(**chart_layout(height=320, show_legend=False))
+    fig.update_layout(margin_r=48)
     style_axes(fig, y_title="Composite score", y_range=[-2.5, 2.5])
     return fig
 
@@ -178,7 +178,8 @@ def create_regime_history_chart(regime_series: list) -> go.Figure:
 def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
     """Per-holding risk profile, scored against THIS method's own objective.
 
-    One row per dimension, one column per holding, diverging colour:
+    One row per holding, one column per dimension, diverging colour. (It was the other way round,
+    and past a dozen holdings the figures ran into each other.)
 
       Weight        share of capital
       Risk Share    share of PORTFOLIO VARIANCE this holding contributes
@@ -187,7 +188,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
       Momentum      the 12-1 rank score (only for methods that tilt on it, and
                     only while the tilt is applied)
 
-    Colour is a within-row percentile, so each dimension is read against its own
+    Colour is a within-column percentile, so each dimension is read against its own
     peers rather than on incompatible absolute scales.
 
     WHAT "GREEN" MEANS DEPENDS ON THE METHOD, and that is the point of scoring
@@ -207,7 +208,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
                                   all and the honest read is simply "who is
                                   carrying the variance".
 
-    The gap between the Weight and Risk Share rows is the whole point: equal
+    The gap between the Weight and Risk Share columns is the whole point: equal
     capital does NOT mean equal risk, and this is where you see it.
     """
     need = ["symbol", "weightage_pct"]
@@ -250,7 +251,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
     rc_key = -(rc - eq_share).abs() if rc_target == "equal" else -rc
     rc_label = "Risk Share" + (" vs target" if rc_target == "equal" else "")
 
-    # Raw display values, and the "greener is better" ordering key per row.
+    # Raw display values, and the "greener is better" ordering key per column.
     cols = [
         ("Weight",       w * 100.0,   -(w - eq_share).abs(), "{:.2f}%"),
         (rc_label,       rc * 100.0,  rc_key,                "{:.2f}%"),
@@ -270,9 +271,12 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
         text.append([fmt.format(v) if pd.notna(v) else "—" for v in raw])
 
     labels = [c[0] for c in cols]
+    # The heads the positions table uses, short enough for a phone; the hover has the full names. They are
+    # written by hand above the plot: as tick labels, Plotly dropped every other one on a phone.
+    short = {"Risk Share": "Risk<br>share", "Risk Share vs target": "Risk vs<br>target", "Volatility": "Vol", "Independence": "Indep"}
     fig = go.Figure(go.Heatmap(
-        z=z, x=df["symbol"].tolist(), y=labels,
-        text=text, texttemplate="%{text}",
+        z=[list(r) for r in zip(*z)], x=[short.get(c, c) for c in labels], customdata=[labels] * n, y=df["symbol"].tolist(),
+        text=[list(r) for r in zip(*text)], texttemplate="%{text}",
         # The app's data face, at the axis tick tier. This said IBM Plex Mono,
         # which is not among the fonts the stylesheet loads — so every cell
         # label fell back to the system monospace and the one type in the app
@@ -283,16 +287,19 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
         # median has nothing to report, and nothing is what it should look like.
         colorscale=text_scale("rose", "emerald"),
         zmid=0.0, zmin=-1.0, zmax=1.0, showscale=False, xgap=2, ygap=3,
-        hovertemplate="<b>%{x}</b><br>%{y}: %{text}<extra></extra>",
+        hovertemplate="<b>%{y}</b><br>%{customdata}: %{text}<extra></extra>",
     ))
     _lab = max((len(str(s)) for s in df["symbol"]), default=8)
     fig.update_layout(**chart_layout(
-        height=max(200, 46 * len(labels) + 90), show_legend=False,
-        margin=dict(t=12, l=104, r=24, b=min(150, 38 + int(_lab * 5.5))),
+        height=23 * n + 64, show_legend=False,
+        margin=dict(t=48, l=20 + int(_lab * 7.3), r=16, b=12),
     ))
     style_axes(fig)
-    fig.update_xaxes(tickangle=-60, tickfont=dict(size=12))
-    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(showticklabels=False, ticks="", showgrid=False)
+    for c in labels:
+        fig.add_annotation(x=short.get(c, c), y=1, yref="paper", yanchor="bottom", showarrow=False, text=short.get(c, c),
+                           font=dict(size=12, family="JetBrains Mono, monospace", color=chart_color("slate")))
+    fig.update_yaxes(autorange="reversed", dtick=1, tickfont=dict(size=12), showgrid=False)
     return fig
 
 
@@ -436,7 +443,8 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
         # ramp runs emerald (diversifying) -> panel (unrelated) -> rose.
         colorscale=diverging_scale("emerald", "rose"),
         zmid=0.0, zmin=-1.0, zmax=1.0, showscale=True,
-        colorbar=dict(title=dict(text="ρ", font=dict(size=12)), thickness=10, len=0.7,
+        colorbar=dict(title=dict(text="Correlation ρ", side="top", font=dict(size=12)), thickness=10, orientation="h", len=1,     # above: beside, it took a phone's plot
+                     
                       tickfont=dict(size=12)),
         hovertemplate="<b>%{x}</b> vs <b>%{y}</b><br>ρ = %{z:.2f}<extra></extra>",
     ))

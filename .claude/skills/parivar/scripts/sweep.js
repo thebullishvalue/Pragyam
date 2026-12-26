@@ -85,7 +85,7 @@ function CHECK() {
     const cs = win.getComputedStyle(el); const fs = parseFloat(cs.fontSize);
     const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
     if (/Material|Symbols/i.test(cs.fontFamily)) continue;            // icon glyphs, not type
-    if (!SCALE.includes(Math.round(fs)) && !el.closest('[data-testid="stSidebarNavLink"], [data-testid="stToolbar"], [data-testid="stHeader"]')) push('font-off-scale', el, el.innerText, { fs });
+    if (!SCALE.includes(Math.round(fs)) && !el.closest('[data-testid="stSidebarNavLink"], [data-testid="stToolbar"], [data-testid="stHeader"]') && !(fs >= 12 && el.closest('.metric-card h2[data-n]'))) push('font-off-scale', el, el.innerText, { fs });
     if (!/^(Inter|JetBrains Mono)$/.test(fam) && !el.closest('[data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stIconMaterial"], .material-symbols-rounded')) push('font-family', el, el.innerText, { fam });
     const col = rgb(cs.color); const bg = effBg(el, win);
     if (col && col.a > 0.4) { const cr = contrast(col, bg); if (cr < 2.2 && !el.closest('[disabled], [aria-disabled="true"], [data-testid="stSliderThumbValue"]')) push('text-low-contrast', el, el.innerText, { ratio: +cr.toFixed(2) }); }

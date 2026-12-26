@@ -131,23 +131,23 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
     _mspec = style_spec(st.session_state.get("run_context") or {})
     render_section_header(
         "Risk Profile",
-        f"Per-holding, row-relative · scored against what {_mspec['label']} aims for",
+        f"One row per holding, each column ranked · scored against what {_mspec['label']} aims for",
         icon="activity", accent="emerald")
     render_chart_panel(create_risk_allocation_heatmap(df), "risk-alloc",
-                       context=f"{len(df)} holdings · row-relative percentile")
+                       context=f"{len(df)} holdings · percentile within each column")
     # What "green" means is method-dependent, so the caption must be too. Telling
     # an HRP user that green means "risk share near 1/N" would be wrong: HRP
     # balances across clusters, not holdings.
     render_note(
-        "Each row is scored against its own peers, oriented so **green is the calm, "
+        "Each column is ranked across the holdings, oriented so **green is the calm, "
         "diversifying end** — low volatility, high independence. "
-        + ("Because this style targets **equal risk contribution**, green on the risk row "
+        + ("Because this style targets **equal risk contribution**, green in the risk column "
            "means a holding sitting *at* its equal share; any red is a name the selection "
            "or the position cap pulled off target."
            if _rc_target == "equal" else
-           "This style does not target equal risk contribution, so green on the risk row "
+           "This style does not target equal risk contribution, so green in the risk column "
            "simply means a holding carrying *less* variance than its capital share — the gap "
-           "between the Weight and Risk rows is the risk this method leaves unbalanced.")
+           "between the Weight and Risk columns is the risk this method leaves unbalanced.")
     )
     render_section_header(
         "Risk Contribution", "Capital share vs variance share, on one scale",

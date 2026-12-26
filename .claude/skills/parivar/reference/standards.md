@@ -438,6 +438,42 @@ fell wherever the room ran out, its divider with it.
 - A table's frame is as tall as its iframe (`{iframe_h}`), not as its limit, or the half row at the foot is cut away.
 - A toolbar gives up words before it gives up its line (the Terminal's Settings keeps its icon on an upright tablet).
 
+**What the second go taught**
+- **σ in capitals is Σ, which means a sum.** Headings, card labels and table heads are uppercase, so each runs its escaped text
+  through `_own_case`, and a Greek letter keeps its case.
+- **A line's name is never on the line.** On a phone the series ran through "Target", "Your cost" and "Bear". Name a dashed
+  line in the panel's head or the legend, or in a margin kept for it at the right.
+- **Plotly shrinks a bar's own label until it fits** (5px on a grouped bar). Label the pair once, with a text trace. A value
+  beside a short bar goes past any reference line, not under it.
+- **Labels need a phone's room.** Bars drawn both ways keep .6 or more of the span free for their figures. A dot with its
+  figure above needs 42px a row. A scatter names its heaviest points first, and only where there is room.
+- **Short column heads over a grid are annotations above the plot.** As tick labels, Plotly drops every other one on a phone,
+  `dtick=1` or not. Twelve months turn upright.
+- **A separator never starts a line, and a sign never ends one.** Running text goes through `_glue`: a no-break space before
+  each " · ", a word joiner between a sign and "₹". The footer does the same by hand.
+- **A table's first column is under half a phone**, so it can stay put. A former name or a remark gets a column of its own.
+- **A chart row whose name can take two lines is 36px or more.**
+- **Run closes the rail on a phone.** Under 768px the open rail covers the page. `_POPOVER_GUARD_JS` (one text in all) closes it
+  when the rail's primary button is pressed, keeps Back to one press, and names the file input. Check by tapping, with the rail open.
+- **A heading function may change letters too.** `_prettify_header` capitalised σ into Σ before the CSS did. Read the page's own
+  headings, not only the helper's.
+- **A figure fits its card.** `_figure()` writes the length of a value's longest word on its `h2`; the row takes the longest of
+  its cards and sets every value at the size where that fits (never under 12px). Sweep at 1280 with five cards and at 360: the
+  widths between the family's usual ones are where a digit fell to a second line (`value-broken`).
+- **A button group that fills its row** needs its `[role=radiogroup]::after` hidden: Streamlit's takes all the spare room, as a tenth
+  column in a grid or by squeezing the buttons in a flex row.
+- **A heatmap's scale lies along the top**, not beside it, where it took a third of a phone's plot.
+- **A table one or two rows over its limit is shown whole.** A scroll for one hidden row hides it from most readers.
+- **No blank cell, and no sign on a zero.** An empty string prints "—". "+0.0%" and "−0.0" are 0.0, uncoloured. A count of
+  nought is dim, not red or green.
+- **What the table is sorted by, or the reason a row is in it, is in sight at 390px**: next to the name, before the codes.
+- **Two series never look alike**, and the words name the colour shown ("red", not a token's name).
+- **Rows of evidence share their columns** (subgrid from 1101px), on a phone too (`.analog-stat-row` is a grid at 1100px and less).
+- **A panel that is only its foot** needs its header's −16px margin removed, or the band is drawn over the header's rule.
+- **An empty state inside a panel has no frame of its own.** The panel is its frame.
+- **A table beside its explanation is for a desktop.** At 1100px and less it takes the whole width.
+- A title beside a pill wraps (`flex-wrap`), so neither is squeezed to one word a line.
+
 **Movement and touch**
 - The tape can be stopped, by touch, mouse and keyboard (a `<details>` button, no script). Its second copy is
   `aria-hidden`. It does not run under reduced motion. Hovering pauses it only where there is a real pointer.
