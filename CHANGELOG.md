@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — picking the style from the composite score's history, Trend Reversal included: no
+No change to the app. `research/regime_select2.py`, pre-registered and run once. It closes the two gaps left by the
+6 December study: Trend Reversal in the pool, and the score's history rather than one reading.
+- **Test:** the score now, its 1- and 3-month averages and its turn; a fixed logic, walk-forward maps and maps frozen on
+  2007-19; the whole portfolio monthly, or each month's purchase held 12 months. 28 selectors on four universes: the ETF
+  index book, the 200 most traded NSE stocks of each date, Nifty 50 and Dow 30.
+- **Result:** none passes, either against the best fixed style (best t 0.58, bar 2.91) or against holding whichever
+  style has led so far (best t 2.61).
+- **Closest rule** (3-month average: weak → Trend Reversal, middle → Equal Weight, strong → HRP), %/yr over the best
+  fixed style: ETF +0.59, NSE stocks −2.89, Nifty +2.70, Dow −0.94. On the ETF book its Sharpe (1.05) and drawdown
+  (−28.2) are worse than ERC's (1.17, −23.5).
+- **Seen after the run, not proven:** Trend Reversal's next 12 months were better after a weak 3-month score on all four
+  universes, on only 6 to 13 separate weak spells each.
+- **Disclosed:** Nifty and Dow use today's members, which flatters Trend Reversal; the 12-month version of the test
+  has less power than the monthly one.
+
 ### 🔬 Research — Vyapti round trip (buy on a breadth washout, sell at 0.55): Trend Reversal has no edge
 No change to the app. `research/vyapti_exit.py`, pre-registered and run once.
 - **Trades:** buy when Relative Breadth or Custom Breadth first falls below 0.42 in a month (no A/D). Sell when the

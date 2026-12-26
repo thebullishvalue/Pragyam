@@ -57,13 +57,38 @@ EXPECTATION, stated now: no pass. A ten-day score that keeps its grade for a mon
 little to say about a style whose edge takes years; M63 is the likeliest to show something, and NIFTY the likeliest
 place, for the wrong reason (section 1).
 
-SYNTHETIC CHECK (2026-12-26, before the run; invented returns on the real scores, 8 worlds each). Noise: no STRONG pass,
-one FAIR pass (F·TURN, use H). A planted 1 % a month to the style rule C names by M63's grade: C·M63, W·M63 and F·M63 pass
-STRONG in 8, 7 and 8 worlds of 8 for use M. Use H is weaker sighted: the planted month is a twelfth of its holding time, so
-it passed FAIR in at most 4 of 8 and STRONG in none, and a "no" from H says less than a "no" from M. The engine returns
-sip_four.py's published monthly series for all four styles exactly.
+SYNTHETIC CHECK (2026-12-26, before the run; invented returns on the real scores, 8 worlds each). Noise: no STRONG
+pass, one FAIR pass (F·TURN, use H). A planted 1 % a month to the style rule C names by M63's grade: C·M63, W·M63 and
+F·M63 pass STRONG in 8, 7 and 8 worlds of 8 for use M. Use H is weaker sighted: the planted month is a twelfth of its
+holding time, so it passed FAIR in at most 4 of 8 and STRONG in none, and a "no" from H says less than a "no" from M.
+The engine returns sip_four.py's published monthly series for all four styles exactly.
 
-RESULT — recorded below after the run.
+RESULT (run once 2026-12-26) — NO SELECTOR PASSES: 0 of 28 STRONG, 0 of 28 FAIR (bar t 2.91)
+    Best t against the best fixed style 0.58 (C·M63·M); against the leader so far 2.61 (C·M63·M, above it on all four
+    universes and still under the bar). The likeliest winner by the pre-stated logic, C·M63·M, %/yr over the best fixed
+    style: ETF +0.59 · NSE −2.89 · NIFTY +2.70 · DOW −0.94.
+    USE M, from month 37, CAGR   EW     ERC    HRP    REVERSAL  LEADER  C·M63  (PERFECT)
+        ETF                    14.89  15.19  14.51   15.10     14.55   15.78   27.42
+        NSE                    15.22   8.99  12.55   20.56     12.53   17.67   47.17
+        NIFTY                  18.82  18.48  18.23   18.88     15.72   21.58   37.34
+        DOW                    17.89  16.70  15.52   17.54     16.92   16.95   31.80
+    FR·ALL·H is above the best fixed style on NSE, NIFTY and DOW by 0.10-0.79 and below it on ETF by 0.12, t 0.51.
+    The grade a month later is the same as now: NOW 35-43 % (chance 33-34), M21 46-55, M63 71-81, TURN 32-34. So
+    smoothing does fix the persistence regime_select.py found missing. It does not make the choice pay enough.
+
+AFTER THE RUN (description, not tested in advance; it cannot pass anything)
+    · One pattern has the same sign on all four universes: Trend Reversal does better over the 12 months after a LOW
+      score. Its return over the mean of the other three, 12 months after M63 LOW against after the rest: ETF +2.75 / −2.39
+      (t 1.98), NSE +4.42 / +2.22 (0.25), NIFTY +9.59 / −3.01 (1.75), DOW +7.67 / +0.45 (3.51). Those rest on 8, 6, 13
+      and 11 separate weak spells, NIFTY and DOW hold today's winners, and the four share the same crises. It is what
+      the washout studies found by another road, not a new edge.
+    · C·M63·M against the fixed styles on ETF: SIP XIRR 15.82 (ERC 15.59), Sharpe 1.05 (ERC 1.17), drawdown −28.2
+      (ERC −23.5): more return than ERC by taking more risk. It changes style 2-4 times a year.
+    · A timing share of 0.00 is a tie, not a failure: F·M21·M and F·TURN·M froze to Trend Reversal in every grade.
+
+READING. The composite score's history says a little about when Trend Reversal is worth holding and not enough to run
+the choice of style. The closest rule leaned the right way against following the past leader (t 2.61) but its real
+timing beat shifted calendars by 87, 91, 100 and 49 %, short of 95 % on three of four. Do not build the selector.
 
 Run:   python research/regime_select2.py inputs ETF|NSE|NIFTY|DOW · synthetic · run
 """
