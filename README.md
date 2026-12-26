@@ -57,8 +57,8 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-**Sidebar:** Analysis Date · Portfolio Style · Universe · Capital · Positions. The address in the browser holds these
-settings, so a refresh, a bookmark or a shared link rebuilds the same book.
+**Sidebar:** Analysis Date · Portfolio Style · Universe · Capital · Positions. The address in the browser holds
+these settings except the capital, so a refresh, a bookmark or a shared link rebuilds the book.
 
 ## Project Structure
 

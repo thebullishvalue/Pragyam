@@ -46,7 +46,8 @@ amount of money, and leave with a list of units they trust. Every screen is judg
 
 - **A trade list against current holdings.** It needs a source for what is held now; the broker files hold orders, not
   positions.
-- **Saved books across devices.** It needs accounts and storage. The address does the job for one person.
+- **Saved books across devices.** It needs accounts and storage. The address does the job for one person. It leaves the capital out: that stays in
+  the browser.
 - **A newer Streamlit**, which the known security fixes need. It would break the current styling, so it is its own project.
 
 ## Results after the changes
@@ -66,8 +67,11 @@ The same sessions on v14.0.0. Timings are from one machine with live prices, so 
 | Phone, after a run | Covered by the rail | Result visible |
 | Contrast and label failures of our own (axe-core) | 4 | 0 on the pages scanned |
 
+The landing page is as it was: by the owner's choice it has no run buttons of its own. v14 was then joined with 13.5
+(sortable tables, rows that fill, message boxes without a bar) and the sessions run again.
+
 **Books are unchanged.** The holdings table was read from both versions for all four styles (ETF Index, 4 May 2026):
-identical text in every cell.
+identical text in every cell, and again after joining with 13.5.2.
 
 **What remains.** The scan still reports three faults in Streamlit's own markup: the navigation list's structure, an
 attribute on the sidebar, and a role on the uploader. A first run is near 10 s, not below it; the price download is most

@@ -94,6 +94,13 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
         "Vol %": pd.to_numeric(df["volatility"], errors="coerce") * 100,
         "Indep": 1.0 - pd.to_numeric(df["corr_to_book"], errors="coerce").abs(),
     })
+    def _downloads() -> None:
+        st.download_button("Download Excel", data=lambda: build_file("xlsx"),
+                           file_name=file_name(_rc, "xlsx"), key="export-xlsx", on_click="ignore",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        st.download_button("Download CSV", data=lambda: build_file("csv"),
+                           file_name=file_name(_rc, "csv"), key="export-csv", on_click="ignore", mime="text/csv")
+
     render_table_panel(
         view, "holdings", context=f"{n} holdings · sorted by weight",
         show_index=False,
@@ -102,15 +109,9 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
                        "Risk Share %": 2, "Risk − Wt": 2, "Vol %": 1, "Indep": 2},
         lower_is_better_cols={"Risk − Wt"},
         max_height=520,
+        footer="The workbook also holds the settings, the notes, the regime and the other styles' books.",
+        actions=_downloads,
     )
-
-    with st.container(key="actions-export", horizontal=True):
-        st.download_button("Download workbook (Excel)", data=lambda: build_file("xlsx"),
-                           file_name=file_name(_rc, "xlsx"), key="export-xlsx", on_click="ignore",
-                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                           help="Holdings, settings, notes, regime and the other styles' books, one sheet each.")
-        st.download_button("Download holdings (CSV)", data=lambda: build_file("csv"),
-                           file_name=file_name(_rc, "csv"), key="export-csv", on_click="ignore", mime="text/csv")
 
     render_note(
         f"**Risk Share** is each holding's contribution to portfolio variance; **Weight** is its "

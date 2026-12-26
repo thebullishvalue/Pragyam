@@ -527,15 +527,17 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 ## [14.0.0] - 2026-12-26
 
 The user experience, rebuilt from measured sessions. `docs/VISION.md` has the principles, the findings and the before
-and after. No allocator change: books are identical to v13.4.0.
+and after. No allocator change: books are identical to v13.5.2.
 
 ### Added
-- **The address holds the run** (date, style, universe, index, capital, positions). Refresh, bookmark and shared links
-  rebuild the book. Values are validated against what the rail accepts; a Custom List has no address (`ui/session.py`).
+- **The address holds the run** (date, style, universe, index, positions). Refresh, bookmark and shared links rebuild
+  the book. Values are checked against what the rail accepts; a Custom List has no address (`ui/session.py`). Without
+  one, the choices kept since 13.5 apply.
+- **The capital and the number of positions survive a refresh**, kept in the browser. The capital is never in the
+  address.
 - **Excel and CSV download** on Holdings (`export.py`): settings, holdings, notes, regime and the other styles' books.
   Text that a spreadsheet would run as a formula is stored as plain text.
-- **One-click runs:** "Build this book" on the landing page, and 3 months, 6 months or 1 year ago there and on an empty
-  Performance page.
+- **One-click tests:** 3 months, 6 months or 1 year ago, on a Performance page with nothing to measure yet.
 - **Headline figures on Performance:** book return, market return, difference, worst fall, volatility.
 - **Price date** in the bar when the last close is older than the date asked for.
 
@@ -550,17 +552,48 @@ and after. No allocator change: books are identical to v13.4.0.
 - **Amounts** are in lakhs for rupee books, in dollars for US and crypto books, and carry no sign where prices mix
   currencies.
 - **Run Analysis stays on screen** at any height, and is disabled for a Custom List with no file.
-- **Phones:** the rail starts closed and closes after a run; tiles are two across; chart buttons no longer cover the
+- **Phones:** the rail starts closed and closes after a run; chart buttons no longer cover the
   legend.
 - **Page addresses** are `/performance`, `/regime`, `/broker-sync` and `/configuration`.
-- "Today" is today in India, not on the server, which ran a day behind until 05:30.
 - The tagline says "Daily Closing Prices" instead of "Live NSE Data": prices are Yahoo's daily closes, and not only
   from NSE. It also names Trend Reversal in full instead of by its code, REVERSAL.
 
 ### Fixed
-- Text contrast below 4.5:1 on small labels, warnings and Slate buttons; an upload control with no name; the tape read
-  out twice by screen readers.
+- An upload control with no name; the tape read out twice by screen readers.
 - Performance figures now carry their unit.
+
+## [13.5.2] - 2026-12-26
+### Changed
+- **A refresh keeps the weighting style, the universe and its index.** It used to come back at the default.
+  Unlike a date it stays until you change it. The names of an uploaded list are not kept: a Custom List asks
+  for its file again.
+
+### Fixed
+- **"Today" is India's date, at any hour.** It was the server's, so where the server keeps UTC the app opened
+  on yesterday until 05:30.
+
+## [13.5.1] - 2026-12-25
+### Changed
+- **A refresh keeps the analysis date.** It lasts until the end of the day it was chosen on: tomorrow the app
+  opens on tomorrow's date, not on an old one.
+
+## [13.5.0] - 2026-12-25
+### Changed
+- **Turning an iPad leaves no blank.** A row of figures that did not fit left the page empty beside it. It now
+  divides evenly and fills its row at any width: five as three and two, never one alone. After a turn the page
+  also asks Safari to measure it again, for when Safari keeps the zoom of the way it was held.
+- **Message boxes have no coloured bar**: a hairline, a faint tint and the title in its colour, in every kind
+  of box.
+- **Tables sort** by a press on a heading, on the unrounded figure; a second press turns the order round and a
+  third gives the table's own back. The first column stays in view when a table scrolls sideways.
+- **A refresh keeps the appearance.** It used to come back in Paper whatever had been chosen.
+- **The broker files to download** stand together in one panel.
+
+### Fixed
+- A table's column headings have their full row (their top 8px were under the band above), and the chosen
+  value in a select box stands in the middle (it was 4px high).
+- The palest text, the status chips and the main button in Slate now reach the 4.5:1 that small text needs.
+- A loss written with its currency sign, "-₹11,800", takes the proper minus in tables.
 
 ## [13.4.0] - 2026-12-25
 A full audit. The calculation and data defects were reproduced before they were fixed; the wording ones were found by

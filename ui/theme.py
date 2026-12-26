@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import re
 import html
+from datetime import date as _date, datetime
 from pathlib import Path
 
 import streamlit as st
@@ -113,15 +114,13 @@ LIGHT_TOKENS = """
     --ink:           #141920;   /* 17.7:1 on white */
     --ink-secondary: #3D4756;   /*  9.4:1 */
     --ink-tertiary:  #5E6979;   /*  5.6:1 */
-    --ink-quaternary:#5F6978;   /*  5.6:1, and 4.5:1 on --surface-3 */
+    --ink-quaternary:#646D7B;   /*  4.6:1 */
     --spike: rgba(90, 100, 114, 0.45);
 
-    --accent:        #2B5FD9;   /* 5.6:1 */
-    --accent-text:   #2B5FD9;
-    --accent-solid:  #2B5FD9;
+    --accent:        #2B5FD9; --accent-solid: #2B5FD9; --accent-ink: #2B5FD9;   /* 5.6:1 */
     --long:          #0F7A54;   /* 5.3:1 */
     --short:         #C0392F;   /* 5.4:1 */
-    --caution:       #85590B;   /* 6.1:1, and 4.5:1 on its own fill */
+    --caution:       #96660F;   /* 5.0:1 */
     --system:        #15708C;   /* 5.6:1 */
     --neutral:       #5A6472;   /* 6.0:1 */
 
@@ -203,7 +202,7 @@ _CHART_THEME = {
         grid="rgba(255,255,255,0.05)",
         grid_zero="rgba(255,255,255,0.11)",
         axis_line="rgba(255,255,255,0.09)",
-        tick="#737D8E",
+        tick="#7A8496",
         spike="rgba(139,149,166,0.45)",
     ),
     "light": dict(
@@ -682,6 +681,131 @@ def _guard_sidebar_popovers() -> None:
     _html(_POPOVER_GUARD_HTML, height=0)
 
 
+# ── Turn guard ───────────────────────────────────────────────────────────────
+# Safari on an iPad sometimes keeps the zoom, or the sideways scroll, of the way it was
+# held: turned to landscape, the page stays as wide as portrait was and the rest is blank.
+# After a turn this asks it to measure again: the viewport line is rewritten (and put
+# back), any sideways scroll is undone, and charts are told that the width changed. It acts
+# on this page and, where the host lets it, on the page that frames it. Touch screens
+# only. The width watched is the page's, which a pinch does not change, so nobody's zoom is undone.
+_TURN_GUARD_JS = (  # no double quotes: it is embedded in one below
+    "(function(){if(window.__turnGuard)return;window.__turnGuard=true;"
+    "if(!window.matchMedia('(pointer: coarse)').matches)return;"
+    "var wide=function(){return document.documentElement.clientWidth;},last=wide(),busy=false,docs=[document];"
+    "try{if(window.top!==window&&window.top.document)docs.push(window.top.document);}catch(e){}"
+    "function settle(){busy=true;docs.forEach(function(d){try{"
+    "var m=d.querySelector('meta[name=viewport]');if(m){var c=m.getAttribute('data-was')||m.content;"
+    "m.setAttribute('data-was',c);m.content='width=device-width, initial-scale=1, maximum-scale=1';"
+    "setTimeout(function(){m.content=c;},120);}"
+    "var s=d.scrollingElement;if(s&&s.scrollLeft)s.scrollLeft=0;}catch(e){}});"
+    "last=wide();window.dispatchEvent(new Event('resize'));setTimeout(function(){busy=false;},200);}"
+    "function turned(){[150,700].forEach(function(t){setTimeout(settle,t);});}"
+    "var q=window.matchMedia('(orientation: landscape)');"
+    "if(q.addEventListener)q.addEventListener('change',turned);else window.addEventListener('orientationchange',turned);"
+    "if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){"
+    "if(!busy&&Math.abs(wide()-last)>80){last=wide();settle();}});})();"
+)
+
+
+# ── What this browser last chose ─────────────────────────────────────────────
+# A refresh starts a new session, which used to bring back Paper whatever had been chosen. The choice is a cookie of the
+# app's own page. Nothing private goes in one: a name is kept as a short code (see the caller).
+_KEPT_APPEARANCE = "parivar_appearance"
+
+
+def kept_choice(name: str) -> str:
+    """What this browser last kept under ``name``, or nothing."""
+    try:
+        return str(st.context.cookies.get(name, "") or "")
+    except Exception:  # noqa: BLE001 — no browser (a test, a bare script)
+        return ""
+
+
+def keep_choice(name: str, value: str) -> None:
+    """Keep ``value`` under ``name`` in this browser for a year. Letters, digits, - and _ only."""
+    from streamlit.components.v1 import html as _html
+
+    name, value = (re.sub(r"[^A-Za-z0-9_-]", "", str(x)) for x in (name, value))
+    _html("<script>/* sidebar-popover-guard: lifted out of the layout */try{window.parent.document.cookie="
+          f"'{name}={value}; path=/; max-age=31536000; SameSite=Lax';}}catch(e){{}}</script>", height=0)
+
+
+def kept_appearance(options: "tuple[str, ...]") -> str:
+    """The appearance this browser last chose, or the first of ``options``."""
+    kept = kept_choice(_KEPT_APPEARANCE)
+    return kept if kept in options else options[0]
+
+
+def keep_view(name: str, key: str, options, default) -> None:
+    """Carry the choice held under session key ``key`` over a refresh. Call at the top of every run.
+
+    The browser is read once, when the session starts: after that the session is right and the
+    cookie it opened with is old. ``default`` is what the page shows when nothing is chosen.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    if seen not in ss and key not in ss:
+        code = kept_choice(name)
+        back = [o for o in options if code and re.sub(r"[^A-Za-z0-9_-]", "", str(o)) == code]
+        if back:
+            ss[key] = back[0]
+    ss[seen] = ss[key] if ss.get(key) in list(options) else default
+    keep_choice(name, ss[seen])
+
+
+def keep_day(name: str, key: str, today: _date, first: _date, default: "_date | None" = None) -> None:
+    """Carry the date input ``key`` over a refresh, until the end of the day it was chosen on.
+
+    A date kept for longer would open the app tomorrow on an old day, looking like today's
+    reading. Call at the top of every run; the input itself takes no value, only ``key``. A date
+    input that was off the page for a run gets its date back too.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    if key not in ss:
+        day, on = ss.get(seen) or (None, None)
+        if seen not in ss:
+            try:
+                day, on = (datetime.strptime(x, "%Y%m%d").date() for x in kept_choice(name).split("-"))
+            except ValueError:                                   # nothing kept, or not a pair of dates
+                pass
+        ss[key] = day if day and on == today and first <= day <= today else (default or today)
+    if (ss.get(seen) or (None,))[0] != ss[key]:
+        ss[seen] = (ss[key], today)
+    if isinstance(ss[key], _date):
+        keep_choice(name, f"{ss[key]:%Y%m%d}-{ss[seen][1]:%Y%m%d}")
+
+
+def keep_pick(name: str, key: str, options, default) -> None:
+    """Carry the select box ``key`` over a refresh. Call at the top of every run.
+
+    Unlike ``keep_view`` it sets the box: the box itself takes no ``index``. A box that was off the
+    page for a run (another mode, another universe) gets its choice back too.
+    """
+    ss, seen = st.session_state, f"_kept_{name}"
+    options = list(options)
+    if ss.get(key) not in options:
+        last = ss.get(seen)
+        if seen not in ss:
+            code = kept_choice(name)
+            last = next((o for o in options if code and re.sub(r"[^A-Za-z0-9_-]", "", str(o)) == code), None)
+        ss[key] = last if last in options else default
+    ss[seen] = ss[key]
+    keep_choice(name, ss[seen])
+
+
+def _page_guards(theme: str) -> None:
+    """What every page carries: the sidebar pop-up guard, the turn guard and the kept appearance."""
+    from streamlit.components.v1 import html as _html
+
+    _guard_sidebar_popovers()
+    _html(
+        "<script>/* sidebar-popover-guard: lifted out of the layout */(function(){try{var d=window.parent.document;"
+        "if(d.getElementById('turn-guard'))return;var s=d.createElement('script');s.id='turn-guard';"
+        's.textContent="' + _TURN_GUARD_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
+        height=0,
+    )
+    keep_choice(_KEPT_APPEARANCE, "Paper" if theme == "light" else "Slate")
+
+
 def inject_css(theme: str = "dark") -> None:
     """Inject the Obsidian Quant Terminal CSS into the Streamlit app.
 
@@ -708,7 +832,7 @@ def inject_css(theme: str = "dark") -> None:
         css += LIGHT_TOKENS
 
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-    _guard_sidebar_popovers()
+    _page_guards(theme)
 
 
 # ── The run's two phases, and the percentage band each one owns ─────────────

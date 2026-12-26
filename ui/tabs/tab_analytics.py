@@ -27,7 +27,8 @@ from ui.components import (
     render_section_header,
     render_table_panel,
 )
-from ui.session import render_past_date_buttons, today_ist
+from clock import today_ist
+from ui.session import render_past_date_buttons
 from ui.shared import counted, style_spec
 from nco import METHOD_ORDER, METHOD_SPECS
 import html as html_module
@@ -511,7 +512,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     # datetime first: it is a subclass of date, and left as one it cannot be
     # compared with `today` below.
     anchor_date = _sel.date() if isinstance(_sel, datetime) else (
-        _sel if isinstance(_sel, date) else datetime.now().date()
+        _sel if isinstance(_sel, date) else today_ist()
     )
     today = today_ist()
 

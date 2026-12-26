@@ -31,6 +31,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+from clock import today_ist
+
 # ── Constants ──────────────────────────────────────────────────────────────────
 RISK_FREE_RATE = 0.065          # annualized INR risk-free rate (India) — the
                                  # default for Sharpe/Sortino/Treynor. Non-INR
@@ -200,7 +202,7 @@ def fetch_analysis_data(
     backdata makes in the estimation panel. ``tickers`` names the Yahoo ticker of a
     symbol outright, for the lists whose market a bare symbol does not say.
     """
-    end_date = datetime.now()
+    end_date = datetime.combine(today_ist(), datetime.min.time())
     start_date = end_date - timedelta(days=days_back)
 
     try:

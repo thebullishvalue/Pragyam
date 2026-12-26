@@ -66,12 +66,11 @@ from logger_config import get_console
 log = get_console()
 
 from metrics import get_metrics
-from ui.theme import inject_css, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+from ui.theme import inject_css, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
 from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, counted, in_words, money, num, quote_symbol,
                        style_spec, unfunded_symbols)
 from ui.session import (CAPITAL_MAX, CAPITAL_MIN, EARLIEST_DATE, POSITIONS_MAX, POSITIONS_MIN, POSITIONS_STEP, RAIL,
-                        RunFailed, init_rail, render_past_date_buttons, request_run, restore_from_address,
-                        take_request, today_ist, write_address)
+                        RunFailed, keep_amounts, request_run, restore_from_address, take_request, write_address)
 from ui.tabs import (
     render_analytics_tab,
     render_broker_sync_tab,
@@ -105,9 +104,14 @@ from backdata import (
     MAX_INDICATOR_PERIOD,
 )
 from universe import (
+    INDEX_KEYS,
+    UNIVERSE_OPTIONS,
+    get_default_index,
+    get_index_options,
     resolve_universe,
     render_universe_selector,
 )
+from clock import today_ist
 from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
                  MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
 
@@ -122,8 +126,7 @@ st.set_page_config(
     page_title="PRAGYAM | Portfolio Intelligence",
     page_icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNENkZFOCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTggMTRsMy01IDIgMyAzLTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNENkZFOCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=",
     layout="wide",
-    # Open on a desktop, closed on a phone, where the open rail covers the page. The landing
-    # page carries its own run buttons, so neither visitor has to find the rail first.
+    # Open on a desktop, closed on a phone, where the open rail covers the page.
     initial_sidebar_state="auto",
 )
 
@@ -156,7 +159,7 @@ def theme_choice() -> str:
     control as its default is an error rather than a fallback.
     """
     choice = st.session_state.get(_THEME_CHOICE)
-    return choice if choice in APPEARANCES else APPEARANCES[0]
+    return choice if choice in APPEARANCES else kept_appearance(APPEARANCES)
 
 
 # Resolve the theme BEFORE anything is styled, and read the DURABLE choice
@@ -168,6 +171,12 @@ def theme_choice() -> str:
 # up, some do not" looks like.
 st.session_state["theme"] = "light" if theme_choice() == "Paper" else "dark"
 inject_css(theme=st.session_state["theme"])
+keep_pick("pragyam_style", "style_pick", STYLE_LABELS, STYLE_LABELS[0])      # Equal Weight: nothing measured beat it reproducibly
+keep_pick("pragyam_universe", "universe_pick", UNIVERSE_OPTIONS, UNIVERSE_OPTIONS[0])
+for _u, _k in INDEX_KEYS.items():
+    keep_pick(f"pragyam_{_k}", _k, get_index_options(_u), get_default_index(_u))
+keep_day("pragyam_date", "analysis_date", today_ist(), EARLIEST_DATE)
+keep_amounts()
 # The terminal's masthead, once per process; library output joins the run trace.
 from logger_config import capture_library_output
 capture_library_output()
@@ -453,22 +462,11 @@ def _render_landing_page() -> None:
   <div class="lede-claim">The system curates a book by measuring how its holdings move
     together, then shows what each one contributes to risk against what it costs
     in capital.</div>
+  <div class="lede-cta">Pick a date, a universe and a style in the rail, then
+    <strong>Run Analysis</strong>.</div>
 </div>""",
         unsafe_allow_html=True,
     )
-    if st.session_state.get("rail_ready", True):
-        _index = st.session_state.get("selected_index")
-        st.markdown(
-            '<div class="action-lead">Ready to run: <strong>'
-            + html_module.escape(" · ".join(filter(None, (
-                _run_label(st.session_state.get(RAIL["date"]), st.session_state.get(RAIL["style"]),
-                           st.session_state.get(RAIL["universe"]), _index),
-                money(st.session_state.get(RAIL["capital"]), {"universe": st.session_state.get(RAIL["universe"])}),
-                f"up to {st.session_state.get(RAIL['positions'])} holdings"))))
-            + "</strong>. Change any of it in the rail.</div>", unsafe_allow_html=True)
-        with st.container(key="actions-start", horizontal=True):
-            st.button("Build this book", key="start-now", type="primary", on_click=request_run)
-        render_past_date_buttons("past", lead="Or build it on a past date and see how it has done since:")
     render_section_header(
         "Engines",
         "How a book is built, the market it is built in, and what the allocation looks like "
@@ -1596,7 +1594,6 @@ def _render_appearance_control() -> None:
 def main():
     """Main application entry point."""
     _init_session_state()
-    init_rail()
     restore_from_address()
     # A run that did not complete left its snapshot of the previous run's state
     # (see the run dispatch below); put it back before anything reads it.
@@ -1624,7 +1621,7 @@ def main():
         st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
         selected_date = st.date_input(
             "Analysis date",
-            key=RAIL["date"],
+            key=RAIL["date"],             # its value is set by keep_day at the top of the run
             # Explicit, because Streamlit's default floor is ten years before
             # `value`, and it fails silently: an older date typed into the box
             # stays on screen with a red mark while the widget keeps returning
@@ -1651,7 +1648,7 @@ def main():
             # achieve.
             "Weighting method",
             options=STYLE_LABELS,
-            key=RAIL["style"],            # starts on Equal Weight: nothing measured beat it reproducibly
+            key=RAIL["style"],            # set by keep_pick at the top of the run; Equal Weight at first
             help=(
                 "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
                 "return covariance, and Equal Weight reads nothing at all. Trend Reversal "

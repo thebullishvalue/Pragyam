@@ -619,9 +619,14 @@ def get_default_index(universe: str) -> Optional[str]:
 # UI RENDERER
 # ══════════════════════════════════════════════════════════════════════════════
 
+#: The box each universe's index is picked in: one each, so neither forgets when the other is shown.
+INDEX_KEYS = {"India Indexes": "index_india", "US Indexes": "index_us"}
+
+
 def render_universe_selector() -> Tuple[str, Optional[str]]:
     """
     Render the universe selection UI inputs in the sidebar (title rendered externally).
+    app.py sets both boxes at the top of the run (keep_pick), so neither takes a default here.
 
     Returns:
         Tuple of (universe, selected_index) where selected_index may be None
@@ -632,7 +637,7 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
     universe = st.selectbox(
         "Asset class",
         UNIVERSE_OPTIONS,
-        key="rail_universe",
+        key="universe_pick",
         help="The universe of securities to curate over.",
         label_visibility="collapsed",
     )
@@ -654,17 +659,10 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
 
     # Show index dropdown only for India/US Indexes
     if universe in ("India Indexes", "US Indexes"):
-        index_options = get_index_options(universe)
-        default_index = get_default_index(universe)
-        # Set before the widget is drawn: India and US share this key, and a name from the
-        # other market is not one of this one's options.
-        if st.session_state.get("rail_index") not in index_options:
-            st.session_state["rail_index"] = default_index if default_index in index_options else index_options[0]
-
         selected_index = st.selectbox(
             "Market Index",
-            index_options,
-            key="rail_index",
+            get_index_options(universe),
+            key=INDEX_KEYS[universe],
             help="Select the specific index for constituent analysis",
             label_visibility="visible"
         )

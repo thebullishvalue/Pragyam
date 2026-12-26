@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 import app                                                               # noqa: E402
 import export                                                            # noqa: E402
 import nco                                                               # noqa: E402
+from ui import session                                               # noqa: E402
 from ui.session import decode, encode                                    # noqa: E402
 from ui.shared import counted, in_words, money                           # noqa: E402
 from universe import UNIVERSE_OPTIONS, get_default_index                 # noqa: E402
@@ -32,15 +33,31 @@ def test_an_address_gives_the_run_back(universe):
     index = get_default_index(universe) if universe in ("India Indexes", "US Indexes") else None
     got = decode(encode({**CTX, "universe": universe, "selected_index": index}), TODAY)
     assert got == {"date": date(2026, 6, 1), "style": "Equal Weight", "universe": universe,
-                   "capital": 2_500_000, "positions": 30, **({"index": index} if index else {})}
+                   "positions": 30, **({"index": index} if index else {})}
 
 
 @pytest.mark.parametrize("bad", [
     {"date": "2026-12-27"}, {"date": "1999-12-31"}, {"date": "x"}, {"style": "nope"}, {"universe": "Custom List"},
-    {"universe": "<script>"}, {"capital": "1e99"}, {"capital": "-5"}, {"positions": "7"}, {"positions": "500"},
+    {"universe": "<script>"}, {"positions": "7"}, {"positions": "500"},
     {"universe": "India Indexes", "index": "Not an index"}])
 def test_an_address_the_rail_would_refuse_is_ignored(bad):
     assert decode({**encode(CTX), **bad}, TODAY) is None
+
+
+def test_the_capital_is_never_in_an_address():
+    assert not any("2500000" in v or k == "capital" for k, v in encode(CTX).items())
+
+
+@pytest.mark.parametrize("kept, want", [("750000", 750_000), ("", 2_500_000), ("999", 2_500_000), ("x", 2_500_000),
+                                        ("9" * 40, 2_500_000)])
+def test_the_capital_comes_back_from_the_browser_if_the_rail_would_take_it(monkeypatch, kept, want):
+    jar = {"pragyam_capital": kept}
+    monkeypatch.setattr(session, "kept_choice", lambda n: jar.get(n, ""))
+    monkeypatch.setattr(session, "keep_choice", jar.__setitem__)
+    monkeypatch.setattr(session.st, "session_state", {})
+    session.keep_amounts()
+    assert session.st.session_state["rail_capital"] == want and jar["pragyam_capital"] == str(want)
+    assert session.st.session_state["rail_positions"] == 30
 
 
 def test_a_custom_list_has_no_address():
@@ -137,7 +154,13 @@ def test_a_first_run_that_fails_offers_a_way_out():
     at = next(run_app(fetch, encode(CTX)))
     assert not at.exception, at.exception
     assert "did not build a book" in text(at)
-    assert {"Run it again", "Use today's date", "Build this book"} <= {b.label for b in at.button}
+    assert {"Run it again", "Use today's date"} <= {b.label for b in at.button}
+
+
+def test_the_landing_page_has_no_run_buttons_of_its_own():
+    at = next(run_app(lambda **_: []))
+    assert not at.exception, at.exception
+    assert [b.label for b in at.button] == ["Run Analysis"] and "in the rail, then" in text(at)
 
 
 # ── the book as a file ───────────────────────────────────────────────────────

@@ -47,11 +47,11 @@ book at ₹10L); a notice names them.
 
 ## Moving Around
 
-- **The address is the book.** It holds the date, style, universe, capital and positions. Refresh, bookmark or share
-  it and the same book is rebuilt. A Custom List is a file, so it has no address. The capital is in the address: check
-  before you share one.
-- **Test a style on the past.** A book built for today has no performance yet. The Performance page and the landing
-  page both offer 3 months, 6 months and 1 year ago in one click.
+- **The address is the book.** It holds the date, style, universe and positions. Refresh, bookmark or share it and the
+  same book is rebuilt. The capital is not in it: your browser remembers yours, and someone you send the link to sees
+  the book at theirs. A Custom List is a file, so it has no address.
+- **Test a style on the past.** A book built for today has no performance yet. The Performance page offers 3 months,
+  6 months and 1 year ago in one click.
 - **A failed run never costs you a book.** The previous one stays on screen, under a message that says what went wrong.
 - **Two dates.** The bar shows the date you asked for, and also **Prices** when the last close is older: a holiday, a
   weekend, or a day whose close is not out yet.

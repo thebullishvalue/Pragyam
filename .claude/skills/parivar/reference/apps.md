@@ -1,0 +1,99 @@
+# The twelve members
+
+All are owned by `thebullishvalue` on GitHub. Clone each into `/home/user/<dir>`, beside the others.
+A session can reach only the repositories attached to it. Use `list_repos`, then `add_repo` for the rest.
+
+## How to run, test and version each one
+
+| App | Repo (dir) | Run | Tests | Version lives in | README badge |
+|---|---|---|---|---|---|
+| Tattva | `tattva` | `streamlit run app.py` | `pytest -q` (tests/) | `core/config.py` | `version-X-` |
+| Nishkarsh | `Nishkarsh` | `streamlit run app.py` | `pytest -m "not slow" -q` (what CI runs) | `core/config.py` | `version-X-` |
+| Arthagati | `arthagati` | `streamlit run arthagati.py` | none (compile check) | `config.py` `VERSION      = "vX"` | `version-X-` |
+| Vyāpti | `vyapti` | `streamlit run app.py` | `pytest -q` and `ruff check .` (CI on 3.10 and 3.13) | `breadth/__init__.py` `__version__` | `version-X-` |
+| Pragyam | `pragyam` | `streamlit run app.py` | `pytest -q tests` (one file; also compile-check) | `ui/theme.py` `VERSION="vX"` **and** `pyproject.toml` | `version-X-` |
+| Sanket | `sanket` | `streamlit run sanket.py` | `pytest -q` (tests/) | `sanket.py` `VERSION="vX"` | `version-X-` |
+| Vaaydo | `vaaydo` | `streamlit run app.py` | `pytest -q` | `app.py` `VERSION` | `version-X-` |
+| Nivesa | `nivesa` | `streamlit run app.py` | `pytest -q` (27 files; slow, so run them in parts at the same time) | `core/config.py` `VERSION` | `version-X-` |
+| Samhita | `samhita` | `streamlit run samhita.py` | `pytest -q` (`tests/test_engine.py`) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
+| Swing | `swing` | `streamlit run swing.py` | `pytest -q` (`tests/test_engine.py`) | `ui/theme.py` `VERSION="vX"` | `version-X-` |
+| Anumaan, the Terminal | `indicator` (`terminal/`) | `cd terminal && streamlit run app.py` | `cd terminal && pytest -q`, then `node --check` each `ui/static/*.js` | `terminal/ui/theme.py` `VERSION` | `version-X-` (repo README) |
+| Aarambh | `Aarambh` (`aarambh`) | `streamlit run correl.py` | `pytest -q` (tests/) | `aarambh/__init__.py` `__version__` | `version-X-` |
+
+**CI tests** run in four repos. Vyāpti also requires `ruff` clean. Nishkarsh's run only on main and on pull
+requests, so a branch push shows nothing until it lands. Sanket's and the Terminal's run on any push that
+touches their code. Tattva, Vaaydo and Sanket also have scheduled data workflows, which commit to main by
+themselves: expect main to have moved, and rebase. Check a push with
+`gh api repos/thebullishvalue/<repo>/commits/<sha>/check-runs`.
+Arthagati has no tests: run `python -m py_compile` over every changed `.py` file and
+rely on the browser checks.
+
+This table is a snapshot. If a file or command is not where it says, trust the repo and correct the table.
+
+**Badges drift.** Sanket's, Nivesa's, Tattva's and the Terminal's have all been found stale.
+`scripts/drift.py` compares version, badge and newest changelog entry in every member.
+
+## Changelog heads (copy the newest entry's form exactly)
+
+| App | Head |
+|---|---|
+| Tattva, Vyāpti, Vaaydo | `## [x] — D — *Title*` |
+| Arthagati | `## [vX] — D — *Title*` |
+| Terminal | `## [Terminal x] — D — *Title*` |
+| Nishkarsh | `## [x] — D` |
+| Nivesa | `## [x] — D` (no `---` between entries) |
+| Pragyam | `## [x] - D` |
+| Samhita, Swing | `## [vX] - D` |
+| Sanket | `## [vX] · D — title`, with a `### Title` heading |
+| Aarambh | `## [x] - D — Title` |
+
+Some changelogs open with `## [Unreleased]`: Nishkarsh, Aarambh, Pragyam and Sanket. Put the release
+below that heading, not above it. Wrap the bullets at about 110 columns, and write them as the file
+already does: bold lead sentence, then what was wrong and what it does now.
+
+## Data: always scratch, never the real thing
+
+| App | Data and where to point it |
+|---|---|
+| Nivesa | `NIVESA_DATA_DIR=<scratch>` (the ledger at `db/portfolio.db`, `intel.db` beside it). Build a book with `tests/fixture_book.py` (`fixture_book.build(dir)`). **Never** run against the real ledger, never commit `data/db/portfolio.db` or an `intel.db`, never reintroduce them into history. `NIVESA_ACCOUNTS` overrides the accounts. |
+| Terminal | `ANUMAAN_STORE_DIR=<scratch>`. Never commit store or workspace files. |
+| Tattva / Vyāpti | `*_STORE_*` env for the private store. Without it they read public sources; that is fine for an audit. |
+| Vaaydo | `VAAYDO_DATA=<scratch>`. NSE end-of-day archives only, with an honest user agent. Never commit the owner's workbook data. See its `CLAUDE.md` and the `panchang` skill. |
+| Arthagati | `ARTHAGATI_SHEET_ID` / `ARTHAGATI_SHEET_GID` env. |
+| Aarambh | `GOOGLE_SHEET_URL` env (or the rail input). |
+| Nishkarsh | `AARAMBH_GOOGLE_SHEETS_URL` env, plus `NISHKARSH_CACHE_DIR` in scratch. |
+| Pragyam | Reads Vyāpti's data (`VYAPTI_DATA`, `VYAPTI_SRC`). |
+| Samhita / Swing | `Summary Report.xlsx` in the repo. **Never modify or commit it.** |
+| Sanket | `SANKET_STORE` in scratch. |
+
+Arthagati and Nishkarsh need the sheet's tab as well (`ARTHAGATI_SHEET_GID`; `#gid=…` at the end of Nishkarsh's URL).
+Without it their run stops, only the landing page is swept, and the sweep says `pages 0` and nothing wrong: void.
+
+The Google Sheet the apps read is the owner's. Keep its URL and ID out of every repo, commit, changelog
+and file you write. Set it only in scratch env vars or type it into the rail input for the run. If you
+don't have it, ask the owner.
+
+## Reaching every page
+
+`sweep.js` presses the rail's primary button itself. `walk.js` needs its label in `RUN_LABEL` (a regular
+expression, case-insensitive).
+
+| App | Pages | Run button |
+|---|---|---|
+| Tattva, Nishkarsh, Arthagati, Pragyam | navigation, after a run | Run Analysis |
+| Vyāpti, Aarambh | navigation, after a run | Run analysis, then Re-run analysis |
+| Sanket | tabs, two modes | Signal Screen (the default): RUN SCREEN. Ranked Book loads itself; REFRESH BOOK rebuilds it |
+| Vaaydo | tabs, by mode | RUN SCREENER, RUN HARVEST or RUN DESK |
+| Samhita, Swing | navigation (Dashboard, Analytics, Position) and tabs | none; they open on the workbook in the repo |
+| Nivesa | navigation, 23 pages, no run | none |
+| Terminal | desk tabs and dialogs | none; also walk every dialog and Settings tab |
+
+- **Pragyam:** set the analysis date to a past one (`RAIL_DATE`), or Performance and Style Attribution have
+  no history and are never drawn.
+- **Terminal:** try a share, one with loss years, an index and a coin (RELIANCE, IDEA, NIFTY, BTCUSD).
+- **Nivesa:** coupon tracking is off in the sample book, so the tick table is not drawn. Open the app once (it makes
+  its tables), then `core.coupons.set_tracking_from(date(…))` with the scratch `NIVESA_DATA_DIR`. Record Transaction
+  shows its form only after a security is chosen. `NIVESA_PASSWORD` shows the landing page and sign-in.
+- **Vyāpti:** run NSE ALL and the ETF 30 as well as the default universe.
+- If the owner's sheet is not available, a synthetic stand-in checks layout, format and colour. Say in the
+  report that the numbers were synthetic.

@@ -255,6 +255,7 @@ def panel(
     meta: str = "",
     chip: "tuple[str, str] | None" = None,
     footer: str = "",
+    actions=None,
 ):
     """Context manager wrapping any content in the shared panel chrome.
 
@@ -263,12 +264,28 @@ def panel(
     Use it directly for anything that is neither a chart nor a table (an
     embedded widget, a bespoke layout) so that thing still belongs to the
     system rather than sitting on the page unframed.
+
+    ``actions`` draws the buttons that act on what the panel holds, such as a table's download, on the
+    panel's foot band; ``footer`` then stands on the same band, to their left.
     """
     with st.container(key=f"panel-{key}"):
         render_panel_header(title, context=context, meta=meta, chip=chip)
         yield
-        if footer:
+        if actions:
+            with panel_foot(key, footer):
+                actions()
+        elif footer:
             st.markdown(f'<div class="panel-foot">{footer}</div>', unsafe_allow_html=True)
+
+
+def panel_foot(key: str, note: str = ""):
+    """The band that closes a panel holding something to press: ``note`` (escaped HTML) on the left, what the
+    caller draws on the right."""
+    foot = st.container(key=f"footband-{key}", horizontal=True, gap="small", vertical_alignment="center",
+                        horizontal_alignment="right")
+    if note:
+        foot.markdown(f'<div class="foot-note">{note}</div>', unsafe_allow_html=True)
+    return foot
 
 
 def default_chart_context(units: str = "") -> str:
@@ -352,6 +369,7 @@ def render_table_panel(
     meta: str = "",
     chip: "tuple[str, str] | None" = None,
     footer: str = "",
+    actions=None,
     **table_kwargs,
 ) -> None:
     """Render a DataFrame inside the shared panel chrome.
@@ -367,7 +385,7 @@ def render_table_panel(
     Remaining kwargs still pass through to the table renderer.
     """
     ctx = default_chart_context(units) if context is None else context
-    with panel(key, title, context=ctx, meta=meta, chip=chip, footer=footer):
+    with panel(key, title, context=ctx, meta=meta, chip=chip, footer=footer, actions=actions):
         render_data_table(df, **table_kwargs)
 
 
@@ -816,7 +834,7 @@ def _fmt_cell(value, precision: int) -> str:
     return _SIGNED.sub("\u2212", html_mod.escape(str(value)))
 
 
-_SIGNED = _re.compile(r"(?<![\w.])-(?=\d)")     # a hyphen-minus that signs a number
+_SIGNED = _re.compile(r"(?<![\w.])-(?=[₹$€£]?\d)")     # a hyphen-minus that signs a number
 _NONZERO = _re.compile(r"[1-9]")                  # a figure with no other digit reads as zero
 
 
@@ -889,6 +907,61 @@ def _prettify_header(name: str) -> str:
         if not word[:1].isalnum():
             out[-1] = word
     return " ".join(out)
+
+
+def _sort_key(val) -> str:
+    """The unrounded value of a cell, for the headings to sort on (`_table_extras`)."""
+    return f' data-v="{html_mod.escape(str(val), quote=True)}"'
+
+
+def _table_extras(t: dict) -> str:
+    """What every table can do, added to its frame: headings sort their column in the browser, on the unrounded
+    values, and a name in the first column stays in view when the table scrolls sideways.
+
+    A number starts from its largest and a name from A; a second press turns it round and a third gives the table's
+    own order back. A dash is always last. A table of fewer than four rows, or one with a rule across it (history
+    above today), keeps its order. A first column wider than half the frame does not stay: it would hide the rest."""
+    css = f"""
+    th button {{ all:unset; cursor:pointer; }}
+    th button:hover, th[aria-sort] button {{ color:{t['ink_primary']}; }}
+    th button:focus-visible {{ outline:2px solid {t['accent']}; outline-offset:3px; border-radius:2px; }}
+    th[aria-sort=ascending] button::after {{ content:" \u2191"; }}
+    th[aria-sort=descending] button::after {{ content:" \u2193"; }}
+    @media (pointer:coarse) {{ th button {{ padding:8px 0; margin:-8px 0; }} }}
+    .stay td.lbl:first-child {{ position:sticky; left:0; z-index:1; background:{t['surface_a']}; }}
+    .stay th.lbl:first-child {{ left:0; z-index:3; }}
+    .stay tbody tr:hover td.lbl:first-child {{ background:linear-gradient({t['accent_hover']},{t['accent_hover']}),{t['surface_a']}; }}"""
+    js = """(function () {
+      const box = document.querySelector('.tt-scroll'), body = document.querySelector('tbody'), heads = [...document.querySelectorAll('thead th')];
+      if (!box || !body) return;
+      const fit = () => { const c = body.querySelector('td.lbl:first-child'); box.classList.toggle('stay', !!c && c.offsetWidth < box.clientWidth / 2); };
+      fit(); window.addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      const own = [...body.rows];
+      if (own.length < 4 || own.some(r => r.cells.length !== heads.length)) return;
+      const raw = (r, i) => { const c = r.cells[i], v = c.dataset.v; return v === undefined ? c.textContent.trim() : v; };
+      const gone = v => /^(|\u2014|nan|none|nat|<na>)$/i.test(v.trim());
+      const unit = { k: 1e3, l: 1e5, lakh: 1e5, m: 1e6, cr: 1e7, crore: 1e7, b: 1e9 };
+      const number = v => { const x = Number(v); if (!Number.isNaN(x)) return x;
+        const m = v.replace(/\u2212/g, '-').replace(/[\u20b9$,+\\s]/g, '').match(/^-?\\d*\\.?\\d+/); if (!m) return NaN;
+        const u = v.trim().match(/\\d\\s*([a-z]+)$/i); return parseFloat(m[0]) * (u && unit[u[1].toLowerCase()] || 1); };
+      const date = v => /^\\d{1,2} [A-Z][a-z]{2} \\d{4}|^\\d{4}-\\d\\d-\\d\\d/.test(v) ? Date.parse(v) : NaN;
+      heads.forEach((th, i) => {
+        if (!th.textContent.trim()) return;
+        const b = document.createElement('button'); b.type = 'button'; b.append(...th.childNodes); th.append(b);
+        b.onclick = () => {
+          const vals = own.map(r => raw(r, i)), some = vals.filter(v => !gone(v)), isNum = th.classList.contains('num');
+          const read = some.length && some.every(v => !Number.isNaN(date(v))) ? date : isNum && some.every(v => !Number.isNaN(number(v))) ? number : null;
+          const first = read === number ? 'descending' : 'ascending', now = th.getAttribute('aria-sort');
+          const next = !now ? first : now === first ? (first === 'ascending' ? 'descending' : 'ascending') : null;
+          heads.forEach(h => h.removeAttribute('aria-sort'));
+          if (!next) { own.forEach(r => body.append(r)); return; }
+          th.setAttribute('aria-sort', next); const up = next === 'ascending' ? 1 : -1;
+          [...own].sort((x, y) => { const a = raw(x, i), c = raw(y, i); if (gone(a) || gone(c)) return gone(a) - gone(c);
+            return (read ? read(a) - read(c) : a.localeCompare(c, undefined, { numeric: true })) * up; }).forEach(r => body.append(r));
+        };
+      });
+    })();"""
+    return f"<style>{css}</style><script>{js}</script>"
 
 
 def render_data_table(
@@ -1051,7 +1124,7 @@ def render_data_table(
             cls = "num" if c in numeric_cols and c != label_col else "lbl" if c == label_col else "txt"
             if c == win:
                 cls += " best"
-            tds.append(f'<td class="{cls}">{_value_html(c, row[c])}</td>')
+            tds.append(f'<td class="{cls}"{_sort_key(row[c])}>{_value_html(c, row[c])}</td>')
         body_rows.append(f"<tr>{''.join(tds)}</tr>")
 
     # HEIGHT MUST MATCH WHAT THE CSS ABOVE ACTUALLY RENDERS, because the
@@ -1129,12 +1202,10 @@ def render_data_table(
     <div class="tt-scroll"><table>
     <thead><tr>{_header_cells()}</tr></thead>
     <tbody>{''.join(body_rows)}</tbody>
-    </table></div></body></html>"""
+    </table></div>{_table_extras(t)}</body></html>"""
 
-    # +8: the panel pads the table's element container by --s2 (8px) under its
-    # header (theme.css); the container's height is the one given here, so the
-    # padding must be added to it or it comes out of the table.
-    _components_html(table_html, height=iframe_h + 8, scrolling=False)
+    # Exactly the table's height: the 8px once added for an inset under the panel's header went with the inset.
+    _components_html(table_html, height=iframe_h, scrolling=False)
 
 
 def render_warning_box(title: str, content: str) -> None:
