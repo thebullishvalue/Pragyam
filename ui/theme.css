@@ -6,9 +6,12 @@
    rules below are the ones a portfolio desk actually needs, and each is a
    decision rather than a default:
 
-   1. DENSITY IS RESPECT. A professional reads many numbers at once. Whitespace
-      that would flatter a marketing page costs a row of data here, so spacing
-      is tight and consistent, never generous.
+   Bright, calm surfaces; letters large enough to read without effort; colour
+   only where it means something.
+
+   1. DENSITY IS RESPECT, BUT SIZE COMES FIRST. Reading slows once a small letter
+      is under about 0.2 degrees at the eye, so nothing is set under 12px: labels
+      12, data 14, prose 16. What is tight is the spacing, never the type.
 
    2. NUMBERS ARE A COLUMN, NOT A SENTENCE. Every figure is monospace with
       tabular numerals, so digits align vertically and a changed value is seen
@@ -18,7 +21,7 @@
    3. COLOUR IS SEMANTIC. Green is a holding carrying less variance than
       capital, red is one carrying more, amber is caution, blue is the system's
       own voice (navigation, primary actions, emphasis) — nothing is coloured
-      to look nice. If a colour appears, it carries a claim. Amber in
+      to look nice, and there are four hues and no more. If a colour appears, it carries a claim. Amber in
       particular means ONE thing only — caution — never brand or decoration.
       The result is a mostly achromatic interface where the eye goes straight
       to what matters.
@@ -26,19 +29,17 @@
    4. ONE SCALE, NO EXCEPTIONS. Type, spacing and radii come from fixed ramps.
       Ad-hoc values are how interfaces rot.
 
-   5. FLAT OVER GLASS. Surfaces are told apart by a border and a one-step
-      elevation in background tone — not blur, not stacked shadows. A panel
-      that needs blur to read as "above" the page is not elevated, it's
-      decorated.
+   5. FLAT OVER GLASS. Surfaces are told apart by a border and a step in tone
+      that can be SEEN: a card stands about 1.16:1 off the canvas, its border
+      about 1.5:1 off the card. Not blur, not stacked shadows.
 
-   6. MOTION ONLY WHERE IT MEANS SOMETHING. The tape scrolls because a tape
-      scrolls. Nothing else moves on its own, and everything stops under
-      prefers-reduced-motion.
+   6. MOTION ONLY WHERE IT MEANS SOMETHING. The ticker scrolls because a tape
+      scrolls, and it has a pause button, as touch has no hover. Nothing else moves
+      on its own, and everything stops under prefers-reduced-motion.
 
-   7. LEGIBILITY IS NOT NEGOTIABLE. Body text clears WCAG AA (4.5:1) on its own
-      surface, large text clears 3:1, and focus is always visible in both
-      themes. A number you cannot read at a glance is a number you will
-      misread under pressure.
+   7. LEGIBILITY IS NOT NEGOTIABLE. Text clears 7:1 (WCAG AAA) on every surface
+      it stands on, in both themes, and focus is always visible. Prose keeps to
+      about 70 characters a line. tests/test_sight.py holds the palette to this.
 
    8. AN ABSENT MEASUREMENT IS NOT A ZERO. A holding with no covariance
       estimate renders as an em dash in a muted tone — never as 0.00%, never
@@ -93,53 +94,48 @@
        tint (~4 points of blue over red) keeps it from looking like warm
        newsprint under a calibrated display; it is not a hue.
        Anything needing a fifth step is nesting too deep — flatten instead. */
-    --bg:            #0A0C10;   /* Base app background */
-    --surface-1:     #0F1217;   /* Panel base */
-    --surface-2:     #151920;   /* Raised elements */
-    --surface-3:     #1C212A;   /* Hover / Active */
+    --bg:            #0D1015;   /* Base app background: dark grey, not black. A brighter screen reads better */
+    --surface-1:     #1C2025;   /* Panel base */
+    --surface-2:     #262B32;   /* Raised elements */
+    --surface-3:     #30363E;   /* Hover / Active */
 
-    /* Ink — four steps, every one of which clears WCAG AA (4.5:1) on
-       surface-1, INCLUDING the quaternary tier. Micro-labels are 9px; a
-       "muted" grey that fails contrast at that size is not muted, it is
-       unreadable, and this interface is read under time pressure. Pure white
-       is deliberately absent — #E6EAF1 at 15.6:1 is past the point where more
-       contrast helps and short of the point where it glares. */
-    --ink:           #E6EAF1;   /* 15.6:1 */
-    --ink-secondary: #AEB8C7;   /*  9.4:1 */
-    --ink-tertiary:  #8B95A6;   /*  6.2:1 */
-    --ink-quaternary:#7A8496;   /*  4.5:1 */
+    /* Ink — three steps. The ratios are on surface-2, the ground each reads worst on.
+       There were four, and the last two could not be told apart; the quaternary name
+       stays because the markup uses it. Pure white is absent: it adds glare, not
+       legibility. */
+    --ink:           #E1E7F0;   /* 11.5:1 */
+    --ink-secondary: #C6CEDB;   /* 9.0:1 */
+    --ink-tertiary:  #B0B9C6;   /*  7.2:1 */
+    --ink-quaternary: var(--ink-tertiary);
 
-    /* Semantic — each carries a claim, never decoration. Muted, not vivid:
-       the previous set was the stock Tailwind-500 ramp (#10B981/#EF4444/
-       #F59E0B), which is tuned to pop on marketing pages and reads as a
-       crypto dashboard on a dense grid. These are desaturated toward the
-       institutional register while still clearing AA on every surface.
-       Accent is the ONE interactive/brand colour (nav, primary actions,
-       emphasis, links, focus). Amber is CAUTION ONLY — never brand. */
-    --accent:        #4C7DF0;   /* Cobalt  — primary / interactive   4.9:1 */
-    --long:          #2CA36B;   /* Green   — positive / bullish      5.9:1 */
-    --short:         #DD5A5A;   /* Red     — negative / bearish      5.1:1 */
-    --caution:       #D79A3C;   /* Amber   — caution / warning ONLY  7.7:1 */
-    --system:        #4E9FC4;   /* Steel   — informational tone      6.3:1 */
-    --neutral:       #7E8797;   /* Slate   — neutral / muted         5.2:1 */
+    /* Semantic — each carries a claim, never decoration. Light and soft, as small
+       coloured text on a dark ground needs the light; ratios on surface-2. Green leans
+       to teal and red to coral, which keeps them further apart for a colour-blind
+       reader. The system's tone IS the accent: two blues were not told apart. */
+    --accent:        #9DBDF9;   /* Blue    — primary / interactive   7.5:1 */
+    --long:          #5CDDBB;   /* Green   — positive / bullish      8.5:1 */
+    --short:         #F4A39C;   /* Red     — negative / bearish      7.2:1 */
+    --caution:       #F0C766;   /* Amber   — caution / warning ONLY  8.9:1 */
+    --system:        var(--accent);
+    --neutral:       var(--ink-tertiary);
 
     /* Tinted fills. Deliberately faint: a tint marks a region, a border
        delimits it, and the text on top must stay the brightest thing there. */
-    --accent-fill:   rgba(76, 125, 240, 0.10);
-    --long-fill:     rgba(44, 163, 107, 0.10);
-    --short-fill:    rgba(221, 90, 90, 0.10);
-    --caution-fill:  rgba(215, 154, 60, 0.10);
-    --system-fill:   rgba(78, 159, 196, 0.10);
-    --accent-edge:   rgba(76, 125, 240, 0.34);
-    --long-edge:     rgba(44, 163, 107, 0.32);
-    --short-edge:    rgba(221, 90, 90, 0.32);
-    --caution-edge:  rgba(215, 154, 60, 0.32);
-    --system-edge:   rgba(78, 159, 196, 0.30);
+    --accent-fill:  rgba(157, 189, 249, 0.07);
+    --long-fill:    rgba(92, 221, 187, 0.07);
+    --short-fill:   rgba(244, 163, 156, 0.07);
+    --caution-fill: rgba(240, 199, 102, 0.07);
+    --system-fill:  rgba(157, 189, 249, 0.07);
+    --accent-edge:  rgba(157, 189, 249, 0.34);
+    --long-edge:    rgba(92, 221, 187, 0.34);
+    --short-edge:   rgba(244, 163, 156, 0.34);
+    --caution-edge: rgba(240, 199, 102, 0.34);
+    --system-edge:  rgba(157, 189, 249, 0.34);
 
     /* Structure */
-    --line:          rgba(255, 255, 255, 0.07);
-    --line-strong:   rgba(255, 255, 255, 0.13);
-    --line-faint:    rgba(255, 255, 255, 0.035);
+    --line:          rgba(255, 255, 255, 0.14);
+    --line-strong:   rgba(255, 255, 255, 0.24);
+    --line-faint:    rgba(255, 255, 255, 0.07);
 
     /* Elevation — used sparingly; borders carry most of the elevation work. */
     --shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.24);
@@ -149,15 +145,16 @@
     --mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-    --fs-3xs: 0.5625rem;  /*  9px — micro labels, eyebrows */
-    --fs-2xs: 0.625rem;   /* 10px — table headers, chips */
-    --fs-xs:  0.6875rem;  /* 11px — dense metadata */
-    --fs-sm:  0.75rem;    /* 12px — secondary body */
-    --fs-md:  0.8125rem;  /* 13px — BODY */
-    --fs-lg:  0.9375rem;  /* 15px — section titles */
-    --fs-xl:  1.1875rem;  /* 19px — card values */
-    --fs-2xl: 1.5rem;     /* 24px — display values */
-    --fs-3xl: 2rem;       /* 32px — largest display value */
+    /* Two names a size where two old steps met: 9 and 10 are 12, 11 and 12 are 14. */
+    --fs-3xs: 0.75rem;    /* 12px — capital labels, eyebrows */
+    --fs-2xs: 0.75rem;    /* 12px — table headers, chips */
+    --fs-xs:  0.875rem;   /* 14px — data, notes */
+    --fs-sm:  0.875rem;   /* 14px — data, notes */
+    --fs-md:  1rem;       /* 16px — BODY, prose */
+    --fs-lg:  1.125rem;   /* 18px — section titles */
+    --fs-xl:  1.25rem;    /* 20px — card values */
+    --fs-2xl: 1.5rem;     /* 24px — hero secondary */
+    --fs-3xl: 2rem;       /* 32px — hero signal */
 
     /* Space — 4px base. Every gap is a multiple; no odd values. */
     --s1: 0.25rem;  --s2: 0.5rem;   --s3: 0.75rem;  --s4: 1rem;
@@ -176,7 +173,7 @@
        rerun is content you have to wait for twice. */
     /* Crosshair. Transient and on demand, so it may sit above the grid's
        weight without competing with the data. */
-    --spike: rgba(139, 149, 166, 0.45);
+    --spike: rgba(176, 185, 198, 0.5);
 
     --motion-fast:     120ms;   /* hover, colour, border */
     --motion-base:     160ms;   /* selection, panel state */
@@ -201,9 +198,9 @@
        tokenised fills and edges like every other one — it was the only hue
        whose tints were inlined as raw rgba(), which is why it was also the
        only hue that did not follow the Paper theme. */
-    --violet:        #9B8FD4;
-    --violet-fill:   rgba(155, 143, 212, 0.10);
-    --violet-edge:   rgba(155, 143, 212, 0.32);
+    --violet:        #BDB2EE;
+    --violet-fill:   rgba(189, 178, 238, 0.10);
+    --violet-edge:   rgba(189, 178, 238, 0.32);
     --border: var(--line);    --border-subtle: var(--line-faint);
     --data: var(--mono);      --display: var(--sans);
     --sp-1: var(--s1); --sp-2: var(--s2); --sp-3: var(--s3); --sp-4: var(--s4);
@@ -239,16 +236,12 @@
     outline-offset: 2px;
     border-radius: var(--r-sm);
 }
-/* …except the selectbox's own input, which is a 2px-wide type-to-search field
-   BaseWeb hides beside the value. A 2px ring with a 2px offset around a 2px x
-   22px box is not a focus indicator, it is a blue pill floating next to the
-   text — which is exactly what it looked like. Focus is not lost: the control
-   around it takes the accent border on `:focus-within`, so the keyboard user
-   still sees where they are, on a box they can actually see. */
-.stApp .stSelectbox input:focus-visible,
-.stApp .stSelectbox input:focus {
-    outline: none !important;
-}
+/* …except the typing field inside a list, single or multiple: BaseWeb keeps it 2px wide beside the
+   values, and a ring round that is a blue pill floating in the box. The box itself takes the accent
+   border on `:focus-within`, so the place is still marked, once. The multiple one had been missed. */
+.stApp [data-baseweb="select"] input:is(:focus, :focus-visible) { outline: none !important; }
+/* A slider's handle had two: Streamlit's halo, in the Slate accent on Paper too, inside the ring. */
+.stApp [data-testid="stSlider"] [role="slider"]:is(:focus, :focus-visible) { box-shadow: none !important; }
 
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -267,8 +260,9 @@
    3 · TICKER TAPE
    The one element that moves, because a tape is a thing that moves. Two
    identical halves scroll as one track and the animation resets at -50%,
-   so the loop is seamless without JavaScript. Hovering pauses it — a
-   number you cannot stop to read is decoration, not data.
+   so the loop is seamless without JavaScript. Hovering pauses it, and so
+   does its button, which is all that touch and the keyboard have (WCAG 2.2.2
+   names stock tickers). The button is a <details>: open is paused.
    ───────────────────────────────────────────────────────────────────────── */
 .ticker {
     position: relative;
@@ -276,7 +270,7 @@
     background: var(--surface-1);
     border-block: 1px solid var(--line);
     margin: 0 0 var(--s5);
-    height: 30px;
+    height: 34px;
     display: flex;
     align-items: center;
     contain: content;
@@ -287,7 +281,7 @@
     z-index: 2; pointer-events: none;
 }
 .ticker::before { left: 0;  background: linear-gradient(90deg, var(--surface-1), transparent); }
-.ticker::after  { right: 0; background: linear-gradient(270deg, var(--surface-1), transparent); }
+.ticker::after  { right: 44px; background: linear-gradient(270deg, var(--surface-1), transparent); }
 
 .tt-track {
     display: flex;
@@ -297,8 +291,19 @@
     animation: tt-scroll var(--tt-duration, 90s) linear infinite;
     padding-left: var(--s6);
 }
-.ticker:hover .tt-track,
-.ticker:focus-within .tt-track { animation-play-state: paused; }
+@media (hover: hover) { .ticker:hover .tt-track { animation-play-state: paused; } }
+.tt-copy { display: contents; }
+.ticker:has(> .tt-hold[open]) .tt-track { animation-play-state: paused; }
+.tt-hold { position: absolute; inset: 0 0 0 auto; z-index: 3; background: var(--surface-1); border-left: 1px solid var(--line); }
+.tt-hold summary {
+    list-style: none; cursor: pointer; width: 44px; height: 100%; display: grid; place-items: center;
+    color: var(--ink-tertiary); transition: color var(--motion-fast) var(--ease-standard);
+}
+.tt-hold summary::-webkit-details-marker { display: none; }
+.tt-hold summary:hover { color: var(--ink); }
+.tt-hold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.tt-hold summary::before { content: ""; width: 10px; height: 12px; border: solid currentColor; border-width: 0 3px; }
+.tt-hold[open] summary::before { width: 0; height: 0; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
 
 @keyframes tt-scroll {
     from { transform: translate3d(0, 0, 0); }
@@ -369,14 +374,22 @@
    window control moved into the chart panels — so the bar is always a closed
    block. Kept as a no-op guard in case a future strip returns. */
 .command-bar.open { border-radius: var(--r-lg); margin-bottom: var(--s4); }
-.command-bar .cb-left {
-    display: flex; align-items: center; gap: var(--s4);
-    min-width: 0; flex-wrap: wrap;
+/* TWO BANDS, EVERY PART WITH ITS OWN PLACE. The head says what this is, its value and its
+   status; the facts are a row of cells under it. They share one line only when both fit whole
+   (`.cb-in` wraps between the two and nowhere else). It was one wrapping line: on a tablet and a
+   phone each part dropped wherever the room ran out, its divider with it. Widths are the bar's
+   own (container), so an open rail counts. Every part draws its top and left hairline and the
+   bar clips the outer ones, so a divider is only ever between two things. */
+.command-bar { container: cb / inline-size; padding: 0; overflow: hidden; display: block; }
+.command-bar .cb-in { display: flex; flex-wrap: wrap; }
+.command-bar .cb-head {
+    flex: 999 1 auto; min-width: 0; margin: -1px 0 0 -1px;
+    display: flex; align-items: stretch;
+    border: solid var(--line); border-width: 1px 0 0 1px;
 }
-.command-bar .cb-brand {
-    display: flex; flex-direction: column; gap: 1px;
-    padding-right: var(--s4); border-right: 1px solid var(--line);
-}
+.command-bar .cb-head > * { padding: var(--s3) var(--s4); min-width: 0; }
+.command-bar .cb-head > * + *:not(.cb-status) { border-left: 1px solid var(--line); }
+.command-bar .cb-brand { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .command-bar .cb-brand .mark {
     font-family: var(--sans); font-weight: 700; font-size: var(--fs-sm);
     color: var(--ink); letter-spacing: 0.06em; text-transform: uppercase;
@@ -386,59 +399,64 @@
 .command-bar .cb-brand .sub {
     font-family: var(--mono); font-size: var(--fs-3xs);
     color: var(--ink-quaternary); text-transform: uppercase; letter-spacing: 0.14em;
-    line-height: 1;
+    line-height: 1.3;
 }
-/* Instrument identity: micro-label above, symbol below — so the eye can find
-   the symbol on the same baseline on every page regardless of name length. */
-.command-bar .cb-instrument {
-    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+.command-bar .cb-instrument { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.command-bar .cb-instrument .eyebrow, .command-bar .cb-meta .k {
+    font-family: var(--mono); font-size: var(--fs-3xs); font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-quaternary);
+    line-height: 1.2;
 }
-.command-bar .cb-instrument .eyebrow {
-    font-family: var(--mono); font-size: var(--fs-3xs); font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.16em; color: var(--ink-quaternary);
-    line-height: 1;
-}
+/* The name is never cut: it takes a second line if it must. */
 .command-bar .cb-instrument .sym {
-    font-family: var(--mono);
-    font-size: var(--fs-md); font-weight: 700; color: var(--ink);
-    letter-spacing: -0.01em; line-height: 1.15;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34ch;
+    font-family: var(--mono); font-size: var(--fs-md); font-weight: 700; color: var(--ink);
+    letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere;
 }
-/* The quote — price and change read as one unit, right-aligned to each
-   other so the change never drifts as the price gains a digit. */
 .command-bar .cb-quote {
-    display: flex; align-items: baseline; gap: var(--s3);
-    padding-left: var(--s4); border-left: 1px solid var(--line);
-    font-family: var(--mono);
+    display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 var(--s3);
+    font-family: var(--mono); white-space: nowrap;
 }
 .command-bar .cb-quote .px {
-    font-size: var(--fs-lg); font-weight: 600; color: var(--ink);
-    letter-spacing: -0.02em;
+    font-size: var(--fs-xl); font-weight: 600; color: var(--ink); letter-spacing: -0.02em; line-height: 1.2;
 }
 .command-bar .cb-quote .chg { font-size: var(--fs-sm); font-weight: 700; }
 .command-bar .cb-quote .chg.up   { color: var(--long); }
 .command-bar .cb-quote .chg.down { color: var(--short); }
 .command-bar .cb-quote .chg.flat { color: var(--ink-tertiary); }
-.command-bar .cb-right {
-    display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap;
+/* The status belongs to the name, so it is always in the head's right corner. */
+.command-bar .cb-status { margin-left: auto; align-self: center; }
+.command-bar .cb-head > :is(.cb-brand, .cb-quote, .cb-status) { flex: none; }
+.command-bar .cb-facts {
+    flex: 1 1 auto; min-width: 0; margin: -1px 0 0 -1px; overflow: hidden;
+    display: grid; grid-auto-flow: column; grid-auto-columns: auto;
+    border: solid var(--line); border-width: 1px 0 0 1px;
 }
-/* Each meta pair is its own labelled column with a hairline between, so
-   "WINDOW 6M HORIZON 21D" cannot read as one run of text. At the 12px gap
-   this used before, the label of the next pair sat closer to the value of
-   the previous one than to its own. */
 .command-bar .cb-meta {
-    display: flex; flex-direction: column; gap: 2px; text-align: right;
-    font-family: var(--mono); white-space: nowrap;
+    display: flex; flex-direction: column; gap: 4px;
+    margin: -1px 0 0 -1px; padding: var(--s3) var(--s4); min-width: 0;
+    border: solid var(--line); border-width: 1px 0 0 1px; font-family: var(--mono);
 }
-.command-bar .cb-meta + .cb-meta {
-    padding-left: var(--s5); border-left: 1px solid var(--line);
+.command-bar .cb-meta .v { font-size: var(--fs-xs); color: var(--ink); font-weight: 500; line-height: 1.35; }
+/* The rail names the app; below this the bar has no room to say it twice. */
+@container cb (max-width: 760px) {
+    .command-bar .cb-brand { display: none; }
+    .command-bar .cb-brand + * { border-left: 0 !important; }
 }
-.command-bar .cb-meta .k {
-    font-size: var(--fs-3xs); text-transform: uppercase; letter-spacing: 0.14em;
-    color: var(--ink-quaternary); line-height: 1;
-}
-.command-bar .cb-meta .v {
-    font-size: var(--fs-xs); color: var(--ink-secondary); font-weight: 500; line-height: 1.3;
+/* Too narrow for one row of cells: two to a row, and of an odd number the first takes both. */
+@container cb (max-width: 440px) { .command-bar .cb-facts:has(> :nth-child(3)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .command-bar .cb-facts:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; } }
+@container cb (max-width: 500px) { .command-bar .cb-facts:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container cb (max-width: 660px) { .command-bar .cb-facts:has(> :nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .command-bar .cb-facts:has(> :nth-child(5):last-child) > :first-child { grid-column: 1 / -1; } }
+@container cb (max-width: 800px) { .command-bar .cb-facts:has(> :nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container cb (max-width: 500px) { .command-bar .cb-facts:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* A phone: the name and its status, then the value under the name. A status too long to stand
+   beside the name takes a line of its own. */
+@container cb (max-width: 520px) {
+    .command-bar .cb-head { flex-wrap: wrap; align-items: flex-start; }
+    .command-bar .cb-instrument { flex: 1 1 10.5rem; }
+    .command-bar .cb-status { margin-left: 0; align-self: flex-start; }
+    .command-bar .cb-head > .cb-quote { flex: 1 0 100%; order: 3; padding-top: 0; border-left: 0; }
 }
 
 /* ── Toolbar strip ────────────────────────────────────────────────────────
@@ -487,7 +505,6 @@
     align-self: stretch !important; height: auto !important;
     display: flex !important; align-items: center !important;
 }
-[class*="st-key-panelrow-"] [data-testid="stButtonGroup"] { width: fit-content; }
 /* Streamlit wraps markdown in two more boxes, and one of them collapses to
    zero height no matter what the container above it does — stretch the
    container and the collapse simply moves down a level. `display: contents`
@@ -575,11 +592,11 @@
 /* Every kind, not just the two the rail happens to emit today — a component
    that only dresses the states currently in use is a component that renders
    an unstyled box the first time a new one appears. */
-.notice.info    { background: var(--system-fill); }
-.notice.warning { background: var(--caution-fill); }
-.notice.danger  { background: var(--short-fill); }
-.notice.success { background: var(--long-fill); }
-.notice.accent  { background: var(--accent-fill); }
+.notice.info    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1); }
+.notice.warning { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1); }
+.notice.danger  { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1); }
+.notice.success { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1); }
+.notice.accent  { background: linear-gradient(var(--accent-fill), var(--accent-fill)) var(--surface-1); }
 .notice.info    .n-title { color: var(--system); }
 .notice.warning .n-title { color: var(--caution); }
 .notice.danger  .n-title { color: var(--short); }
@@ -810,16 +827,10 @@
 .section-hdr .desc {
     grid-row: 2; grid-column: 2;
     margin: 0;
-    font-family: var(--sans); font-size: var(--fs-sm);
-    line-height: 1.55; color: var(--ink-tertiary); max-width: 92ch;
+    font-family: var(--sans); font-size: var(--fs-md);
+    line-height: 1.5; color: var(--ink-secondary); text-wrap: pretty; max-width: 58ch;   /* about 70 letters: a ch is a zero, wider than most */
 }
-/* Accents tint only the icon. A coloured heading competes with the data. */
-.section-hdr.accent  .icon { color: var(--accent);  border-color: var(--accent-edge);  background: var(--accent-fill); }
-.section-hdr.cyan    .icon { color: var(--system);  border-color: var(--system-edge);  background: var(--system-fill); }
-.section-hdr.emerald .icon { color: var(--long);    border-color: var(--long-edge);    background: var(--long-fill); }
-.section-hdr.rose    .icon { color: var(--short);   border-color: var(--short-edge);   background: var(--short-fill); }
-.section-hdr.amber   .icon { color: var(--caution); border-color: var(--caution-edge); background: var(--caution-fill); }
-.section-hdr.violet  .icon { color: var(--violet);  border-color: var(--violet-edge); background: var(--violet-fill); }
+/* The icon is grey whatever `accent` the page passes: green on "Crossover Log" claimed a gain. */
 
 /* `.section-gap` deleted with the helper that emitted it — see the section
    rhythm contract above for why a spacer element cannot coexist with a
@@ -883,7 +894,7 @@
 .card-icon svg { width: 11px; height: 11px; }
 .metric-card .label {
     font-family: var(--mono); font-size: var(--fs-3xs); font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.14em;
+    text-transform: uppercase; letter-spacing: 0.03em;   /* close: five to a row must stay on one line */
     color: var(--ink-quaternary); display: block; margin-bottom: var(--s3);
 }
 .metric-card h2, .metric-card .value {
@@ -965,11 +976,11 @@
     font-family: var(--sans); font-size: var(--fs-sm);
     line-height: 1.65; color: var(--ink-secondary);
 }
-.interp-card.success { background: var(--long-fill); }
-.interp-card.danger  { background: var(--short-fill); }
-.interp-card.warning { background: var(--caution-fill); }
-.interp-card.info    { background: var(--system-fill); }
-.interp-card.accent  { background: var(--accent-fill); }
+.interp-card.success { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1); }
+.interp-card.danger  { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1); }
+.interp-card.warning { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1); }
+.interp-card.info    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1); }
+.interp-card.accent  { background: linear-gradient(var(--accent-fill), var(--accent-fill)) var(--surface-1); }
 .interp-card.success .interp-title { color: var(--long); }
 .interp-card.danger  .interp-title { color: var(--short); }
 .interp-card.warning .interp-title { color: var(--caution); }
@@ -978,11 +989,11 @@
 
 /* warning-box / info-box: title+content (warning-box) or h4+p (info-box). */
 .warning-box, .info-box { display: flex; gap: var(--s3); align-items: flex-start; }
-.warning-box { background: var(--caution-fill); }
+.warning-box { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1); }
 .warning-box .icon {
     flex: none; width: 18px; height: 18px; border-radius: 50%; margin-top: 1px;
-    background: var(--caution-fill); border: 1px solid var(--caution-edge);
-    color: var(--caution); font-family: var(--mono); font-weight: 800; font-size: 11px;
+    background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1); border: 1px solid var(--caution-edge);
+    color: var(--caution); font-family: var(--mono); font-weight: 800; font-size: var(--fs-3xs);
     display: flex; align-items: center; justify-content: center;
 }
 .warning-box .icon::before { content: "!"; }
@@ -994,13 +1005,13 @@
     margin: 0; font-family: var(--sans); font-size: var(--fs-sm);
     line-height: 1.6; color: var(--ink-secondary);
 }
-.info-box         { background: var(--system-fill); }
-.info-box.cyan    { background: var(--system-fill); }
-.info-box.amber   { background: var(--caution-fill); }
-.info-box.emerald { background: var(--long-fill); }
-.info-box.rose    { background: var(--short-fill); }
-.info-box.violet  { background: var(--violet-fill); }
-.info-box.accent  { background: var(--accent-fill); }
+.info-box         { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1); }
+.info-box.cyan    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1); }
+.info-box.amber   { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1); }
+.info-box.emerald { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1); }
+.info-box.rose    { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1); }
+.info-box.violet  { background: linear-gradient(var(--violet-fill), var(--violet-fill)) var(--surface-1); }
+.info-box.accent  { background: linear-gradient(var(--accent-fill), var(--accent-fill)) var(--surface-1); }
 
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -1054,7 +1065,7 @@
 }
 .empty-state .es-body {
     font-family: var(--sans); font-size: var(--fs-sm); line-height: 1.65;
-    color: var(--ink-tertiary); max-width: 72ch; margin-top: var(--s2);
+    color: var(--ink-secondary); max-width: 58ch; margin-top: var(--s2);
 }
 .empty-state .es-action {
     display: inline-block; margin-top: var(--s4);
@@ -1394,10 +1405,8 @@
 .rail-readout .v.caution{ color: var(--caution); }
 
 /* Streamlit's native multipage nav (st.navigation/st.Page), restyled. */
-[data-testid="stSidebarNav"] {
-    padding-top: var(--s3);
-    border-top: 1px solid var(--line);
-}
+/* No line of its own: the brand band above ends in one, and the two drew 1px apart. */
+[data-testid="stSidebarNav"] { padding-top: calc(var(--s3) + 1px); }
 [data-testid="stSidebarNavItems"] { gap: 1px; }
 [data-testid="stNavSectionHeader"] {
     font-family: var(--mono) !important; font-size: var(--fs-3xs) !important; font-weight: 700 !important;
@@ -1963,11 +1972,11 @@
 }
 [data-testid="stBaseButton-primary"],
 .stButton > button[kind="primary"] {
-    background: var(--accent); color: #FFFFFF; border-color: var(--accent);
+    background: var(--accent-solid); color: #FFFFFF; border-color: var(--accent-solid);
 }
 [data-testid="stBaseButton-primary"]:hover,
 .stButton > button[kind="primary"]:hover {
-    background: #3D6BDC; border-color: #3D6BDC; color: #FFFFFF;
+    background: var(--accent-solid); border-color: var(--accent-solid); color: #FFFFFF;
 }
 [data-testid^="stBaseButton"]:disabled,
 .stButton > button:disabled, .stButton > button:disabled:hover {
@@ -2325,7 +2334,7 @@
 }
 /* MENU ROWS MUST NOT PAINT THEIR OWN GROUND.
    .streamlit/config.toml is STATICALLY dark (base="dark",
-   secondaryBackgroundColor=#0F1217) and cannot know about Paper — it exists
+   secondaryBackgroundColor=#1C2025) and cannot know about Paper — it exists
    for native controls that read Streamlit's theme system instead of our CSS
    variables, and the main menu is one of them. The result on Paper was our
    white popover shell with Streamlit's near-black pills painted inside it, and
@@ -2500,7 +2509,7 @@
 .panel-hdr .ph-right {
     display: flex; align-items: center; gap: var(--s3);
     font-family: var(--mono); font-size: var(--fs-2xs); color: var(--ink-quaternary);
-    margin-left: auto;
+    white-space: nowrap;
 }
 .panel-foot {
     padding: var(--s2) var(--s4) var(--s3);
@@ -2537,7 +2546,7 @@
    `spikecolor` was never wrong. Measured mid-hover, the two lines were
 
        stroke=rgb(255,255,255)        width=3px  dash=none      <- the halo
-       stroke=rgba(139,149,166,0.22)  width=1px  dash=3px,3px   <- the spike
+       stroke=rgba(176,185,198,0.22)  width=1px  dash=3px,3px   <- the spike
 
    Rather than try to tell them apart — they share a class, and DOM order or
    stroke-width would both be brittle — style BOTH identically. Two identical
@@ -2662,10 +2671,10 @@
 [data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"] :is(p, li) {
     font-family: var(--sans) !important; font-size: var(--fs-sm) !important; line-height: 1.6 !important;
 }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"])   { background: var(--short-fill) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: var(--caution-fill) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"])    { background: var(--system-fill) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: var(--long-fill) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"])   { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"])    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1) !important; }
 /* The icon is muted and inherits the severity colour, rather than arriving
    as a filled glyph two weights heavier than every other icon on screen. */
 [data-testid="stAlertDynamicIcon"] {
@@ -2738,8 +2747,8 @@
    ink so faint it has to be hunted for. */
 .lede-body {
     margin-top: var(--s5);
-    font-family: var(--sans); font-size: var(--fs-md); line-height: 1.75;
-    color: var(--ink-tertiary); max-width: 82ch;
+    font-family: var(--sans); font-size: var(--fs-md); line-height: 1.65;
+    color: var(--ink-secondary); max-width: 58ch;
 }
 .lede-cta {
     margin-top: var(--s5); padding-top: var(--s4);
@@ -2922,7 +2931,6 @@
     .command-bar { position: static; }
     /* The mark is the first thing to go — the tab title already says PRAGYAM,
        and the instrument does not. */
-    .command-bar .cb-brand { display: none; }
 }
 
 /* ── Touch ────────────────────────────────────────────────────────────────
@@ -2952,16 +2960,37 @@
     /* A hover-only affordance is unreachable here, so the panel's chart
        toolbar stays visible instead of appearing on hover. */
     [class*="st-key-panel-"] .js-plotly-plot .modebar { opacity: 1 !important; }
+    /* A finger needs 44px, and a toolbar that size covered the plot's top: it has a row of its own. */
+    [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.stPlotlyChart) { padding-top: 46px !important; }
+    [class*="st-key-panel-"] .js-plotly-plot { overflow: visible !important; }   /* Plotly clips at its own edge */
+    [class*="st-key-panel-"] .modebar-container { top: -42px !important; }
+    .js-plotly-plot .modebar { white-space: nowrap; }
+    .js-plotly-plot .modebar-group { padding: 0 !important; }
+    .js-plotly-plot .modebar-btn {
+        display: inline-grid !important; place-items: center; padding: 0 !important;
+        width: clamp(34px, 11vw, 44px) !important; height: 44px !important;
+    }
+}
+/* The window control stays on one line on a phone: eight choices share the row. */
+@media (max-width: 480px) {
+    [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> [data-testid="stButtonGroup"]) { width: 100% !important; flex: 1 1 100% !important; }
+    [class*="st-key-panel-"] [data-testid="stButtonGroup"], [class*="st-key-panel-"] [data-testid="stButtonGroup"] > div { width: 100% !important; max-width: none !important; flex-wrap: nowrap !important; }
+    [class*="st-key-panel-"] [data-testid="stButtonGroup"] button { flex: 1 1 auto !important; min-width: 0 !important; padding-inline: 2px !important; letter-spacing: 0 !important; }
+}
+/* A device set to more contrast gets it: the greys go to full ink and every line to the strong one. */
+@media (prefers-contrast: more) {
+    :root:root {
+        --ink-secondary: var(--ink); --ink-tertiary: var(--ink);
+        --line: var(--ink-tertiary); --line-strong: var(--ink); --line-faint: var(--line-strong);
+    }
 }
 
 @media (max-width: 720px) {
     .stTabs [data-baseweb="tab-list"] { gap: var(--s3); overflow-x: auto; }
-    .ticker { height: 26px; }
+    .ticker { height: 34px; }
     /* Quote drops its divider and wraps under the symbol rather than
        shrinking; a price is the last thing that should get smaller. */
-    .command-bar .cb-quote { padding-left: 0; border-left: none; }
-    .command-bar .cb-right { width: 100%; justify-content: space-between; }
-    .command-bar .cb-meta { text-align: left; }
+    .notice { grid-template-columns: 1fr; gap: var(--s1); }
     /* The window control keeps full width and scrolls rather than
        compressing its segments past a tappable size. */
     .st-key-toolbar [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; overflow-x: auto; }
@@ -2983,6 +3012,7 @@
     /* The tape stops and becomes a scrollable strip rather than a blur. */
     .tt-track { animation: none !important; }
     .ticker { overflow-x: auto; }
+    .tt-hold { display: none; }
     /* The skeleton keeps its SHAPE — it is the layout placeholder, and the
        shimmer was only ever the "still working" part of the message. */
     .skeleton::after { animation: none !important; }
@@ -3069,6 +3099,12 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
 .stDateInput [data-baseweb="input"],
 .stTextInput input { border-color: var(--line-strong) !important; }
 .stSelectbox [data-baseweb="select"] svg { color: var(--ink-quaternary) !important; }
+/* An empty multiselect's "Choose options" is a bare div: it kept Streamlit's face and its near-white ink, 1.1:1 on Paper. */
+[data-testid="stMultiSelect"] [data-baseweb="select"] div:not(:has(*)):not([data-baseweb="tag"] *) {
+    color: var(--ink-tertiary) !important; font-family: var(--mono) !important; font-size: var(--fs-xs) !important;
+}
+/* A menu may be wider than its field: in the rail "Valuation & Volatility · 5" lost its end. */
+[data-testid="stSelectboxVirtualDropdown"] { min-width: min(17rem, 90vw); }
 
 /* Portalled overlays. BaseWeb renders these at the document root, so they
    inherit nothing from the app and every one of their four or five nested
@@ -3147,19 +3183,31 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
    untappable). The row wraps; the header shrinks and wraps its own text, and
    the control drops to its own line, still on the right. */
 [class*="st-key-panelrow-"] { flex-wrap: wrap !important; row-gap: var(--s2) !important; }
+/* Beside the words when all of it fits on one line; otherwise a line of its own, the whole of it.
+   The header takes the spare room (999 to 1) while they share a line, so the control stays its
+   natural size there and fills its own line when it has one. */
 [class*="st-key-panelrow-"] > [data-testid="stElementContainer"]:has(.panel-hdr) {
-    flex: 1 1 auto !important; min-width: 0 !important;
+    flex: 999 1 auto !important; min-width: 0 !important; max-width: 100% !important;
 }
+[class*="st-key-panelrow-"] > [data-testid="stElementContainer"]:has(.panel-hdr) .panel-hdr { flex: 1 1 auto; min-width: 0; }
+[class*="st-key-panelrow-"] > [data-testid="stElementContainer"]:has(.panel-hdr) .ph-left { flex: 1 1 auto; }
+[class*="st-key-panelrow-"] > [data-testid="stElementContainer"]:has(.panel-hdr) .panel-hdr { flex-wrap: nowrap; }
 [class*="st-key-panelrow-"] > [data-testid="stElementContainer"]:not(:has(.panel-hdr)) {
-    margin-left: auto !important;
+    flex: 1 1 auto !important; max-width: 100% !important;
 }
+[class*="st-key-panelrow-"] [data-testid="stButtonGroup"],
+[class*="st-key-panelrow-"] [data-testid="stButtonGroup"] > div { width: 100% !important; max-width: none !important; }
+[class*="st-key-panelrow-"] [data-testid="stButtonGroup"] button { flex: 1 1 auto !important; }
 
 /* The rail's tagline was one line with an ellipsis and lost its last word at
    every width ("… PORTFOLIO LE…"). The 64px brand band holds two lines. */
 [data-testid="stSidebar"] .nav-brand .tagline {
     white-space: normal !important; overflow: visible !important;
-    text-overflow: clip !important; line-height: 1.35;
+    text-overflow: clip !important; line-height: 1.25;
+    letter-spacing: 0.04em; margin-top: 1px;
 }
+[data-testid="stSidebar"] .nav-brand .mark { line-height: 1.2; }
+[data-testid="stSidebar"] .nav-brand .tagline span { display: inline; }   /* it wraps at any word: whole phrases took a third line, and the name was cut */
 /* Page names in the rail were cut with an ellipsis on the 200px iPad rail
    ("Record Transac…", "Configurat…"). They wrap instead. */
 [data-testid="stSidebarNavLink"] { height: auto !important; }
@@ -3171,7 +3219,6 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
 /* The instrument chip clips at overflow: hidden with a 1.15 line box, which
    cut 2px off the tops of its capitals. Two pixels of room inside the clip,
    given back outside it, so the bar keeps its height. */
-.command-bar .cb-instrument .sym { padding-block: 2px; margin-block: -2px; }
 
 /* A slider's min/max labels appear on hover in the NATIVE theme's text colour
    (near-white at 60%) — invisible on Paper. Its value takes the accent. */
@@ -3281,7 +3328,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
    mono label, 600, uppercase, the app's 6px radius. Hover keeps each
    appearance's own darker accent; `:not(:hover)` leaves it alone. */
 html body [data-testid^="stBaseButton-primary"]:not(:hover):not(:disabled) {
-    background: var(--accent) !important; border-color: var(--accent) !important;
+    background: var(--accent-solid) !important; border-color: var(--accent-solid) !important;
 }
 html body [data-testid^="stBaseButton-primary"] {
     color: #FFFFFF !important;
@@ -3361,7 +3408,7 @@ html body [data-testid="stSidebar"] [data-testid^="stBaseButton"] { letter-spaci
    11px mono quotes), and a slider's value took Streamlit's. */
 .ticker .tt-sep { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-quaternary); }
 [data-testid="stSliderThumbValue"], [data-testid="stSliderThumbValue"] * { font-family: var(--mono) !important; font-size: var(--fs-xs) !important; }
-/* One widget label everywhere — the micro-label: 9px mono, 600, uppercase,
+/* One widget label everywhere — the micro-label: 12px mono, 600, uppercase,
    tracked. Four apps already used it; one used Streamlit's 14px sans and two
    used plain Inter in the rail. */
 [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {
@@ -3480,7 +3527,7 @@ html body [data-testid="stSidebar"] :is([data-testid="stBaseButton-primary"], [d
 
 /* ── Text entry writes in the page's ink ─────────────────────────────────────
    Streamlit's base theme is the dark one, and its inputs carry that theme's
-   text colour (#E6EAF1) into the parts our rules never named: the caret, and
+   text colour (#E1E7F0) into the parts our rules never named: the caret, and
    the characters typed into a select to filter it. On Paper's white fields both
    measured 1.2:1, so the blinking line all but vanished in every text, number
    and date field, and a search typed into "Select transaction" was near-white.
@@ -3590,7 +3637,7 @@ input, textarea { caret-color: var(--ink) !important; }
    shadows, the padding twice, and the words squeezed into 128px of a 204px tip. The words
    never took the rule's type either: they sit in Streamlit's markdown, which sets its own
    face and size (Source Sans, 14px), so a two-sentence hint stood 250px tall. The outer
-   box keeps the look; the inner div is a wrapper again; the words take the 10px mono note
+   box keeps the look; the inner div is a wrapper again; the words take the mono note
    tier the rule always asked for, and the markdown's negative bottom margin (which cancelled
    a paragraph margin the tip no longer has) goes, or the last line falls out of the box. */
 [data-baseweb="tooltip"] > div,
@@ -3635,6 +3682,14 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
    title wraps only when it alone is wider than the panel. An empty right-hand slot
    wrapped onto a row of its own and added 16px of empty band under the header. */
 .panel-hdr .ph-left { flex: 1 1 auto; flex-wrap: wrap; row-gap: var(--s1); }
+/* A line of phrases breaks at a dot, never inside a phrase that fits; the dot stays on the line it ends. */
+.phrase { display: inline-block; }
+/* The status keeps the right corner of the first line; the words give way and wrap beside it. It had
+   dropped to a line of its own at the right, between the words and the window control. Only where the
+   words would be left with less than 9rem does it go under them, at the left. */
+.panel-hdr:has(> .ph-right:not(:empty)) .ph-left { flex: 1 1 9rem; }
+.panel-hdr .ph-left:empty { flex: 1 1 0 !important; }
+.panel-hdr .ph-right { flex: none; max-width: 100%; flex-wrap: wrap; row-gap: var(--s1); }
 .panel-hdr .ph-title { flex: 0 1 auto; min-width: 0; }
 .panel-hdr .ph-context { flex: 1 1 14rem; min-width: 0; }
 .panel-hdr .ph-right:empty { display: none; }
@@ -3800,7 +3855,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 [data-baseweb="calendar"] :is(button:hover, [role="gridcell"]:hover > div) { background-color: var(--surface-2) !important; }
 [data-baseweb="calendar"] :is([aria-disabled="true"], [aria-disabled="true"] > div) { color: var(--ink-quaternary) !important; }
 [data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"])::after {
-    background-color: var(--accent) !important; border-color: var(--accent) !important;
+    background-color: var(--accent-solid) !important; border-color: var(--accent-solid) !important;
 }
 [data-baseweb="calendar"] [role="gridcell"]:is([aria-selected="true"], [aria-label^="Selected"]) > div {
     background-color: transparent !important; color: #FFFFFF !important;
@@ -3821,13 +3876,13 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
     border-left-width: 1px !important; border-left-color: var(--line) !important;
 }
 .hero-limit { border: 1px solid var(--line) !important; border-radius: var(--r-md, 6px); }
-.notice.warning, .warning-box, .hero-limit { background: color-mix(in srgb, var(--caution) 8%, var(--surface-1)); }
-.notice.info    { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)); }
-.notice.danger, .notice.error { background: color-mix(in srgb, var(--short) 8%, var(--surface-1)); }
+.notice.warning, .warning-box, .hero-limit { background: color-mix(in srgb, var(--caution) 7%, var(--surface-1)); }
+.notice.info    { background: color-mix(in srgb, var(--system) 7%, var(--surface-1)); }
+.notice.danger, .notice.error { background: color-mix(in srgb, var(--short) 7%, var(--surface-1)); }
 .notice.danger .n-title, .notice.error .n-title { color: var(--short); }
-.notice.success { background: color-mix(in srgb, var(--long) 8%, var(--surface-1)); }
+.notice.success { background: color-mix(in srgb, var(--long) 7%, var(--surface-1)); }
 .notice.success .n-title { color: var(--long); }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: color-mix(in srgb, var(--system) 7%, var(--surface-1)) !important; }
 [data-testid="stSidebar"] .notice { grid-template-columns: 1fr; gap: var(--s1); }
 
 /* ── A row of figures fills its row ───────────────────────────────────────────────
@@ -3870,7 +3925,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 @media (max-width: 640px) {
     [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card) { gap: var(--s3) !important; }
     [data-testid="stColumn"] .metric-card { padding: var(--s3); }
-    [data-testid="stColumn"] .metric-card .label { letter-spacing: 0.08em; margin-bottom: var(--s2); }
+    [data-testid="stColumn"] .metric-card .label { letter-spacing: 0.03em; margin-bottom: var(--s2); }
     [data-testid="stColumn"] .metric-card h2 { font-size: var(--fs-lg); }
 }
 
@@ -3884,7 +3939,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 [class*="st-key-footband-"] > [data-testid="stElementContainer"]:has(.foot-note) { flex: 1 1 20rem !important; min-width: 0 !important; width: auto !important; }
 [class*="st-key-footband-"] [data-testid="stMarkdownContainer"]:has(> .foot-note) { margin-bottom: 0 !important; }
 [class*="st-key-footband-"] > [data-testid="stElementContainer"] { align-self: center !important; }
-.foot-note { font-family: var(--mono); font-size: var(--fs-2xs); line-height: 1.6; color: var(--ink-tertiary); text-wrap: pretty; max-width: 100ch; }
+.foot-note { font-family: var(--mono); font-size: var(--fs-2xs); line-height: 1.6; color: var(--ink-tertiary); text-wrap: pretty; max-width: 76ch; }
 
 /* A form in its panel: the panel is the frame, so the form draws none of its own. */
 [class*="st-key-formbody-"] { padding: var(--s4) !important; gap: var(--s4) !important; }
@@ -3911,17 +3966,17 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 .said-warning { --said: var(--caution); }
 .said-success { --said: var(--long); }
 
-:root { --accent-solid: #436ED3; --accent-ink: #7199F6; }   /* Paper sets its own, in ui/theme.py */
+:root { --accent-solid: #2C52A8; --accent-ink: var(--accent); }   /* Paper sets its own, in ui/theme.py */
 /* A chip stands on a panel's own ground: on a header band its tint let the grey through, and "Oversold" read at 4.2:1.
    Words in the accent on the accent's tint take a lighter accent in Slate, for the same reason. */
-.chip-accent, .intel-method-pill { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 8%, var(--surface-1)); }
-.chip-success { background: color-mix(in srgb, var(--long) 8%, var(--surface-1)); }
-.chip-danger  { background: color-mix(in srgb, var(--short) 8%, var(--surface-1)); }
-.chip-warning { background: color-mix(in srgb, var(--caution) 8%, var(--surface-1)); }
-.chip-info    { background: color-mix(in srgb, var(--system) 8%, var(--surface-1)); }
+.chip-accent, .intel-method-pill { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); }
+.chip-success { background: color-mix(in srgb, var(--long) 7%, var(--surface-1)); }
+.chip-danger  { background: color-mix(in srgb, var(--short) 7%, var(--surface-1)); }
+.chip-warning { background: color-mix(in srgb, var(--caution) 7%, var(--surface-1)); }
+.chip-info    { background: color-mix(in srgb, var(--system) 7%, var(--surface-1)); }
 /* A name from the code, such as a setting, is in the data face, not Streamlit's own. */
 [data-testid="stAppViewContainer"] :is(code, pre) { font-family: var(--mono) !important; }
-/* White on the Slate accent read at 3.8:1; the button is a shade deeper than the accent it is named for. */
+/* White cannot be read on the light Slate accent; the button is the same blue, deep enough for it (7:1). */
 html body [data-testid^="stBaseButton-primary"]:not(:hover):not(:disabled),
 html body [data-testid^="stBaseButton-primary"]:hover:not(:disabled) { background: var(--accent-solid) !important; border-color: var(--accent-solid) !important; }
 /* A primary button with nothing to act on reads as off, in both appearances. */

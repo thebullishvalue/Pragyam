@@ -9,10 +9,11 @@ The twelve apps share one design system and one set of conventions. Owners keep 
 fidelity drifts. This skill finds the drift and fixes it, then releases the fix the way each app releases.
 
 - `reference/standards.md`: the rules, with the defects that set them, the settled exceptions (§12), the
-  December 2026 look every new page follows (§14 to §16), and what is still to be carried (§17).
+  December 2026 look every new page follows (§14 to §16), what is still to be carried (§17), and Clear Sight, the
+  newest colours, type and heads (§18, over the older rules where they differ).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
-- `scripts/sweep.js`: measures type, contrast, clipping, overflow and whole words at eleven widths.
+- `scripts/sweep.js`: measures type, contrast, clipping, overflow, whole words, the header and panel heads, and focus rings at eleven widths.
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
 - `scripts/walk.js`: full-height screenshots, number and text scans, every chart's hover.
 - `scripts/slice.py`, `scripts/measure.js`: cut screenshots to read; measure an alignment.
@@ -163,6 +164,13 @@ Drive the forms and dialogs with small Playwright scripts:
   - cut the source off, and open an empty book: is there a zero, an error, or a page with no way on?
   - on a phone, swipe from the middle of a chart; on a 1366×768 screen, look for the chart's dates;
   - read one figure in every place it appears.
+- **Look at the heads and the fields in use** (standards §18), at 1440, 1180, 834, 744, 390 and 320px. Every fault the owner found by eye was
+  in a state the scan had not reached:
+  - the main header with this app's longest name, longest status, and its fewest and most facts;
+  - each panel's head: with and without a control, and with a status alone;
+  - tap into every kind of field and look for a second ring, then empty a multiple-choice list and read its placeholder;
+  - open every menu (are the options whole?) and, with touch on, look for the chart's buttons;
+  - the rail before a run and after it.
 - Click inputs with `locator.evaluate(el => el.click())` on phones (the rail intercepts clicks).
 - Text in CSS uppercase reads uppercase in `innerText`: match case-insensitively.
 - For charts in `closest` hover mode, hover each mark directly (the walker does this).
@@ -242,6 +250,12 @@ copy it to all, on branches, and ask before main.
 - Interrupted Bash calls and auto-mode refusals of identical commands: re-run once.
 - A scanner that has never failed proves nothing: when you write or change one, run it on the version before
   the fix, or on a planted defect, and see it fail.
+- **A thing squeezed to nothing is cut, not hidden.** A check that skips elements of no width skipped a header's figures at
+  the very moment they were cut. Measure the text, not its box.
+- **Compare with the frame that shows, not the element itself.** A panel head that had grown past its panel had its own words
+  safely inside it, and the check passed.
+- **Test a shared part on the family's data, not one app's.** The header was laid out on seven shapes (none to six facts, long
+  names, long statuses) at thirteen widths; Arthagati's own data showed none of the faults that turned up.
 - A blank band in a screenshot is often a chart still drawing. Look again before reporting it.
 - **Two runs that agree can both be empty.** A comparison (turned against fresh, before against after) must check that
   both pages drew, or a dead server reads SAME.

@@ -47,10 +47,10 @@
 # section back here.
 [theme]
 base = "dark"
-primaryColor = "#4C7DF0"
-backgroundColor = "#0A0C10"
-secondaryBackgroundColor = "#0F1217"
-textColor = "#E6EAF1"
+primaryColor = "#9DBDF9"
+backgroundColor = "#0D1015"
+secondaryBackgroundColor = "#1C2025"
+textColor = "#E1E7F0"
 
 [client]
 # Streamlit's own toolbar (Deploy, the ⋮ menu) is not part of the product: "minimal" keeps

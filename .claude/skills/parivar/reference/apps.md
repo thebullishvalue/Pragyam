@@ -9,7 +9,7 @@ A session can reach only the repositories attached to it. Use `list_repos`, then
 |---|---|---|---|---|---|
 | Tattva | `tattva` | `streamlit run app.py` | `pytest -q` (tests/) | `core/config.py` | `version-X-` |
 | Nishkarsh | `Nishkarsh` | `streamlit run app.py` | `pytest -m "not slow" -q` (what CI runs) | `core/config.py` | `version-X-` |
-| Arthagati | `arthagati` | `streamlit run arthagati.py` | none (compile check) | `config.py` `VERSION      = "vX"` | `version-X-` |
+| Arthagati | `arthagati` | `streamlit run arthagati.py` | `python -m pytest` (synthetic sheet) | `config.py` `VERSION      = "vX"` | `version-X-` |
 | Vyāpti | `vyapti` | `streamlit run app.py` | `pytest -q` and `ruff check .` (CI on 3.10 and 3.13) | `breadth/__init__.py` `__version__` | `version-X-` |
 | Pragyam | `pragyam` | `streamlit run app.py` | `pytest -q tests` (one file; also compile-check) | `ui/theme.py` `VERSION="vX"` **and** `pyproject.toml` | `version-X-` |
 | Sanket | `sanket` | `streamlit run sanket.py` | `pytest -q` (tests/) | `sanket.py` `VERSION="vX"` | `version-X-` |
@@ -25,8 +25,7 @@ requests, so a branch push shows nothing until it lands. Sanket's and the Termin
 touches their code. Tattva, Vaaydo and Sanket also have scheduled data workflows, which commit to main by
 themselves: expect main to have moved, and rebase. Check a push with
 `gh api repos/thebullishvalue/<repo>/commits/<sha>/check-runs`.
-Arthagati has no tests: run `python -m py_compile` over every changed `.py` file and
-rely on the browser checks.
+Arthagati's `tests/test_sight.py` holds the Clear Sight rules (standards §18): carry it with the look.
 
 This table is a snapshot. If a file or command is not where it says, trust the repo and correct the table.
 

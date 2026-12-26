@@ -16,7 +16,7 @@ import pandas as pd
 import numpy as np
 
 from ui.theme import (chart_color, chart_layout, chart_rgba, diverging_scale,
-                      panel_bg, style_axes)
+                      panel_bg, style_axes, text_scale)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -37,7 +37,7 @@ class _LivePalette:
     Resolving on ``__getitem__`` keeps all ~20 call sites unchanged while making
     each of them theme-aware. Keys are semantic — ``accent`` is the system's own
     voice (the book, its targets, its cluster boundaries), ``emerald``/``rose``
-    are the risk-versus-capital claim, ``violet`` is the shadow book, ``cyan``
+    are the risk-versus-capital claim, ``violet`` is the shadow book, ``ink``
     is the benchmark, ``slate`` is anything unclaimed. A ``_dim``/``_glow``
     suffix returns the same hue at a fill's opacity.
     """
@@ -48,6 +48,8 @@ class _LivePalette:
         for suffix, alpha in self._ALPHA.items():
             if key.endswith(suffix):
                 return chart_rgba(key[: -len(suffix)], alpha)
+        if key == "ink":                        # the page's own text colour
+            return "#141920" if panel_bg() == "#FFFFFF" else "#E1E7F0"
         return chart_color(key)
 
     def get(self, key: str, default=None):
@@ -159,7 +161,7 @@ def create_regime_history_chart(regime_series: list) -> go.Figure:
             annotation_text=label,
             annotation_position="top right",
             annotation_font=dict(color=chart_color(tone), size=10, family="JetBrains Mono, monospace"),
-            annotation_font_size=9,
+            annotation_font_size=12,
             opacity=0.9,
         )
 
@@ -275,11 +277,11 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
         # which is not among the fonts the stylesheet loads — so every cell
         # label fell back to the system monospace and the one type in the app
         # that was not ours sat inside the chart.
-        textfont=dict(size=9, family="JetBrains Mono, monospace"),
+        textfont=dict(size=12, family="JetBrains Mono, monospace", color=COLORS["ink"]),
         # Green is the calm end here, so the ramp runs rose -> panel -> emerald.
         # The midpoint is the panel itself: a holding sitting at its peers'
         # median has nothing to report, and nothing is what it should look like.
-        colorscale=diverging_scale("rose", "emerald"),
+        colorscale=text_scale("rose", "emerald"),
         zmid=0.0, zmin=-1.0, zmax=1.0, showscale=False, xgap=2, ygap=3,
         hovertemplate="<b>%{x}</b><br>%{y}: %{text}<extra></extra>",
     ))
@@ -289,7 +291,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
         margin=dict(t=12, l=104, r=24, b=min(150, 38 + int(_lab * 5.5))),
     ))
     style_axes(fig)
-    fig.update_xaxes(tickangle=-60, tickfont=dict(size=9))
+    fig.update_xaxes(tickangle=-60, tickfont=dict(size=12))
     fig.update_yaxes(autorange="reversed")
     return fig
 
@@ -374,7 +376,7 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
         fig.add_annotation(
             xref="paper", yref="paper", x=0, y=1.10, showarrow=False,
             text=txt + ("  ✓ solver balanced" if ok else "  — solver did not converge"),
-            font=dict(size=10, family="JetBrains Mono, monospace",
+            font=dict(size=12, family="JetBrains Mono, monospace",
                       color=COLORS["emerald"] if ok else COLORS["rose"]),
             align="left",
         )
@@ -398,12 +400,12 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
         # edge (yref="container"), and this one is placed against the plot.
         legend=dict(orientation="h", yref="paper", yanchor="bottom", y=1.02,
                     xanchor="right", x=1, bgcolor="rgba(0,0,0,0)",
-                    font=dict(size=10, family="JetBrains Mono, monospace"),
+                    font=dict(size=12, family="JetBrains Mono, monospace"),
                     itemsizing="constant"),
     )
     style_axes(fig)
-    fig.update_xaxes(tickangle=-60, tickfont=dict(size=9))
-    fig.update_yaxes(title_text="% of book", tickfont=dict(size=9))
+    fig.update_xaxes(tickangle=-60, tickfont=dict(size=12))
+    fig.update_yaxes(title_text="% of book", tickfont=dict(size=12))
     return fig
 
 
@@ -434,8 +436,8 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
         # ramp runs emerald (diversifying) -> panel (unrelated) -> rose.
         colorscale=diverging_scale("emerald", "rose"),
         zmid=0.0, zmin=-1.0, zmax=1.0, showscale=True,
-        colorbar=dict(title=dict(text="ρ", font=dict(size=10)), thickness=10, len=0.7,
-                      tickfont=dict(size=9)),
+        colorbar=dict(title=dict(text="ρ", font=dict(size=12)), thickness=10, len=0.7,
+                      tickfont=dict(size=12)),
         hovertemplate="<b>%{x}</b> vs <b>%{y}</b><br>ρ = %{z:.2f}<extra></extra>",
     ))
 
@@ -461,8 +463,8 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
     ))
     style_axes(fig)
     # 9px: the family scale's smallest step (8px was below it). The margins follow the wider glyphs.
-    fig.update_xaxes(tickangle=-60, tickfont=dict(size=9))
-    fig.update_yaxes(tickfont=dict(size=9), autorange="reversed")
+    fig.update_xaxes(tickangle=-60, tickfont=dict(size=12))
+    fig.update_yaxes(tickfont=dict(size=12), autorange="reversed")
     return fig
 
 
@@ -535,7 +537,7 @@ def create_benchmark_comparison_chart(
             fig.add_trace(go.Scatter(
                 x=bench_norm.index, y=bench_norm.values, mode="lines",
                 name=f"{benchmark_name} ({bench_ret:+.2f}%)",
-                line=dict(color=COLORS["cyan"], width=2, dash="dot"),
+                line=dict(color=COLORS["ink"], width=1.5, dash="dot"),
                 customdata=[f"{v:.2f}" for v in bench_norm.values],
                 hovertemplate=f"{benchmark_name}: %{{customdata}}<extra></extra>",
             ))

@@ -11,11 +11,15 @@ in each app's own pages, and are where new drift appears. `scripts/drift.py` pro
 Contents: 1 Shared code · 2 Numbers · 3 Dates and time · 4 Colour and meaning · 5 Charts · 6 Hovers ·
 7 Tables · 8 Words · 9 Type, rhythm and panels · 10 Controls · 11 Shell, runs and state · 12 Settled
 exceptions · 13 Code, files and releases · 14 Pages: the answer first · 15 Forms, feet, ticks and notices ·
-16 State, speed and every screen · 17 What each member still has to carry
+16 State, speed and every screen · 17 What each member still has to carry · 18 Clear Sight: colour, type and heads
 
 **§14 to §16 are the December 2026 look**, settled in Nivesa (3.13 to 4.3) first, and in the Terminal (1.10 to
 1.19) and Samhita (2.1). They apply to all twelve: write any new page to them. §17 says which are not yet
 carried, so an old page that lacks one is a carry to propose, not a regression.
+
+**§18 is the newest look, "Clear Sight"**, approved by the owner and settled in Arthagati 2.20.0. Where it differs from
+§4, §5, §7, §9, §10 or §16, §18 wins, in a member that has it. A member that has not carried it keeps the older sizes and
+contrast until its carry; don't mix the two in one app.
 
 ## 1. Shared code
 
@@ -99,7 +103,7 @@ carried, so an old page that lacks one is a carry to propose, not a regression.
 - Log axes: name 1, 2, 3 and 5 of each decade, not every thousand.
 - Too many bar names or cell values on a phone: thin them, and let the hover carry the rest *(shared for
   keyed charts)*. At most three ticks in a very short pane. Labels must not turn sideways into each other.
-- Chart text is on the type scale (9px smallest) and legible on both grounds.
+- Chart text is on the type scale (12px smallest under §18; 9px before it) and legible on both grounds.
 - Label two reference lines on opposite sides so they don't collide.
 
 ## 6. Hovers
@@ -151,13 +155,13 @@ carried, so an old page that lacks one is a carry to propose, not a regression.
 All *(shared)*: a page breaks them only by overriding.
 
 - Two faces: Inter for prose, JetBrains Mono for figures and labels. Source Sans on screen means
-  Streamlit's wrapper won. Sizes: 9, 10, 11, 12, 13, 15, 19, 24 and 32px. The landing's headline is 19px
-  on a phone.
+  Streamlit's wrapper won. Sizes: §18's; before it 9, 10, 11, 12, 13, 15, 19, 24 and 32px, with the landing's
+  headline at 19px on a phone.
 - **Rhythm:** blocks 16px apart; a section's rule and the footer 40px below the block above; a note 8px
   under what it captions; a sub-heading 24px above and 8px below. Don't add spacer lines or margins:
   align a button to its fields with `vertical_alignment="bottom"`.
 - **Panel:** header on its own tinted band above a rule, content below it. The title keeps its words
-  together; the context drops beneath when there is no room; a control in the header wraps to its own line.
+  together; the context drops beneath when there is no room; status and control stand as §18 says.
 - Cards in a row share one height. A strip of eight goes to four per line where values would clip.
 - One rule under a tab bar, not two. Tooltips are one box and open over their own card.
 - The hero card's corner stays on the right edge at tablet width, and goes left at 720px and below.
@@ -166,9 +170,9 @@ All *(shared)*: a page breaks them only by overriding.
 ## 10. Controls
 
 - **One input set** *(shared, in the cascade layer `family-inputs`)*: 40px tall, one hairline, value in
-  11px mono, accent border on focus, white on Paper (`--well`) and recessed on Slate. A button in a row of
+  mono (14px under §18, 11px before), accent border on focus, white on Paper (`--well`) and recessed on Slate. A button in a row of
   fields is 40px too. Don't style inputs in an app; a layer rule with `!important` beats it anyway.
-- One widget label: 9px mono uppercase, outside its control. The (?) is 12px and level with it. A checkbox
+- One widget label: the smallest size, mono uppercase, outside its control. The (?) is 12px and level with it. A checkbox
   or toggle is centred on its label's first line.
 - One primary button face, one segmented control. Rail buttons are 44px with 12px labels.
 - **Whole words on a button.** Labels break only between words, and the row wraps before a word does. For
@@ -316,7 +320,8 @@ data: the open page in the navigation, the top edge of a figure card.
   alone. Sidebar closed. A swipe that starts on a chart still scrolls
   the page. A chart or its answer is on the first screen.
 - **Desktops:** the main chart and its dates fit the screen at 1366×768.
-- **Readable by everyone:** text at 4.5:1 against its ground (WCAG AA), panel context lines included; a name for
+- **Readable by everyone:** text at 7:1 against its ground under §18 (WCAG AAA), 4.5:1 (AA) in a member still without it,
+  panel context lines included; a name for
   every icon button; a moving copy hidden from screen readers (`aria-hidden`).
 - **Private pages:** the landing page opens first, sign-in is in the sidebar, and nothing of the data is loaded or
   named before it.
@@ -330,6 +335,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 
 | Rule | Has it | Still to do |
 |---|---|---|
+| Clear Sight (§18): colours, type, header, panel heads, tape | Everybody but Samhita (from 27 Dec 2026; each has `tests/test_sight.py`) | Samhita, whole, when the owner says it is free. `sweep.js` says `look-not-carried` |
 | Amounts and page-level pickers survive a refresh | nobody | Pragyam's capital and positions; a stock or sector picked on a page |
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
@@ -357,3 +363,89 @@ Signal Screen, the owner's choice).
 **Today is India's date.** A hosted server may run on UTC, whose date is yesterday's until 05:30 IST: `date.today()` and
 `datetime.now().date()` are not used for a date the reader sees or a session is looked up by. Use the app's `today_ist()`
 (Pragyam `clock.py`, Vaaydo `vaaydo/clock.py`) or its own `IST`. Test it with a clock set to 18:45 UTC.
+
+## 18. Clear Sight: colour, type and heads
+
+Built in Arthagati 2.20.0 from the research on contrast, polarity, ageing eyes, colour deficiency and reading, then
+corrected against what the owner saw on an iPad. Take the code from Arthagati: `ui/theme.css` (tokens, "TWO BANDS", the panel
+row, the tape), `ui/theme.py` (`LIGHT_TOKENS`, chart sizes), `ui/components.py` (`render_top_bar`, `render_panel_header`,
+`_phrases`, the table's sizes) and `tests/test_sight.py`, which holds the rules. Carry it whole: half of it looks like drift.
+
+**Colour**
+
+| | Paper | Slate |
+|---|---|---|
+| Canvas · card · band · raised | `#EBEEF1` · `#FFFFFF` · `#F3F5F8` · `#E2E7EE` | `#0D1015` · `#1C2025` · `#262B32` · `#30363E` |
+| Ink · second · third (labels) | `#141920` · `#2C3643` · `#444E5B` | `#E1E7F0` · `#C6CEDB` · `#B0B9C6` |
+| Gain/long · loss/short · caution | `#07594A` · `#8A1F3B` · `#664A00` | `#5CDDBB` · `#F4A39C` · `#F0C766` |
+| Accent (also "system") · solid fill | `#114C8C` · `#114C8C` | `#9DBDF9` · `#2C52A8` |
+| Spare chart line (violet) | `#4F35A0` | `#BDB2EE` |
+| Line · strong · faint | ink `15,23,42` at .18 · .28 · .08 | white at .14 · .24 · .07 |
+
+- Neither black nor pure white is the page: Slate's ink stops at `#E1E7F0`, because white on black glares, and Paper's canvas
+  is a soft grey with white cards on it.
+- **Text is 7:1 or better** on the canvas, the card and the band, in both themes. White on a filled button is 7:1 too, so
+  Slate's button is the deep `--accent-solid`, not the light accent.
+- **A card stands off the canvas** by at least 1.15:1, and has a hairline as well.
+- **Four meanings, one colour each**: gain, loss, caution, accent. Three greys. Section icons are grey. A plain count
+  ("Keep 14") is neutral. Violet is only a spare chart line. Colour is never the only sign: an arrow, a word or a position says it too.
+- Tints are 0.07, edges .34 (Slate) and .32 (Paper). A message box lays its tint on the card's colour, not on the canvas. A
+  tint of 0.10 went olive on Slate.
+- A device set to more contrast (`prefers-contrast: more`) gets full ink and strong lines.
+
+**Type**
+- Sizes: **12, 14, 16, 18, 20, 24 and 32px. Nothing is under 12px**, chart text included (ticks, titles and legend 12, hover
+  14). Section text is 16px on a 1.5 line, at most 58 characters wide; notes at most 76.
+- Tables: 12px headings, 14px cells, a 33px row. A table longer than its frame ends half-way down a row, which shows that
+  there is more. More than ten columns: 8px at the sides of a cell.
+- A menu shows its options whole, wider than its box if they need it (`stSelectboxVirtualDropdown`).
+- **A line of phrases breaks at its dots.** "NIFTY 50 · 1Y · OU PATH 41 SESSIONS" is made by `_phrases`: each phrase stays
+  whole while it fits, and the dot stays on the line it ends.
+
+**The main header: two bands, and a place for every part.** It was one wrapping line, so on a tablet or phone each part
+fell wherever the room ran out, its divider with it.
+- **The top band** says what this is, its value and change, and its status, always in the right corner.
+- **The lower band** is the facts: two to six pairs, each in its own cell, label over value, all left-aligned, the date last. A fact
+  with nothing to say takes no cell.
+- One line only when both bands fit whole. Otherwise two bands with the facts in one row; when narrow, two to a row (six: three, then two),
+  and with an odd number the first takes the row. On a phone: name and status, the value under them, then the facts.
+- Widths are the header's own (`@container`), so an open rail counts. A divider is only ever between two cells: every cell
+  draws its top and left line and the bar clips the outer ones.
+- The app's name leaves first, as the rail has it. A long name takes a second line and is never cut. A status too long to
+  stand beside the name takes its own line under it, at the left.
+- Each app chooses its facts; none of them changes the layout.
+
+**A panel's head: words left, status in the right corner, control beside or below.**
+- The status never leaves the first line's right corner; the words wrap beside it. If they would get less than 9rem, the
+  status goes under them **at the left**. It is never alone at the right between the words and the control.
+- A window control stands beside the words only when all of it fits on one line. Otherwise it has the whole next line, its
+  segments sharing the width. Never natural size on a line of its own.
+- How: the words take `flex: 999 1 auto` and the control `flex: 1 1 auto` in a wrapping row.
+
+**One ring, one line**
+- **Focus is shown once.** A field's box takes the accent border; what is inside it draws nothing. The hidden typing field in
+  a multiple-choice list drew a small blue pill beside the values, and a slider's handle had a halo inside its ring.
+- **Two hairlines are never 1px apart.** The band above owns the line; what follows draws none (the rail's brand and its page list).
+
+**What the carry to ten apps taught**
+- **Two chart lines became the same blue**: the palette's "cyan" and the accent are one colour now. A chart that drew both
+  gives one of them violet, slate or the ink. Look for it in every chart with more than one line.
+- **Words on a coloured tile or cell** were white or ink on a hue that is now light or dark the other way. A heatmap's scale
+  is a tint of the hue on the card (`text_scale`: at most .30 in Slate, .45 in Paper; an HTML table's cell 5 to 25%) with ink
+  on it. A solid tile's words are the card's colour.
+- **Tints of 0.07, never 0.08**: body text on an amber box measured 6.95:1 in Slate.
+- **The rail's tagline wraps at any word.** Kept whole, its phrases took three lines and the 64px band cut the name.
+- A table's frame is as tall as its iframe (`{iframe_h}`), not as its limit, or the half row at the foot is cut away.
+- A toolbar gives up words before it gives up its line (the Terminal's Settings keeps its icon on an upright tablet).
+
+**Movement and touch**
+- The tape can be stopped, by touch, mouse and keyboard (a `<details>` button, no script). Its second copy is
+  `aria-hidden`. It does not run under reduced motion. Hovering pauses it only where there is a real pointer.
+- On a touch screen the chart's buttons are always shown, in a row of their own above the plot, 44px tall
+  (`.js-plotly-plot` needs `overflow: visible`, or they are there but unseen).
+- On a phone the window control's segments share the full width.
+- Cards: five as three and two between 641 and 1280px. On a phone two to a row, the first across both when odd; one to a row at 350px or less.
+
+**Words:** `24 Dec 2026` in sentences, cards and heads; `2026-12-24` in tables only.
+
+**The Terminal's candles keep TradingView's colours** (§12), and message boxes still have no accent bar (§15).

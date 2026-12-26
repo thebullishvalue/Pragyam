@@ -540,6 +540,34 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.1.0] - 2026-12-27
+### Changed
+- **Easier to read, in both appearances.** Text stands at 7:1 or more against what it sits on (it was 4.5:1).
+  Nothing is set under 12px: labels are 12, figures and tables 14, explanations 16. Pages are a little longer
+  for it.
+- **Cards you can see the edge of.** They stand clearly off the page in Slate and in Paper.
+- **Four colours that mean something:** green up, red down, amber caution, blue for the app itself. A
+  direction is never colour alone: the figure carries its sign or arrow as well.
+- **The header is in order at every width.** What it is, its value and its status stand in one band, the facts
+  in a row of cells under it. On a wide desk all of it is one line. The parts used to drop wherever the room
+  ran out.
+- **A chart's head is in order too.** Its words stand at the left and its status in the right corner, and a
+  line of phrases breaks at a dot.
+- **One ring on a list you are using.** A small blue pill stood beside the chosen values: the focus ring of
+  the hidden typing field.
+- The benchmark's line is ink, so it is not mistaken for the book's.
+- **The family skill** has these rules, and a check for each fault found by eye.
+
+### Fixed
+- On a phone, figures stand two to a row, the first across both when the number is odd.
+- A table longer than its panel ends half-way down a row, so it is plain there is more.
+- **The tape can be paused** with its own button. It stopped only under a mouse, so a tablet could never stop
+  it.
+- Chart text that was set at 9 to 11px is 12.
+- Figures on the risk heatmap read at every depth of colour.
+
+---
+
 ## [14.0.0] - 2026-12-26
 
 The user experience, rebuilt from measured sessions. `docs/VISION.md` has the principles, the findings and the before

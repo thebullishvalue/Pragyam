@@ -212,6 +212,15 @@ def render_note(text: str) -> None:
 # of markdown can wrap. The container carries `key="panel-<id>"`, and
 # theme.css styles `[class*="st-key-panel-"]`.
 
+def _phrases(text) -> str:
+    """Escaped, with each part of "A · B · C" kept whole, so a line that wraps breaks at a dot."""
+    parts = html_mod.escape(str(text)).split(" · ")
+    if len(parts) == 1:
+        return parts[0]
+    return " ".join(f'<span class="phrase">{p}{chr(0xa0) + "·" if i < len(parts) - 1 else ""}</span>'
+                    for i, p in enumerate(parts))
+
+
 def render_panel_header(
     title: str = "",
     *,
@@ -233,7 +242,7 @@ def render_panel_header(
     if title:
         left += f'<span class="ph-title">{html_mod.escape(title)}</span>'
     if context:
-        left += f'<span class="ph-context">{html_mod.escape(context)}</span>'
+        left += f'<span class="ph-context">{_phrases(context)}</span>'
     right = ""
     if meta:
         right += f'<span>{html_mod.escape(meta)}</span>'
@@ -531,7 +540,7 @@ def render_nav_brand(title: str = "PRAGYAM",
         f'<div class="nav-brand">'
         f'<div class="mark">{html_mod.escape(head)}'
         f'<span class="accent-ink">{html_mod.escape(tail)}</span></div>'
-        f'<div class="tagline">{html_mod.escape(tagline)}</div>'
+        f'<div class="tagline">{" ".join(f"<span>{html_mod.escape(t)}</span>" for t in tagline.replace(" · ", " ·|").split("|"))}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -561,9 +570,9 @@ def render_top_bar(
     price/change when unresolved, e.g. before the target column has loaded).
     ``status_label``/``status_tone`` render as one chip summarising freshness
     at a glance — the full explanation lives in the notice rail below.
-    ``meta_items`` are key/value pairs shown right-aligned (as-of date,
-    horizon, spine size); ``meta`` is the legacy single-caption form and is
-    folded into them. ``open_strip=True`` leaves the bottom corners square
+    ``meta_items`` are the facts, two to six key/value pairs in a row of cells,
+    the as-of date last; ``meta`` is the legacy single-caption form and is
+    folded into them. Where each part stands at which width: theme.css, "TWO BANDS". ``open_strip=True`` leaves the bottom corners square
     for a ``toolbar_strip`` to dock flush underneath.
     """
     instrument_html = ""
@@ -571,7 +580,7 @@ def render_top_bar(
         instrument_html = (
             f'<div class="cb-instrument">'
             f'<span class="eyebrow">{html_mod.escape(eyebrow)}</span>'
-            f'<span class="sym">{html_mod.escape(target)}</span>'
+            f'<span class="sym">{_phrases(target)}</span>'
             f'</div>'
         )
     quote_html = ""
@@ -599,20 +608,23 @@ def render_top_bar(
         items.append(("As of", meta.replace("As of ", "")))
     meta_html = "".join(
         f'<div class="cb-meta"><span class="k">{html_mod.escape(str(k))}</span>'
-        f'<span class="v">{html_mod.escape(str(v))}</span></div>'
+        f'<span class="v">{_phrases(v)}</span></div>'
         for k, v in items if v
     )
     chip_html = render_chip(status_label, status_tone, as_html=True) if status_label else ""
+    status_html = f'<div class="cb-status">{chip_html}</div>' if chip_html else ""
+    facts_html = f'<div class="cb-facts">{meta_html}</div>' if meta_html else ""
     open_cls = " open" if open_strip else ""
     st.markdown(
-        f'<div class="command-bar{open_cls}">'
-        f'<div class="cb-left">'
+        f'<div class="command-bar{open_cls}"><div class="cb-in">'
+        f'<div class="cb-head">'
         f'<div class="cb-brand"><span class="mark">PRA<span class="accent-ink">GYAM</span></span>'
         f'<span class="sub">प्रज्ञम्</span></div>'
         f'{instrument_html}{quote_html}'
+        f'{status_html}'
         f'</div>'
-        f'<div class="cb-right">{meta_html}{chip_html}</div>'
-        f'</div>',
+        f'{facts_html}'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -744,40 +756,40 @@ def render_interpretation_card(
 # and a stale colour here is the visible symptom. Header rule/hover use the
 # primary ACCENT (not amber — amber is caution/warning only in this system).
 _TABLE_TOKENS_DARK = {
-    "ink_primary":   "#E6EAF1",   # --ink
-    "ink_tertiary":  "#8B95A6",   # --ink-tertiary
+    "ink_primary":   "#E1E7F0",   # --ink
+    "ink_tertiary":  "#B0B9C6",   # --ink-tertiary
     "border":        "rgba(255, 255, 255, 0.07)",   # --line
     "border_subtle": "rgba(255, 255, 255, 0.035)",  # --line-faint
-    "accent":        "#4C7DF0",   # --accent
-    "emerald":       "#2CA36B",   # --long   (positive numeric cells)
-    "rose":          "#DD5A5A",   # --short  (negative numeric cells)
-    "accent_border": "rgba(76, 125, 240, 0.34)",
-    "accent_hover":  "rgba(76, 125, 240, 0.10)",
-    "long_fill":     "rgba(44, 163, 107, 0.10)",   # --long-fill
+    "accent":        "#9DBDF9",   # --accent
+    "emerald":       "#5CDDBB",   # --long   (positive numeric cells)
+    "rose":          "#F4A39C",   # --short  (negative numeric cells)
+    "accent_border": "rgba(157, 189, 249, 0.34)",
+    "accent_hover":  "rgba(157, 189, 249, 0.10)",
+    "long_fill":     "rgba(92, 221, 187, 0.10)",   # --long-fill
     "row_odd":       "rgba(255, 255, 255, 0.015)",
     "row_even":      "transparent",
-    "surface_a":     "#0F1217",   # --surface-1
-    "surface_b":     "#0F1217",
-    "header_a":      "#151920",   # --surface-2
-    "header_b":      "#151920",
+    "surface_a":     "#1C2025",   # --surface-1
+    "surface_b":     "#1C2025",
+    "header_a":      "#262B32",   # --surface-2
+    "header_b":      "#262B32",
 }
 _TABLE_TOKENS_LIGHT = {
     "ink_primary":   "#141920",
-    "ink_tertiary":  "#5E6979",
+    "ink_tertiary":  "#444E5B",
     "border":        "rgba(15, 23, 42, 0.10)",
     "border_subtle": "rgba(15, 23, 42, 0.05)",
-    "accent":        "#2B5FD9",
-    "emerald":       "#0F7A54",
-    "rose":          "#C0392F",
-    "accent_border": "rgba(43, 95, 217, 0.32)",
-    "accent_hover":  "rgba(43, 95, 217, 0.07)",
-    "long_fill":     "rgba(15, 122, 84, 0.08)",    # --long-fill
+    "accent":        "#114C8C",
+    "emerald":       "#07594A",
+    "rose":          "#8A1F3B",
+    "accent_border": "rgba(17, 76, 140, 0.32)",
+    "accent_hover":  "rgba(17, 76, 140, 0.07)",
+    "long_fill":     "rgba(7, 89, 74, 0.08)",    # --long-fill
     "row_odd":       "rgba(15, 23, 42, 0.022)",
     "row_even":      "transparent",
-    "surface_a":     "#FFFFFF",
+    "surface_a":     "#FFFFFF",   # --surface-1
     "surface_b":     "#FFFFFF",
-    "header_a":      "#EEF1F5",
-    "header_b":      "#EEF1F5",
+    "header_a":      "#F3F5F8",   # --surface-2
+    "header_b":      "#F3F5F8",
 }
 
 
@@ -978,7 +990,7 @@ def render_data_table(
     label_col: str | None = None,
     col_labels: dict[str, str] | None = None,
     max_height: int = 520,
-    row_height: int = 30,
+    row_height: int = 33,
 ) -> None:
     """Render a DataFrame as the app's one institutional table.
 
@@ -1127,22 +1139,19 @@ def render_data_table(
             tds.append(f'<td class="{cls}"{_sort_key(row[c])}>{_value_html(c, row[c])}</td>')
         body_rows.append(f"<tr>{''.join(tds)}</tr>")
 
-    # HEIGHT MUST MATCH WHAT THE CSS ABOVE ACTUALLY RENDERS, because the
-    # iframe does not grow to its content: anything the estimate misses is
-    # simply cut off. A row is 0.6875rem text at line-height 1.5 (16.5px) plus
-    # 0.4rem padding top and bottom (12.8px) plus a 1px rule = 30.3px, and the
-    # estimate said 27 — three pixels a row, which is invisible on a 20-row
-    # table and takes the bottom off a two-row one. The header is 0.625rem at
-    # 1.2 plus 0.5rem padding plus its rule = 29px.
+    # The iframe does not grow to its content, so its height must match the CSS
+    # above: a header is a 16px line, two 8px pads and a rule; a row is row_height.
     n_rows = len(view)
-    _HEADER_H = 30
+    _HEADER_H = 33
     # Cell padding is DERIVED from row_height, so a row is exactly row_height
-    # tall (16.5px line + 1px rule + 2 x pad) and the frame budgeted for it has
+    # tall (20px line + 1px rule + 2 x pad) and the frame budgeted for it has
     # no blank strip under the last row (0.4rem made 30.3px rows against 31).
-    _pad_v = max(0.0, (row_height - 17.5) / 2)
+    _pad_v = max(0.0, (row_height - 21) / 2)
     _SCROLL_PAD = 0                     # .tt-scroll's own padding-top
     content_h = _HEADER_H + n_rows * row_height + _SCROLL_PAD + 2
-    iframe_h = min(content_h, max_height)
+    # A longer table stops half-way down a row, so it is plain there are more.
+    iframe_h = content_h if content_h <= max_height else int(_HEADER_H + (max(1, round((max_height - _HEADER_H) / row_height)) - 0.5) * row_height)
+    _pad_x = "0.5rem" if len(cols) + bool(show_index) > 10 else "0.75rem"     # many columns: a desk shows them all
 
     # The iframe cannot see the app's stylesheet, so the design tokens it needs
     # are restated here as literals (see _TABLE_TOKENS_*). Values below mirror
@@ -1164,7 +1173,7 @@ def render_data_table(
        own rule, so the sticky header sits flush under it. The 2px that once
        kept the two apart showed the panel's surface as a white strip between
        two grey header rows (Vyāpti's Daily Breadth, on a phone). */
-    .tt-scroll {{ padding-top:0; max-height:{max_height}px; overflow:auto;
+    .tt-scroll {{ padding-top:0; max-height:{iframe_h}px; overflow:auto;
                   scrollbar-width:thin; scrollbar-color:{t['ink_tertiary']} transparent; }}
     .tt-scroll::-webkit-scrollbar {{ width:9px; height:9px; }}
     .tt-scroll::-webkit-scrollbar-track {{ background:transparent; }}
@@ -1178,8 +1187,8 @@ def render_data_table(
        a column, not a claim about it. */
     thead th {{ position:sticky; top:0; z-index:2;
         background:{t['header_a']};
-        color:{t['ink_tertiary']}; font-size:0.625rem; font-weight:600;
-        text-transform:uppercase; letter-spacing:0.12em; padding:0.5rem 0.75rem;
+        color:{t['ink_tertiary']}; font-size:0.75rem; font-weight:600;
+        text-transform:uppercase; letter-spacing:0.06em; padding:0.5rem {_pad_x}; line-height:16px;
         border-bottom:1px solid {t['border']}; text-align:left; white-space:nowrap; }}
     thead th.num {{ text-align:right; }}
     /* Row separation is a hairline OR a tint, never both — the two together
@@ -1188,8 +1197,8 @@ def render_data_table(
                 transition:background 120ms cubic-bezier(0.2,0,0,1); }}
     tbody tr:last-child {{ border-bottom:none; }}
     tbody tr:hover {{ background:{t['accent_hover']}; }}
-    tbody td {{ padding:{_pad_v}px 0.75rem; color:{t['ink_primary']}; font-size:0.6875rem;
-                line-height:1.5; vertical-align:middle; white-space:nowrap; }}
+    tbody td {{ padding:{_pad_v}px {_pad_x}; color:{t['ink_primary']}; font-size:0.875rem;
+                line-height:20px; vertical-align:middle; white-space:nowrap; }}
     tbody td.num {{ text-align:right; }}
     tbody td.lbl {{ font-weight:600; color:{t['ink_primary']}; }}
     tbody td.txt {{ color:{t['ink_tertiary']}; }}
@@ -1308,6 +1317,7 @@ def render_ticker(frame, max_items: int = 24, seconds_per_item: float = 3.6) -> 
         f'for this universe. Focus or hover to pause.">'
         f'<div class="tt-track" style="--tt-duration:{duration:.0f}s">{run}'
         f'<span class="tt-copy" aria-hidden="true">{run}</span></div>'
+        f'<details class="tt-hold"><summary aria-label="Pause the tape" title="Pause the tape"></summary></details>'
         f'</div>',
         unsafe_allow_html=True,
     )

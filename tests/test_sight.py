@@ -1,0 +1,114 @@
+"""The look's promises, held by arithmetic: every colour text is set in clears 7:1 on every ground it stands on, in
+both themes; charts and tables use the page's own values; nothing is set under 12px; the tape can be stopped."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from ui import components, theme  # noqa: E402
+
+CSS = (ROOT / "ui" / "theme.css").read_text(encoding="utf-8")
+TEXT = ("ink", "ink-secondary", "ink-tertiary", "accent", "long", "short", "caution", "violet")
+
+
+def _tokens(css: str) -> dict:
+    return dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})", css))
+
+
+SLATE = _tokens(CSS)
+PAPER = {**SLATE, **_tokens(theme.LIGHT_TOKENS)}
+
+
+def _lum(h: str) -> float:
+    v = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in v)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ratio(a: str, b: str) -> float:
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+@pytest.mark.parametrize("name,t", [("Slate", SLATE), ("Paper", PAPER)])
+def test_text_clears_seven_to_one(name, t):
+    low = {(k, g): round(ratio(t[k], t[g]), 2) for k in TEXT for g in ("bg", "surface-1", "surface-2")
+           if ratio(t[k], t[g]) < 7.0}
+    assert not low, f"{name}: {low}"
+    assert ratio("#FFFFFF", t["accent-solid"]) >= 7.0
+
+
+@pytest.mark.parametrize("t", [SLATE, PAPER])
+def test_a_card_stands_off_the_canvas(t):
+    assert ratio(t["bg"], t["surface-1"]) >= 1.15
+
+
+@pytest.mark.parametrize("palette,table,t", [
+    (theme._PALETTE_RGB, components._TABLE_TOKENS_DARK, SLATE),
+    (theme._PALETTE_LIGHT, components._TABLE_TOKENS_LIGHT, PAPER)])
+def test_charts_and_tables_use_the_pages_colours(palette, table, t):
+    drawn = {k: "#" + "".join(f"{c:02X}" for c in v) for k, v in palette.items()}
+    for chart, token in (("emerald", "long"), ("rose", "short"), ("accent", "accent"), ("amber", "caution"),
+                         ("violet", "violet"), ("slate", "ink-tertiary")):
+        assert drawn[chart] == t[token].upper()
+    for cell, token in (("ink_primary", "ink"), ("ink_tertiary", "ink-tertiary"), ("accent", "accent"),
+                        ("emerald", "long"), ("rose", "short"), ("surface_a", "surface-1"), ("header_a", "surface-2")):
+        assert table[cell] == t[token]
+
+
+def test_nothing_is_set_under_twelve_pixels():
+    sizes = {k: float(v) * 16 for k, v in re.findall(r"--(fs-[a-z0-9]+):\s*([\d.]+)rem", CSS)}
+    assert min(sizes.values()) >= 12
+    for f in [*ROOT.glob("ui/*.py"), *ROOT.glob("ui/tabs/*.py"), *ROOT.glob("ui/pages/*.py"), *ROOT.glob("*.py")]:
+        small = re.findall(r"font=dict\([^)]*size=(\d+)|_FONT = dict\(size=(\d+)", f.read_text(encoding="utf-8"))
+        assert all(int(a or b) >= 12 for a, b in small), f.name
+
+
+def test_the_tape_has_a_pause(monkeypatch):
+    import pandas as pd
+    said = []
+    monkeypatch.setattr(components.st, "markdown", lambda html, **_: said.append(html))
+    components.render_ticker(pd.DataFrame({"symbol": ["TCS"], "price": [101.0], "% change": [1.0]}))
+    assert '<details class="tt-hold"><summary aria-label="Pause the tape"' in said[0]
+    assert said[0].count('aria-hidden="true"') == 1          # the second run is a copy: heard once
+    assert ".ticker:has(> .tt-hold[open]) .tt-track { animation-play-state: paused; }" in CSS
+
+
+def test_a_long_table_ends_half_way_down_a_row(monkeypatch):
+    import pandas as pd
+    seen = []
+    monkeypatch.setattr(components, "_components_html", lambda html, height, **_: seen.append(height))
+    frame = pd.DataFrame({"Name": [f"n{i}" for i in range(40)], "Value": range(40)})
+    for cap in (260, 380, 560):
+        components.render_data_table(frame, max_height=cap, label_col="Name")
+        assert seen[-1] <= cap and (seen[-1] - 33) % 33 in (16, 17)      # 33: a header, and a row
+    components.render_data_table(frame.head(3), max_height=380, label_col="Name")
+    assert seen[-1] == 33 + 3 * 33 + 2
+
+
+def test_the_header_is_two_bands_with_a_place_for_each_part(monkeypatch):
+    said = []
+    monkeypatch.setattr(components.st, "markdown", lambda html, **_: said.append(html))
+    components.render_top_bar(target="A · B", price=1234.5, change_pct=-0.5, status_label="T-2",
+                              meta_items=[("Mood", "+1"), ("Prices", ""), ("As of", "24 Dec 2026")])
+    head, facts = said[0].split('<div class="cb-facts">')
+    order = [head.index(f'class="{c}"') for c in ("cb-brand", "cb-instrument", "cb-quote", "cb-status")]
+    assert order == sorted(order) and '<span class="phrase">A\u00a0·</span> <span class="phrase">B</span>' in head
+    assert facts.count('class="cb-meta"') == 2                     # a fact with nothing to say takes no cell
+    components.render_top_bar(target="LEDGER", eyebrow="Private")
+    assert "cb-facts" not in said[1] and "cb-status" not in said[1] and "Private" in said[1]
+
+
+def test_a_panel_head_keeps_its_status_in_the_corner():
+    row = CSS.split('[class*="st-key-panelrow-"] { flex-wrap: wrap')[1].split("The rail's tagline")[0]
+    assert "margin-left: auto" not in row
+    assert '[class*="st-key-panelrow-"] [data-testid="stButtonGroup"] { width: fit-content; }' not in CSS
+
+
+def test_a_list_shows_its_focus_once():
+    # the brand's line is the only one
+    assert not re.search(r'\n\[data-testid="stSidebarNav"\] \{[^}]*border-top', CSS)
+    assert '[data-baseweb="select"] input:is(:focus, :focus-visible) { outline: none !important; }' in CSS

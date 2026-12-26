@@ -15,15 +15,22 @@
 // Checks: ascii-minus · font-off-scale · font-family · text-low-contrast · chart-text-low-contrast ·
 //   chart-font-off-scale · text-ellipsis · text-clipped · past-edge · page-overflow-x ·
 //   dark-surface-on-paper · panel-title-wrap · word-broken · button-overflow · streamlit-chrome
-// Findings with "next":true test rules settled in Dec 2026 that most members have not carried yet
-//   (standards.md §17). Drop them with: grep -v '"next":true'. They are:
+// The rules of Dec 2026 (standards.md §14 to §16):
 //   heading-under-band · select-off-centre · form-outside-panel · download-outside-panel ·
-//   notice-left-bar · row-not-filled · row-wrapped-early · lone-last-card · value-broken · table-cut · phone-cards-stacked · contrast-below-aa (one line per colour pair and page)
+//   notice-left-bar · row-not-filled · row-wrapped-early · lone-last-card · value-broken · table-cut · phone-cards-stacked · contrast-below-floor (one line per colour pair and page)
+// Clear Sight (§18):
+//   look-not-carried (one line per page: this member has not got it; its own scale and 4.5:1 are used) ·
+//   header-out-of-order · header-part-cut · panel-status-adrift · control-not-filling · two-rings · two-lines ·
+//   placeholder-low-contrast · chart-text-cut · iso-date-in-prose · tape-cannot-stop
+// Not measured, look for them by hand (SKILL.md A7): menu options cut short, chart buttons on a touch screen.
 // stderr prints "pages N": 0 on an app that has pages means the run never finished, so the result is void.
 const { chromium } = require('playwright');
 
 function CHECK() {
-  const SCALE = [9, 10, 11, 12, 13, 15, 19, 24, 32];
+  // Clear Sight (standards.md §18) is read from the page itself: a member without it is held to its own scale and AA.
+  const clear = (() => { const d = document.createElement('div'); d.style.fontSize = 'var(--fs-3xs)'; document.body.append(d); const v = parseFloat(getComputedStyle(d).fontSize); d.remove(); return v === 12; })();
+  const SCALE = clear ? [12, 14, 16, 18, 20, 24, 32] : [9, 10, 11, 12, 13, 15, 19, 24, 32];
+  const FLOOR = clear ? 6.95 : 4.5;
   const F = []; const W = innerWidth;
   const rgb = s => { const k = (s || '').match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/); if (k) return { r: k[1] * 255, g: k[2] * 255, b: k[3] * 255, a: k[4] === undefined ? 1 : +k[4] };   // what color-mix() computes to
     const m = (s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -43,6 +50,7 @@ function CHECK() {
   const visible = (el, win) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = win.getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return false; if (e.hasAttribute && e.hasAttribute('hidden')) return false; } return true; };
   const inScroller = (el, stop) => { const w = el.ownerDocument.defaultView; for (let s = el.parentElement; s && s !== stop; s = s.parentElement) { if (/(auto|scroll)/.test(w.getComputedStyle(s).overflowX)) return true; } return false; };
   const RXM = /(^|[\s(\[:=·,|>\/])-[\d₹$]/;
+  const accent = (() => { const x = document.createElement('i'); x.style.color = 'var(--accent)'; document.body.append(x); const c = rgb(getComputedStyle(x).color); x.remove(); return `${c.r},${c.g},${c.b}`; })();   // the blue itself is dark on Paper
   const paper = (() => { const c = effBg(document.querySelector('[data-testid="stMain"]') || document.body, window); return lum(c) > 0.5; })();
   const main = document.querySelector('[data-testid="stMain"]');
   const sb = document.querySelector('[data-testid="stSidebar"]'); const sbOpen = sb && sb.getAttribute('aria-expanded') === 'true';
@@ -89,7 +97,7 @@ function CHECK() {
   if (paper) for (const el of main.querySelectorAll('div, input, textarea, button, section, ul, li, span, label')) {
     const c = rgb(getComputedStyle(el).backgroundColor); if (!c || c.a < 0.5) continue;
     const r = el.getBoundingClientRect(); if (r.width * r.height < 300 || !visible(el, window)) continue;
-    if (lum(c) < 0.08) push('dark-surface-on-paper', el, el.innerText || el.value, { bg: `${c.r},${c.g},${c.b}` });
+    if (lum(c) < 0.08 && `${c.r},${c.g},${c.b}` !== accent) push('dark-surface-on-paper', el, el.innerText || el.value, { bg: `${c.r},${c.g},${c.b}` });
   }
   // panel headers
   for (const hd of main.querySelectorAll('.panel-hdr')) {
@@ -124,7 +132,7 @@ function CHECK() {
     const off = (a.top + a.bottom - q.top - q.bottom) / 2; if (Math.abs(off) > 1.5) push('select-off-centre', sel, n.textContent, { off: +off.toFixed(1) });
   }
   for (const [q, name] of [['[data-testid="stForm"]', 'form-outside-panel'], ['[data-testid="stDownloadButton"]', 'download-outside-panel']])
-    for (const el of main.querySelectorAll(q)) if (shown(el) && !el.closest('[class*="st-key-panel-"], [class*="st-key-panelrow-"], [class*="st-key-filterbar"]')) next(name, el, el.innerText);
+    for (const el of main.querySelectorAll(q)) if (shown(el) && !el.closest('[class*="st-key-panel-"], [class*="st-key-panelrow-"], [class*="st-key-filterbar"]')) push(name, el, el.innerText);
   for (const el of main.querySelectorAll('.notice, .warning-box, .hero-limit, .info-box, .interp-card, [data-testid="stAlertContainer"]')) { const cs = getComputedStyle(el); if (shown(el) && parseFloat(cs.borderLeftWidth) > parseFloat(cs.borderRightWidth)) push('notice-left-bar', el, el.innerText); }
   // a wrapped row of figures leaves no blank beside its last card, on any line
   for (const row of main.querySelectorAll('[data-testid="stHorizontalBlock"]')) {
@@ -154,8 +162,52 @@ function CHECK() {
     const cs = win.getComputedStyle(el); const col = rgb(cs.color), bg = effBg(el, win); if (!col || col.a <= 0.4 || parseFloat(cs.fontSize) >= 24) continue;
     if (/Material|Symbols/i.test(cs.fontFamily) || el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"], label:has(input:disabled)') || el.querySelector(':disabled')) continue;
     const cr = contrast(col, bg), k = [col.r, col.g, col.b, bg.r, bg.g, bg.b].join();
-    if (cr < 4.5 && !pairs.has(k)) { pairs.add(k); push('contrast-below-aa', el, el.innerText, { ratio: +cr.toFixed(2), fg: `${col.r},${col.g},${col.b}`, bg: `${bg.r},${bg.g},${bg.b}` }); }
+    if (cr < FLOOR && !pairs.has(k)) { pairs.add(k); push('contrast-below-floor', el, el.innerText, { ratio: +cr.toFixed(2), fg: `${col.r},${col.g},${col.b}`, bg: `${bg.r},${bg.g},${bg.b}` }); }
   }
+  // ── Clear Sight (standards.md §18) ──
+  if (!clear) push('look-not-carried', main, '');
+  const box = el => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+  for (const cb of main.querySelectorAll('.command-bar')) {      // two bands; the status in the corner; the facts fill their rows
+    if (!shown(cb)) continue; const hd = cb.querySelector('.cb-head'), B = cb.getBoundingClientRect();
+    for (const el of cb.querySelectorAll('.eyebrow, .sym, .px, .chg, .k, .v, .chip')) { const q = box(el); if (!q.width || !visible(el, window)) continue;   // squeezed to nothing is cut, not hidden
+      const h = (el.closest('.cb-instrument, .cb-quote, .cb-status, .cb-meta') || cb).getBoundingClientRect();
+      if (q.right > Math.min(B.right, h.right) + 1 || q.left < h.left - 1) push('header-part-cut', el, el.innerText); }
+    if (!hd) { if (clear) push('header-out-of-order', cb, 'one wrapping line, no bands'); continue; }
+    const H = hd.getBoundingClientRect(), st = hd.querySelector('.cb-status .chip'), nm = hd.querySelector('.sym');
+    if (st && nm) { const q = st.getBoundingClientRect(), beside = q.top < box(nm).bottom; if (beside ? H.right - q.right > 24 : q.left - H.left > 24) push('header-out-of-order', st, st.innerText, { why: 'status not in its corner' }); }
+    const rows = {}; for (const c of cb.querySelectorAll('.cb-facts > .cb-meta')) { if (!shown(c)) continue; const q = c.getBoundingClientRect(); rows[Math.round(q.top)] = Math.max(rows[Math.round(q.top)] || 0, q.right); }
+    for (const x of Object.values(rows)) if (B.right - x > 8) push('header-out-of-order', cb, '', { why: 'a row of facts not filled', blank: Math.round(B.right - x) });
+  }
+  for (const hd of main.querySelectorAll('.panel-hdr')) {        // a status under the words stands at the left, never adrift at the right
+    const right = hd.querySelector('.ph-right'), left = hd.querySelector('.ph-left'); if (!right || !left || !right.innerText.trim() || !left.innerText.trim() || !shown(hd)) continue;
+    const a = right.getBoundingClientRect(), b = left.getBoundingClientRect(); if (a.top >= b.bottom - 1 && a.left - b.left > 24) push('panel-status-adrift', hd, right.innerText);
+  }
+  for (const row of main.querySelectorAll('[class*="st-key-panelrow-"]')) {   // a control on a line of its own takes all of it
+    const g = row.querySelector('[data-testid="stButtonGroup"]'), h = row.querySelector('.panel-hdr'); if (!g || !h || !shown(g) || !shown(h)) continue;
+    const a = g.getBoundingClientRect(), b = row.getBoundingClientRect(); if (a.top >= h.getBoundingClientRect().bottom - 1 && b.width - a.width > 48) push('control-not-filling', row, h.innerText, { wide: Math.round(a.width), of: Math.round(b.width) });
+  }
+  const was = document.activeElement;                            // one ring: the field's box takes the accent, what is inside it draws nothing
+  for (const el of document.querySelectorAll('[data-baseweb="select"] input, [data-baseweb="input"] input, [data-baseweb="textarea"] textarea, [data-testid="stNumberInputContainer"] input, [data-testid="stSlider"] [role="slider"]')) {
+    if (!el.getClientRects().length || el.disabled || (sb && sb.contains(el) && !sbOpen)) continue;
+    el.focus({ preventScroll: true }); if (document.activeElement !== el) continue; const cs = getComputedStyle(el);
+    const ring = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0, halo = cs.boxShadow !== 'none';
+    if (el.getAttribute('role') === 'slider' ? ring && halo : ring || halo) push('two-rings', el, el.getAttribute('aria-label') || '', { px: Math.round(el.getBoundingClientRect().width) });
+    el.blur();
+  }
+  if (was && was !== document.body && was.focus) was.focus({ preventScroll: true });
+  if (sbOpen) { const ln = [];                                   // two hairlines a pixel or two apart are one line drawn twice
+    const unseen = (el, q) => { for (let a = el.parentElement; a && a !== sb; a = a.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(a).overflowY)) { const f = a.getBoundingClientRect(); if (f.height < 400 && (q.top >= f.bottom || q.bottom <= f.top)) return true; } return false; };   // scrolled away inside its own box
+    for (const el of sb.querySelectorAll('*')) { const cs = getComputedStyle(el), q = el.getBoundingClientRect(); if (q.width < 100 || !visible(el, window) || unseen(el, q)) continue;
+      for (const [k, y] of [['Top', q.top], ['Bottom', q.bottom]]) { const c = rgb(cs[`border${k}Color`]); if (parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== 'none' && c && c.a > 0.03) ln.push({ el, y, l: q.left, r: q.right, k }); } }
+    for (let i = 0; i < ln.length; i++) for (let j = i + 1; j < ln.length; j++) { const a = ln[i], b = ln[j]; if (a.el !== b.el && a.k !== b.k && Math.abs(a.y - b.y) <= 3 && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 100) push('two-lines', b.el, '', { with: tag(a.el), y: Math.round(a.y) }); } }
+  for (const el of document.querySelectorAll('[data-testid="stMain"] input[placeholder], [data-testid="stMain"] textarea[placeholder]')) { if (!el.placeholder || el.value || !shown(el)) continue;
+    const ps = getComputedStyle(el, '::placeholder'), c = rgb(ps.webkitTextFillColor || ps.color), cr = c && contrast(c, effBg(el, window)); if (cr && cr < 4.5) push('placeholder-low-contrast', el, el.placeholder, { ratio: +cr.toFixed(2) }); }
+  for (const pl of main.querySelectorAll('.js-plotly-plot')) { if (!shown(pl)) continue; const P = pl.querySelector('.main-svg').getBoundingClientRect();
+    for (const t of pl.querySelectorAll('text')) { if (t.closest('.hoverlayer') || !t.textContent.trim() || !visible(t, window)) continue; const q = t.getBoundingClientRect(); if (!q.width) continue;
+      const by = Math.max(P.top - q.top, q.bottom - P.bottom, P.left - q.left, q.right - P.right); if (by > 2) push('chart-text-cut', t, t.textContent, { by: +by.toFixed(1) }); } }
+  for (const el of main.querySelectorAll('.section-hdr .desc, .metric-card, .notice, .ph-context, .command-bar .v, .hero-card')) if (shown(el) && /\b20\d\d-\d\d-\d\d\b/.test(el.innerText)) push('iso-date-in-prose', el, el.innerText);
+  const tape = document.querySelector('.ticker'); if (clear && tape && shown(tape) && !tape.querySelector('.tt-hold')) push('tape-cannot-stop', tape, '');
+  if (W <= 640 && W > 350) for (const g of main.querySelectorAll('.kpi-grid')) { const cards = [...g.children].filter(shown); if (cards.length >= 4 && cards.filter(c => c.getBoundingClientRect().width > 0.7 * g.getBoundingClientRect().width).length > 1) push('phone-cards-stacked', g, cards[0].innerText, { cards: cards.length }); }
   // Streamlit chrome the family hides
   const dep = document.querySelector('[data-testid="stAppDeployButton"], [data-testid="stToolbarActions"] button');
   if (dep && dep.offsetParent) push('streamlit-chrome', dep, dep.innerText || 'deploy/menu');

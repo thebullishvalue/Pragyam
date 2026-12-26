@@ -50,14 +50,14 @@ from datetime import datetime
 # two strengths; CHOP is deliberately NEUTRAL rather than amber — a sideways
 # market is not a warning — and only CRISIS earns caution.
 REGIME_COLORS: Dict[str, str] = {
-    "STRONG_BULL": "#2CA36B",  # --long
-    "BULL":        "#4FB88A",  # --long, lightened
-    "WEAK_BULL":   "#7FC4A4",  # --long, faded toward neutral
-    "CHOP":        "#7E8797",  # --neutral
-    "WEAK_BEAR":   "#C98080",  # --short, faded toward neutral
-    "BEAR":        "#DD5A5A",  # --short
-    "CRISIS":      "#D79A3C",  # --caution, the one regime that IS a warning
-    "UNKNOWN":     "#5E6979",  # --ink-tertiary, deepened
+    "STRONG_BULL": "#5CDDBB",  # --long
+    "BULL":        "#7FD9C2",  # --long, lightened
+    "WEAK_BULL":   "#9BD3C6",  # --long, faded toward neutral
+    "CHOP":        "#B0B9C6",  # --neutral
+    "WEAK_BEAR":   "#DDB0AF",  # --short, faded toward neutral
+    "BEAR":        "#F4A39C",  # --short
+    "CRISIS":      "#F0C766",  # --caution, the one regime that IS a warning
+    "UNKNOWN":     "#B0B9C6",  # --ink-tertiary
 }
 
 REGIME_ICONS: Dict[str, str] = {
@@ -590,7 +590,7 @@ class MarketRegimeDetector:
         icon_svg = get_icon(icon_key, size=20, stroke_width=2)
 
         lines = [
-            f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">{icon_svg} <span style="font-size: 1.3rem; font-weight:700;">{regime.replace("_", " ")}</span></div>',
+            f'<div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">{icon_svg} <span style="font-size: var(--fs-xl); font-weight:700;">{regime.replace("_", " ")}</span></div>',
             f"**Composite Score:** {score:+.2f} | **Confidence:** {confidence:.0%}",
             "",
             f"**Market Assessment:** {REGIME_DESCRIPTIONS.get(regime, '')}",
@@ -607,7 +607,7 @@ class MarketRegimeDetector:
             else:
                 dir_icon = "—"
             
-            lines.append(f'<div style="display:flex; align-items:center; gap:6px; font-size: 0.95rem; margin-bottom:4px;">'
+            lines.append(f'<div style="display:flex; align-items:center; gap:6px; font-size: var(--fs-sm); margin-bottom:4px;">'
                          f'• <strong>{fname}</strong> ({fweight:.0%} weight): {flabel} '
                          f'<span style="color:{"var(--emerald)" if fscore > 0.2 else ("var(--rose)" if fscore < -0.2 else "var(--ink-tertiary)")}; display:inline-flex; align-items:center;">'
                          f'{dir_icon}</span> <strong>{fscore:+.1f}</strong></div>')

@@ -8,15 +8,12 @@ Aesthetic: "Graphite" — near-achromatic ground, semantic colour only
 --------------------------------------------------------------------
 - Display/UI:  Inter (prose, headings, labels)
 - Body/Data:   JetBrains Mono (tabular numerals — every figure in the app)
-- Ground:      Graphite (#0A0C10 -> #1C212A), deliberately neutral. The
-               predecessor ramp was Obsidian with an amber-gold accent, which
-               tinted every panel warm and forced the semantic hues to
-               compete with the brand for the same attention.
-- Semantic:    Cobalt #4C7DF0 (interactive), Green #2CA36B (carries less
-               variance than capital), Red #DD5A5A (carries more), Amber
-               #D79A3C (caution ONLY), Steel #4E9FC4 (info). Muted, not the
-               stock Tailwind-500 ramp; each clears WCAG AA on every surface
-               it is used on.
+- Ground:      Graphite (#0D1015 -> #30363E), deliberately neutral. The
+               previous ramp was a saturated navy, which tinted every panel
+               and forced the semantic hues to shout over a coloured field.
+- Semantic:    Blue #9DBDF9 (interactive, information), Green #5CDDBB (long),
+               Red #F4A39C (short), Amber #F0C766 (caution ONLY). Four and no
+               more; each clears 7:1 on every surface it is used on.
 - Surfaces:    Flat, told apart by a hairline border and one step of tone.
                No blur, no stacked shadows — a shadow is spent on overlays.
 - Themes:      Slate (dark, canonical) and Paper (light, for reading and
@@ -37,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.0.0"
+VERSION = "v14.1.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -47,13 +44,13 @@ COMPANY = "@thebullishvalue"
 # constant, because those are bound at import time and cannot follow a theme
 # switch — see the note on _palette() below.
 _PALETTE_RGB: dict[str, tuple[int, int, int]] = {
-    "emerald": (44, 163, 107),   # #2CA36B - risk under capital share / positive
-    "rose":    (221, 90, 90),    # #DD5A5A - risk over capital share / negative
-    "accent":  (76, 125, 240),   # #4C7DF0 - primary / interactive (brand, nav, CTA)
-    "cyan":    (78, 159, 196),   # #4E9FC4 - info (informational tone only)
-    "amber":   (215, 154, 60),   # #D79A3C - caution / warning ONLY, never brand
-    "violet":  (155, 143, 212),  # #9B8FD4 - secondary / attribution
-    "slate":   (126, 135, 151),  # #7E8797 - neutral / muted
+    "emerald": (92, 221, 187),
+    "rose":    (244, 163, 156),
+    "accent":  (157, 189, 249),
+    "cyan":    (157, 189, 249),
+    "amber":   (240, 199, 102),
+    "violet":  (189, 178, 238),
+    "slate":   (176, 185, 198),
 }
 
 
@@ -102,46 +99,44 @@ LIGHT_TOKENS = """
 
     /* Paper — the reporting/print theme. Not "dark inverted": a near-white
        ground reflects far more light than a graphite one, so the semantic
-       hues are DEEPENED rather than reused (a #2CA36B that clears 5.9:1 on
-       graphite manages 2.6:1 on white and would be illegible). Every value
-       below clears WCAG AA on both --surface-1 and --surface-2. */
-    --bg:            #F4F6F8;
+       hues are DEEPENED rather than reused. Every value below clears 7:1 on the
+       white of a card and on the canvas, where the ratios are given. The canvas
+       is grey enough to show a card's edge and no greyer: brightness is what makes
+       this the easier theme to read. Red is crimson, which keeps it from amber. */
+    --bg:            #EBEEF1;
     --surface-1:     #FFFFFF;
     --well:          var(--surface-1);   /* a field's fill: white (theme.css, ONE INPUT SET) */
-    --surface-2:     #EEF1F5;
+    --surface-2:     #F3F5F8;
     --surface-3:     #E2E7EE;
 
-    --ink:           #141920;   /* 17.7:1 on white */
-    --ink-secondary: #3D4756;   /*  9.4:1 */
-    --ink-tertiary:  #5E6979;   /*  5.6:1 */
-    --ink-quaternary:#646D7B;   /*  4.6:1 */
-    --spike: rgba(90, 100, 114, 0.45);
+    --ink:           #141920;   /* 15.2:1 */
+    --ink-secondary: #2C3643;   /* 10.5:1 */
+    --ink-tertiary:  #444E5B;   /*  7.3:1 */
+    --spike: rgba(68, 78, 91, 0.45);
 
-    --accent:        #2B5FD9; --accent-solid: #2B5FD9; --accent-ink: #2B5FD9;   /* 5.6:1 */
-    --long:          #0F7A54;   /* 5.3:1 */
-    --short:         #C0392F;   /* 5.4:1 */
-    --caution:       #96660F;   /* 5.0:1 */
-    --system:        #15708C;   /* 5.6:1 */
-    --neutral:       #5A6472;   /* 6.0:1 */
+    --accent:        #114C8C; --accent-solid: #114C8C; --accent-ink: #114C8C;   /* 7.4:1 */
+    --long:          #07594A;   /* 7.1:1 */
+    --short:         #8A1F3B;   /* 7.7:1 */
+    --caution:       #664A00;   /* 7.1:1 */
 
-    --accent-fill:   rgba(43, 95, 217, 0.07);
-    --long-fill:     rgba(15, 122, 84, 0.08);
-    --short-fill:    rgba(192, 57, 47, 0.07);
-    --caution-fill:  rgba(150, 102, 15, 0.08);
-    --system-fill:   rgba(21, 112, 140, 0.07);
-    --accent-edge:   rgba(43, 95, 217, 0.32);
-    --long-edge:     rgba(15, 122, 84, 0.32);
-    --short-edge:    rgba(192, 57, 47, 0.30);
-    --caution-edge:  rgba(150, 102, 15, 0.30);
-    --system-edge:   rgba(21, 112, 140, 0.28);
+    --accent-fill:  rgba(17, 76, 140, 0.07);
+    --long-fill:    rgba(7, 89, 74, 0.07);
+    --short-fill:   rgba(138, 31, 59, 0.07);
+    --caution-fill: rgba(102, 74, 0, 0.07);
+    --system-fill:  rgba(17, 76, 140, 0.07);
+    --accent-edge:  rgba(17, 76, 140, 0.32);
+    --long-edge:    rgba(7, 89, 74, 0.32);
+    --short-edge:   rgba(138, 31, 59, 0.32);
+    --caution-edge: rgba(102, 74, 0, 0.32);
+    --system-edge:  rgba(17, 76, 140, 0.32);
 
-    --line:          rgba(15, 23, 42, 0.10);
-    --line-strong:   rgba(15, 23, 42, 0.18);
-    --line-faint:    rgba(15, 23, 42, 0.05);
+    --line:          rgba(15, 23, 42, 0.18);
+    --line-strong:   rgba(15, 23, 42, 0.28);
+    --line-faint:    rgba(15, 23, 42, 0.08);
 
-    --violet:        #6A4BC0;   /* 6.2:1 */
-    --violet-fill:   rgba(106, 75, 192, 0.07);
-    --violet-edge:   rgba(106, 75, 192, 0.30);
+    --violet:        #4F35A0;   /* 7.7:1 */
+    --violet-fill:   rgba(79, 53, 160, 0.07);
+    --violet-edge:   rgba(79, 53, 160, 0.32);
 
     --shadow-sm:     0 1px 2px rgba(15, 23, 42, 0.06);
     --shadow-pop:    0 10px 24px rgba(15, 23, 42, 0.12);
@@ -161,7 +156,7 @@ LIGHT_TOKENS = """
    on paper the primary button's hover needs a DARKER accent (the dark theme's
    is lighter), and the rail reads better as the tinted surface with the
    content area white — the reverse of the dark theme's arrangement. */
-[data-testid="stBaseButton-primary"]:hover { background: #244EB4 !important; border-color: #244EB4 !important; }
+[data-testid="stBaseButton-primary"]:hover { background: #0D3D72 !important; border-color: #0D3D72 !important; }
 [data-testid="stSidebar"] { background: var(--surface-2); }
 
 /* ── Elevation inverts on paper ──────────────────────────────────────────
@@ -195,26 +190,26 @@ LIGHT_TOKENS = """
 # through `chart_layout`/`style_axes` flips chrome and charts together.
 _CHART_THEME = {
     "dark": dict(
-        font_color="#8B95A6",          # --ink-tertiary
-        hover_bg="rgba(21, 25, 32, 0.96)",   # --surface-2
-        hover_border="rgba(255,255,255,0.13)",
-        hover_text="#E6EAF1",
-        grid="rgba(255,255,255,0.05)",
-        grid_zero="rgba(255,255,255,0.11)",
-        axis_line="rgba(255,255,255,0.09)",
-        tick="#7A8496",
-        spike="rgba(139,149,166,0.45)",
+        font_color="#B0B9C6",          # --ink-tertiary
+        hover_bg="rgba(38, 43, 50, 0.97)",   # --surface-2
+        hover_border="rgba(255,255,255,0.24)",
+        hover_text="#E1E7F0",
+        grid="rgba(255,255,255,0.07)",
+        grid_zero="rgba(255,255,255,0.18)",
+        axis_line="rgba(255,255,255,0.14)",
+        tick="#B0B9C6",
+        spike="rgba(176, 185, 198,0.5)",
     ),
     "light": dict(
-        font_color="#5E6979",
+        font_color="#444E5B",
         hover_bg="rgba(255,255,255,0.97)",
-        hover_border="rgba(15,23,42,0.18)",
+        hover_border="rgba(15,23,42,0.28)",
         hover_text="#141920",
-        grid="rgba(15,23,42,0.07)",
-        grid_zero="rgba(15,23,42,0.16)",
-        axis_line="rgba(15,23,42,0.12)",
-        tick="#5E6979",
-        spike="rgba(90,100,114,0.45)",
+        grid="rgba(15,23,42,0.08)",
+        grid_zero="rgba(15,23,42,0.22)",
+        axis_line="rgba(15,23,42,0.18)",
+        tick="#444E5B",
+        spike="rgba(68, 78, 91,0.45)",
     ),
 }
 
@@ -241,7 +236,7 @@ def _chart_theme() -> dict:
 # tab files imported its COLOR_* constants BY VALUE at module load. That is
 # why Paper mode only half-worked: the chrome flipped to a white ground while
 # every line, bar and marker kept the colour it had been given for graphite —
-# a #2CA36B green that clears 5.9:1 on #0F1217 manages 2.6:1 on white, so
+# a #5CDDBB green that clears 8.5:1 on #262B32 manages 1.7:1 on white, so
 # roughly half the ink on a chart faded out while the other half (the axis and
 # grid, which DO read the theme) went dark. "Some elements show up, some do
 # not" is exactly what a half-themed palette looks like.
@@ -250,13 +245,13 @@ def _chart_theme() -> dict:
 # green line equals the green value beside it in either theme, and each clears
 # WCAG AA on its own ground.
 _PALETTE_LIGHT: dict[str, tuple[int, int, int]] = {
-    "emerald": (15, 122, 84),    # #0F7A54  5.3:1 on white
-    "rose":    (192, 57, 47),    # #C0392F  5.4:1
-    "accent":  (43, 95, 217),    # #2B5FD9  5.6:1
-    "cyan":    (21, 112, 140),   # #15708C  5.6:1
-    "amber":   (150, 102, 15),   # #96660F  5.0:1
-    "violet":  (106, 75, 192),   # #6A4BC0  6.2:1
-    "slate":   (90, 100, 114),   # #5A6472  6.0:1
+    "emerald": (7, 89, 74),    # #07594A
+    "rose":    (138, 31, 59),    # #8A1F3B
+    "accent":  (17, 76, 140),    # #114C8C
+    "cyan":    (17, 76, 140),    # #114C8C
+    "amber":   (102, 74, 0),    # #664A00
+    "violet":  (79, 53, 160),    # #4F35A0
+    "slate":   (68, 78, 91),    # #444E5B
 }
 
 
@@ -292,7 +287,7 @@ def panel_bg() -> str:
     ``rgba(10,14,23,0.8)`` for this — the previous theme's background, which
     on Paper draws a near-black halo around every marker on a white panel.
     """
-    return "#FFFFFF" if _active_theme() == "light" else "#0F1217"
+    return "#FFFFFF" if _active_theme() == "light" else "#1C2025"
 
 
 def diverging_scale(low: str = "emerald", high: str = "rose") -> list:
@@ -315,6 +310,23 @@ def diverging_scale(low: str = "emerald", high: str = "rose") -> list:
     Both stops are opaque semantic colours; the panel supplies the middle.
     """
     return [[0.0, chart_color(low)], [0.5, panel_bg()], [1.0, chart_color(high)]]
+
+
+def text_scale(low: str = "rose", high: str = "emerald") -> list:
+    """A diverging scale for cells that print their figure: a tint of each hue laid on the panel.
+
+    At full strength the page's ink cannot be read on the hue in either theme; at these strengths it
+    clears 6:1 everywhere. The stops are opaque, so the scale does not change with what is behind it.
+    """
+    light = _active_theme() == "light"
+    a, ground = (0.45, (255, 255, 255)) if light else (0.30, (28, 32, 37))
+
+    def stop(name: str) -> str:
+        h = chart_color(name).lstrip("#")
+        rgb = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return "rgb(" + ",".join(str(round(a * c + (1 - a) * g)) for c, g in zip(rgb, ground)) + ")"
+
+    return [[0.0, stop(low)], [0.5, panel_bg()], [1.0, stop(high)]]
 
 
 def grid_rgba(alpha: float = 1.0) -> str:
@@ -363,7 +375,7 @@ PLOTLY_LEGEND = dict(
     y=0,
     xanchor="right",
     x=1,
-    font=dict(size=10, family="JetBrains Mono, monospace"),
+    font=dict(size=12, family="JetBrains Mono, monospace"),
     bgcolor="rgba(0,0,0,0)",
     itemsizing="constant",
 )
@@ -453,17 +465,17 @@ def chart_layout(
         #
         # Painting it with `panel_bg()` makes the ground explicit AND keeps it
         # appearance-aware, which is the part a blanket "force dark" would get
-        # wrong: panel_bg() is #0F1217 under Slate and #FFFFFF under Paper, so
+        # wrong: panel_bg() is #1C2025 under Slate and #FFFFFF under Paper, so
         # Paper stays light on a dark-mode device by exactly the same mechanism
         # that keeps Slate dark on a light-mode one. The device preference stops
         # being consulted in either direction.
         paper_bgcolor=panel_bg(),
         plot_bgcolor=panel_bg(),
-        font=dict(family="JetBrains Mono, monospace", color=ct["font_color"], size=10),
+        font=dict(family="JetBrains Mono, monospace", color=ct["font_color"], size=12),
         hovermode="x unified",
         hoverlabel=dict(
             bgcolor=ct["hover_bg"],
-            font=dict(family="JetBrains Mono, monospace", size=11, color=ct["hover_text"]),
+            font=dict(family="JetBrains Mono, monospace", size=14, color=ct["hover_text"]),
             bordercolor=ct["hover_border"],
             align="left",
         ),
@@ -475,7 +487,7 @@ def chart_layout(
         # Resolved per render, not from the import-time COLOR_* constants, so
         # an unnamed trace follows the active theme like every named one.
         colorway=[chart_color(n) for n in
-                  ("accent", "cyan", "emerald", "amber", "rose", "violet")],
+                  ("accent", "violet", "slate", "amber", "emerald", "rose")],
     )
     if responsive:
         base["autosize"] = True
@@ -483,11 +495,11 @@ def chart_layout(
 
 
 #: Axis type. One family, one size, one colour across every plot — the same
-#: mono the tables and cards use, at the app's --fs-3xs (9px) tick / --fs-2xs
-#: (10px) title tiers, so a chart's axis labels are visibly the same kind of
-#: text as a table's column headers rather than Plotly's default 12px sans.
-_AXIS_TICK_FONT = dict(size=9, family="JetBrains Mono, monospace")
-_AXIS_TITLE_FONT = dict(size=10, family="JetBrains Mono, monospace")
+#: mono the tables and cards use, at the app's --fs-3xs (12px) tick / --fs-2xs
+#: (12px) title tiers, so a chart's axis labels are visibly the same kind of
+#: text as a table's column headers rather than Plotly's default sans.
+_AXIS_TICK_FONT = dict(size=12, family="JetBrains Mono, monospace")
+_AXIS_TITLE_FONT = dict(size=12, family="JetBrains Mono, monospace")
 
 
 def style_axes(fig, y_title: str = "", x_title: str = "", y_range=None, row=None, col=None) -> None:
