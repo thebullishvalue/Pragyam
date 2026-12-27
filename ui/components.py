@@ -221,6 +221,7 @@ def _glue(html: str) -> str:
                   lambda m: "\u00a0".join(g for g in m.groups() if g), html)
     html = re.sub(r"(?:(?<= )([A-Za-z]) )?([\u2265\u2264]) (?=[\d\u20b9])",
                   lambda m: (m[1] + "\u00a0" if m[1] else "") + m[2] + "\u00a0", html)
+    html = re.sub(r"(?<=[ (])([tp]) (?=[+\u2212-]?\d)", "\\1\u00a0", html)
     return re.sub(r"([+\u2212-])\u20b9", "\\1\u2060\u20b9", html).replace(" \u00b7 ", "\u00a0\u00b7 ")
 
 

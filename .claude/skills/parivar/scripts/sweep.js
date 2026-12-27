@@ -12,7 +12,7 @@
 //                   or its Performance page has no history and is never really checked)
 //   env PICK        "current=>option;..." rail selects to change before the run
 //
-// Checks: ascii-minus · font-off-scale · font-family · text-low-contrast · chart-text-low-contrast ·
+// Checks: ascii-minus · greek-capital (σ in a capitals label is drawn Σ) · font-off-scale · font-family · text-low-contrast · chart-text-low-contrast ·
 //   chart-font-off-scale · text-ellipsis · text-clipped · past-edge · page-overflow-x ·
 //   dark-surface-on-paper · panel-title-wrap · word-broken · button-overflow · streamlit-chrome
 // The rules of Dec 2026 (standards.md §14 to §16):
@@ -70,6 +70,7 @@ function CHECK() {
       if (!visible(el, win)) continue;
       const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
       if (RXM.test(t)) push('ascii-minus', el, label + t);
+      if (/[\u03b1-\u03c9]/.test(t) && win.getComputedStyle(el).textTransform === 'uppercase') push('greek-capital', el, label + t);   // σ is drawn Σ, a sum
       if (el.closest('svg')) {   // chart text: on scale, and readable against the plot's ground
         const cs = win.getComputedStyle(el); const fill = rgb(el.getAttribute('fill') && !/url/.test(el.getAttribute('fill')) ? el.getAttribute('fill') : cs.fill) || rgb(el.style.fill);
         const fs = parseFloat(el.style.fontSize || cs.fontSize);

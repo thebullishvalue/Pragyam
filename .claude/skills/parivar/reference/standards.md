@@ -227,6 +227,8 @@ All *(shared)*: a page breaks them only by overriding.
 - One rule under a tab bar, not two. Tooltips are one box and open over their own card.
 - The hero card's corner stays on the right edge at tablet width, and goes left at 720px and below.
 - No sideways page scroll from 320 to 1920px. Only the ticker, the tab strip and a wide table scroll.
+- **A Greek letter keeps its case under capitals**: `text-transform` draws σ as Σ, a sum. Headings go through `_own_case`; a widget's label
+  cannot hold markup, so it sends its words in capitals and its key turns the transform off (the Terminal's Settings). Sweep: `greek-capital`.
 
 ## 10. Controls
 

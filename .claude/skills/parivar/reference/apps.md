@@ -102,7 +102,7 @@ expression, case-insensitive).
   shows its form only after a security is chosen. `NIVESA_PASSWORD` turns on the sign-in screen; the landing page is for an
   empty ledger only, after signing in (4.9.0).
 - **Tattva:** Universe holds the board and opens without a run, at `/universe`. Targets have addresses: `/?target=Gold`.
-- **Vaaydo, Sanket:** their charts are in later tabs. `touch.js` needs `TAB=` with the tab's words, after a run that has results.
-- **Vyāpti:** run NSE ALL and the ETF 30 as well as the default universe.
+- **Vaaydo, Sanket:** they have no page list, so `rail.js` finds nothing and times out: skip it. Their charts are in later tabs. `touch.js` needs `TAB=` with the tab's words, after a run that has results.
+- **Vyāpti:** run NSE ALL and the ETF 30 (India Indexes, then ETF 30) as well as the default universe.
 - If the owner's sheet is not available, a synthetic stand-in checks layout, format and colour. Say in the
   report that the numbers were synthetic.

@@ -32,4 +32,5 @@ def test_a_line_does_not_break_inside_a_date_or_a_figure():
     glue = components._glue
     assert glue("to 29 Dec") == "to 29\u00a0Dec" and glue("27 Dec 2025 \u2013 24 Dec 26") == "27\u00a0Dec\u00a02025 \u2013 24\u00a0Dec\u00a026"
     assert glue("at t \u2265 1 in") == "at t\u00a0\u2265\u00a01 in" and glue("a \u00b7 b") == "a\u00a0\u00b7 b"
+    assert glue("at t 3.18 (t \u22120.5)") == "at t\u00a03.18 (t\u00a0\u22120.5)"
     assert glue("\u20b92.72 L marked") == "\u20b92.72\u00a0L marked" and glue("12 to 15 names") == "12 to 15 names"
