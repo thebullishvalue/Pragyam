@@ -104,5 +104,9 @@ expression, case-insensitive).
 - **Tattva:** Universe holds the board and opens without a run, at `/universe`. Targets have addresses: `/?target=Gold`.
 - **Vaaydo, Sanket:** they have no page list, so `rail.js` finds nothing and times out: skip it. Their charts are in later tabs. `touch.js` needs `TAB=` with the tab's words, after a run that has results.
 - **Vyāpti:** run NSE ALL and the ETF 30 (India Indexes, then ETF 30) as well as the default universe.
+- **The log and `boot.py`** (standards §23, §24): the console is `core/logger_config.py` in Tattva, Nishkarsh, Arthagati and Nivesa, `vaaydo/logger_config.py`
+  in Vaaydo, `logger.py` in Sanket, `logger_config.py` elsewhere (under `terminal/` for the Terminal). Tattva's is the one to copy, `ui/usage.py`,
+  `tests/test_log.py` and `boot.py` too. Samhita has its own `_BOOT` in `samhita.py`, and no `boot.py`.
+- **The Terminal** has two `config.toml`, at the repo's root (Streamlit Cloud reads that one) and in `terminal/`: keep them the same.
 - If the owner's sheet is not available, a synthetic stand-in checks layout, format and colour. Say in the
   report that the numbers were synthetic.

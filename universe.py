@@ -21,6 +21,8 @@ import requests
 import io
 from typing import List, Tuple, Optional
 
+from logger_config import console
+
 # ══════════════════════════════════════════════════════════════════════════════
 # UNIVERSE DEFINITIONS
 # ══════════════════════════════════════════════════════════════════════════════
@@ -285,8 +287,8 @@ def _get_fno_stock_list_cached() -> Tuple[List[str], str]:
                 symbols_ns = [s + ".NS" for s in symbols if s.strip()]
                 if symbols_ns:
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} F&O securities from NSE"
-    except Exception:
-        pass
+    except Exception as e:
+        _missed("F&O list from NSE", e, "NSE's market-lot file")
 
     # ── Fallback: the market-lot file NSE publishes for every F&O contract ──
     response = requests.get(FNO_LOTS_URL, timeout=15, headers={
@@ -297,6 +299,10 @@ def _get_fno_stock_list_cached() -> Tuple[List[str], str]:
         raise RuntimeError("NSE API and market-lot file both failed")
     return ([s + ".NS" for s in symbols],
             f"✓ Fetched {len(symbols)} F&O securities from NSE's market-lot file")
+
+
+def _missed(what: str, e: Exception, instead: str) -> None:
+    console.event("source", "failed", what, why=f"{type(e).__name__}: {e}", instead=instead)
 
 
 def _parse_wiki_table(url: str, min_count: int = 10) -> Optional[List[str]]:
@@ -323,7 +329,8 @@ def _parse_wiki_table(url: str, min_count: int = 10) -> Optional[List[str]]:
                 if len(symbols) >= min_count:
                     return symbols
         return None
-    except Exception:
+    except Exception as e:
+        _missed("members from Wikipedia", e, "no list")
         return None
 
 
@@ -417,8 +424,8 @@ def _get_india_index_stock_list_cached(index: str) -> Tuple[Optional[List[str]],
                 if symbols:
                     symbols_ns = [str(s) + ".NS" for s in symbols]
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} constituents from {index}"
-    except Exception:
-        pass
+    except Exception as e:
+        _missed(f"{index} members from NSE", e, "NSE's archive")
 
     # ── Source 2: NSE Archives CSV (session-warmed) ──
     url = INDEX_URL_MAP.get(index)
@@ -448,8 +455,8 @@ def _get_india_index_stock_list_cached(index: str) -> Tuple[Optional[List[str]],
                 symbols_ns = [str(s) + ".NS" for s in symbols if s and str(s).strip()]
                 if symbols_ns:
                     return symbols_ns, f"✓ Fetched {len(symbols_ns)} constituents from {index} (NSE archive)"
-        except Exception:
-            pass
+        except Exception as e:
+            _missed(f"{index} members from NSE's archive", e, "Wikipedia")
 
     # ── Source 3: Wikipedia fallback ──
     wiki_result, wiki_msg = _fetch_india_index_from_wikipedia(index)

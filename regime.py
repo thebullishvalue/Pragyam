@@ -39,6 +39,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 
 from clock import today_ist
+from logger_config import console
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -662,7 +663,9 @@ def get_regime_history_series(
         try:
             result = detector.detect(window, analysis_date=analysis_date)
             results.append(result)
-        except Exception:
+        except Exception as e:
+            console.event("run", "skipped", "regime reading", once="regime-reading", day=f"{analysis_date:%d %b %Y}",
+                          why=f"{type(e).__name__}: {e}")
             continue
 
     return results

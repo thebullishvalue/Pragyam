@@ -25,6 +25,7 @@ from ui.components import (
 )
 
 from ui.shared import counted
+from ui import usage
 from logger_config import get_console
 
 log = get_console()
@@ -271,6 +272,7 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                                 file_name=f"updated_{fname}",
                                 mime="application/json",
                                 key=f"broker_sync_dl_{_i}_{fname}",
+                                on_click=lambda: usage.event("export", "ok", "broker basket"),
                             )
 
     # ── Full-width METHOD card (Obsidian Quant fidelity) — mirrors the

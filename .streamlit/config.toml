@@ -1,3 +1,8 @@
+[server]
+# boot.py reads changed code itself, all at once. Streamlit's own way (unload every module at each changed file,
+# whoever is reading them) broke pages during an update, so it watches the page's script only.
+folderWatchBlacklist = ["**"]
+
 # Pragyam — base Streamlit theme.
 #
 # ui/theme.css (via ui.theme.inject_css) is the source of truth for almost

@@ -11,10 +11,12 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 - `reference/standards.md`: the rules, with the defects that set them, the settled exceptions (§12), the
   December 2026 look every new page follows (§14 to §16), what is still to be carried (§17), and Clear Sight, the
   newest colours, type and heads (§18, over the older rules where they differ); then behaviour under a finger (§19), whole tasks
-  (§20), figures from the market (§21) and signing in (§22).
+  (§20), figures from the market (§21), signing in (§22), the log (§23) and an app updated while it is open (§24).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
 - `scripts/sweep.js`: measures type, contrast, clipping, overflow, whole words, the header and panel heads, and focus rings at eleven widths.
+- `scripts/update.js`: keeps opening an app while its files change, then checks that the new version shows on the next load.
+- `scripts/signin.js`: signs in as a reader would, and checks what the browser keeps.
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
 - `scripts/turnguard.js`: plays Chrome's fault on an iPad (the window turns, the page does not) against an app's turn guard.
 - `scripts/touch.js`: swipes, taps and presses with real touch events, on a tablet and a phone: charts, fields, chosen segments, the rail.
@@ -71,7 +73,7 @@ Make a task list from these steps and keep it current.
 ### A2. Shared files
 - Run `python scripts/drift.py /home/user --ref origin/main`. Any `DRIFT` line is a finding. `info` lines are
   known differences between members; read the ones that name this app.
-- Then `git diff <last audit> origin/main -- '*ui/theme.*' '*ui/components.py' '*logger_config.py'`. A change
+- Then `git diff <last audit> origin/main -- '*ui/theme.*' '*ui/components.py' '*logger_config.py' '*usage.py' '*boot.py'`. A change
   the owner made to a shared file is either a regression to undo or an improvement to carry to the family;
   say which.
 
@@ -102,6 +104,8 @@ Read every new or changed page, chart builder and formatter in full, not just th
 - a return under a year annualised; an outage or missing data drawn as 0;
 - `st.query_params` written on every run (Back then never leaves the page);
 - the same figure formatted in two places;
+- a source, save, export or failure with no line in the log, and anything private in one (standards §23);
+- an import of ours outside the `boot.attempts()` block, and server-wide state not held by `boot.kept` (§24);
 - mid-file imports;
 - dead branches.
 
@@ -195,6 +199,10 @@ Drive the forms and dialogs with small Playwright scripts:
 - Verify each fix live after restarting the server.
 
 ### A9. Test and lint
+- Read the server log of the walk from top to bottom (standards §23): every page there, no source on every click, nothing private.
+- Test an update while it is open (§24): `node update.js <app dir> <entry> <port> <python>`.
+- An app with a sign-in: `node signin.js <port> <password> <cookie name>` signs in with and without the tick, refreshes, opens a second tab, signs out in one, and reads
+  the cookie each time (§22). For the Terminal add `OPEN='.st-key-tb_ws button'`. Samhita asks for an email too: by hand.
 - Run the app's tests, with its data env var pointed at scratch.
 - For apps without tests, `py_compile` the changed files.
 - Compare ruff on the changed files before and after (`git stash` round trip); add no new findings.

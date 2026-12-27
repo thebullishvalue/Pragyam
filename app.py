@@ -60,60 +60,67 @@ from typing import List, Dict, Tuple, Optional, Any
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 import html as html_module
+from time import perf_counter
 
 # ── Imports ────────────────────────────────────────────────────────────────────
-from logger_config import get_console
+import boot
+
+for attempt in boot.attempts():
+    with attempt:
+        from logger_config import get_console
+        from metrics import get_metrics
+        from ui import usage
+        from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+        from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, counted, in_words, money, num, quote_symbol,
+                               style_spec, unfunded_symbols)
+        from ui.session import (CAPITAL_MAX, CAPITAL_MIN, EARLIEST_DATE, POSITIONS_MAX, POSITIONS_MIN, POSITIONS_STEP, RAIL,
+                                RunFailed, keep_amounts, request_run, restore_from_address, take_request, write_address)
+        from ui.tabs import (
+            render_analytics_tab,
+            render_broker_sync_tab,
+            render_portfolio_tab,
+            render_regime_tab,
+            render_system_tab,
+        )
+        from ui.components import (
+            render_control_hint,
+            render_empty_state,
+            render_header,
+            render_kpi_strip,
+            render_nav_brand,
+            render_outcome_grid,
+            render_system_grid,
+            render_notice_rail,
+            render_section_header,
+            render_ticker,
+            render_top_bar,
+            render_warning_box,
+        )
+        from regime import (
+            MarketRegimeDetector,
+            REGIME_COLORS,
+            FACTOR_WEIGHTS,
+            get_regime_history_series,
+        )
+        from backdata import (
+            generate_historical_data,
+            get_default_universe,
+            MAX_INDICATOR_PERIOD,
+        )
+        from universe import (
+            INDEX_KEYS,
+            UNIVERSE_OPTIONS,
+            get_default_index,
+            get_index_options,
+            resolve_universe,
+            render_universe_selector,
+        )
+        from clock import today_ist
+        from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
+                         MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
+        from logger_config import capture_library_output
 log = get_console()
 
-from metrics import get_metrics
-from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
-from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, counted, in_words, money, num, quote_symbol,
-                       style_spec, unfunded_symbols)
-from ui.session import (CAPITAL_MAX, CAPITAL_MIN, EARLIEST_DATE, POSITIONS_MAX, POSITIONS_MIN, POSITIONS_STEP, RAIL,
-                        RunFailed, keep_amounts, request_run, restore_from_address, take_request, write_address)
-from ui.tabs import (
-    render_analytics_tab,
-    render_broker_sync_tab,
-    render_portfolio_tab,
-    render_regime_tab,
-    render_system_tab,
-)
-from ui.components import (
-    render_control_hint,
-    render_empty_state,
-    render_header,
-    render_kpi_strip,
-    render_nav_brand,
-    render_outcome_grid,
-    render_system_grid,
-    render_notice_rail,
-    render_section_header,
-    render_ticker,
-    render_top_bar,
-    render_warning_box,
-)
-from regime import (
-    MarketRegimeDetector,
-    REGIME_COLORS,
-    FACTOR_WEIGHTS,
-    get_regime_history_series,
-)
-from backdata import (
-    generate_historical_data,
-    get_default_universe,
-    MAX_INDICATOR_PERIOD,
-)
-from universe import (
-    INDEX_KEYS,
-    UNIVERSE_OPTIONS,
-    get_default_index,
-    get_index_options,
-    resolve_universe,
-    render_universe_selector,
-)
-from clock import today_ist
-from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
-                 MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # CONFIGURATION
@@ -178,9 +185,10 @@ for _u, _k in INDEX_KEYS.items():
 keep_day("pragyam_date", "analysis_date", today_ist(), EARLIEST_DATE)
 keep_amounts()
 # The terminal's masthead, once per process; library output joins the run trace.
-from logger_config import capture_library_output
 capture_library_output()
 log.banner(PRODUCT_NAME, VERSION, "Portfolio Curation · Daily Closing Prices")
+usage.begin()
+usage.view(theme=theme_choice())
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -767,8 +775,9 @@ def _hidden_pages(render):
     comes back after a run. Returns the page the address names; the caller runs it.
     """
     def page() -> None:
-        render()
-        _render_footer()
+        with usage.drawing("Start"):
+            render()
+            _render_footer()
 
     return st.navigation([st.Page(page, title=title, icon=icon, url_path=path, default=(i == 0))
                           for i, (_, title, icon, path) in enumerate(PAGES)], position="hidden")
@@ -904,8 +913,12 @@ def _render_results(display_capital: float):
                     "the book's variance whatever the capital says."},
     ]
 
+    _visit = st.session_state.get("_usage_id", "")
+
     def _export_files(kind: str) -> bytes:
         """The book as a file, built only when its button is pressed."""
+        log.event("export", "ok", f"holdings as {'CSV' if kind == 'csv' else 'Excel'}", session=_visit, page="Holdings",
+                  rows=len(portfolio))
         import export
         if kind == "csv":
             return export.holdings_csv(portfolio)
@@ -919,6 +932,7 @@ def _render_results(display_capital: float):
         try:
             render_fn()
         except Exception as e:                              # noqa: BLE001
+            usage.broken(name, e)
             render_warning_box(
                 title=f"Error in {name}",
                 content=f"{type(e).__name__}: {e}",
@@ -936,26 +950,31 @@ def _render_results(display_capital: float):
         strip in front of the only thing it described: five numbers about a
         book you then had to click through to see.
         """
-        _chrome(full=True)
-        _safe_render("Holdings", lambda: render_portfolio_tab(
-            portfolio, _export_files))
+        with usage.drawing("Holdings", universe=_ctx.get("universe"), style=_ctx.get("style")):
+            _chrome(full=True)
+            _safe_render("Holdings", lambda: render_portfolio_tab(
+                portfolio, _export_files))
 
     def _page_performance() -> None:
-        _chrome()
-        _safe_render("Performance", lambda: render_analytics_tab(portfolio))
+        with usage.drawing("Performance", universe=_ctx.get("universe"), style=_ctx.get("style")):
+            _chrome()
+            _safe_render("Performance", lambda: render_analytics_tab(portfolio))
 
     def _page_regime() -> None:
-        _chrome()
-        _safe_render("Regime", lambda: render_regime_tab(
-            regime_d, st.session_state.get("regime_history_series", []), training_window))
+        with usage.drawing("Regime", universe=_ctx.get("universe"), style=_ctx.get("style")):
+            _chrome()
+            _safe_render("Regime", lambda: render_regime_tab(
+                regime_d, st.session_state.get("regime_history_series", []), training_window))
 
     def _page_broker() -> None:
-        _chrome(full=True)
-        _safe_render("Broker Sync", lambda: render_broker_sync_tab(portfolio))
+        with usage.drawing("Broker Sync", universe=_ctx.get("universe"), style=_ctx.get("style")):
+            _chrome(full=True)
+            _safe_render("Broker Sync", lambda: render_broker_sync_tab(portfolio))
 
     def _page_system() -> None:
-        _chrome()
-        _safe_render("Configuration", lambda: render_system_tab(training_window))
+        with usage.drawing("Configuration", universe=_ctx.get("universe"), style=_ctx.get("style")):
+            _chrome()
+            _safe_render("Configuration", lambda: render_system_tab(training_window))
 
     # Grouped by what a reader is asking. THE BOOK is what was curated; CONTEXT
     # is the market it was curated into, which nothing downstream depends on;
@@ -1013,7 +1032,6 @@ def _run_analysis(
         "Analysis Date": selected_date_display,
         "Universe": _universe_label,
         "Investment Style": investment_style,
-        "Capital": f"₹{capital:,.0f}",
         "Positions Requested": num_positions,
         "Position Cap": f"{st.session_state.max_pos_pct*100:.0f}% per holding",
     })
@@ -1038,7 +1056,8 @@ def _run_analysis(
         else:
             if status_msg:
                 _t.item("Source", status_msg)
-            _t.item("Members", ", ".join(symbols_list[:8])
+            # The reader's own list is counted, never named.
+            _t.item("Members", "the reader's own list" if universe == "Custom List" else ", ".join(symbols_list[:8])
                     + (f" … (+{len(symbols_list) - 8})" if len(symbols_list) > 8 else ""))
             _t.ok(f"{len(symbols_list)} symbols")
     if not symbols_list:
@@ -1075,9 +1094,16 @@ def _run_analysis(
                     f"{MAX_INDICATOR_PERIOD} warmup bars")
             _fetches_before = _panel_fetch_count()
             _rec_before = getattr(metrics, "data_recovery", None)
+            _t0 = _time.perf_counter()
             _panel = _load_historical_data(selected_date, symbols_key)
+            _hit = _panel_fetch_count() == _fetches_before
+            if _panel:
+                usage.event("source", "cached" if _hit else "live", "prices", since=_t0, universe=_universe_label,
+                            names=len(_panel[-1][1]), days=len(_panel), to=f"{_panel[-1][0]:%d %b %Y}")
+            else:
+                usage.event("source", "failed", "prices", since=_t0, universe=_universe_label, why="no snapshots returned")
             all_hist = _regime_window(_panel) if _panel else []
-            if _panel_fetch_count() == _fetches_before:
+            if _hit:
                 _t.detail("cache HIT — panel reused (cached for the hour, shared across sessions)")
             _log_recovery(_t, _rec_before)
             if not all_hist:
@@ -1429,20 +1455,15 @@ def _run_analysis(
                             "exactly 1/N — the style chose which names, not their weights")
                 _t.item("Weights", f"min {_w.min():.2f}% · max {_w.max():.2f}% · "
                                    f"equal share {100.0/len(_book):.2f}%")
-                _t.item("Deployed", f"₹{_deployed:,.0f} ({_deployed/capital:.1%}) · "
-                                    f"cash ₹{_cash:,.0f} ({_cash/capital:.1%})")
-                _t.item("Largest", " · ".join(
-                    f"{r['symbol']} {r['weightage_pct']:.1f}%"
-                    for _, r in _book.head(5).iterrows()))
+                # Shares of the whole only: what the reader holds and with how much stays out of the log.
+                _t.item("Deployed", f"{_deployed/capital:.1%} · cash {_cash/capital:.1%}")
+                _t.item("Largest", " · ".join(f"{w:.1f}%" for w in _book["weightage_pct"].head(5)))
                 # A row whose weight buys less than one share holds 0 units: in the
                 # book, unfunded. Any style can produce one (a small weight on an
                 # expensive name); Broker Sync already skips a 0-unit row.
                 _unf = unfunded_symbols(_at)
                 if _unf:
-                    _t.note(f"{counted(len(_unf), 'holding')} below one share at this capital — "
-                            + ", ".join(_unf[:12])
-                            + (f" … (+{len(_unf) - 12})" if len(_unf) > 12 else "")
-                            + " — 0 units, left out of Broker Sync; raise capital or lower "
+                    _t.note(f"{counted(len(_unf), 'holding')} below one share at this capital: 0 units, left out of Broker Sync; raise capital or lower "
                               "positions")
                 if _at.get("nco_positions_short"):
                     _t.warn(f"{len(_book)} of {num_positions} requested — "
@@ -1520,7 +1541,7 @@ def _run_analysis(
                 "Risk Dispersion": f"{_disp:.3f}" if _disp is not None else "—",
                 "Risk Concentration": f"{_conc:.2f}x" if _conc is not None else "—",
                 "Ex-ante Vol": f"{_pvol:.2%}" if _pvol is not None else "—",
-                **({"Below One Share": ", ".join(unfunded_symbols(_at))}
+                **({"Below One Share": len(unfunded_symbols(_at))}
                    if unfunded_symbols(_at) else {}),
                 "Status": "SUCCESS",
             })
@@ -1804,6 +1825,7 @@ def main():
             "selected_index": params["index"],
         }
         st.session_state["run_incomplete"] = _record
+        _t0, _what = perf_counter(), f"{params['universe']} · {params['index']}" if params["index"] else params["universe"]
         _keep_page()
         try:
             _run_analysis(
@@ -1815,9 +1837,12 @@ def main():
             # Kept with the reason; the rerun puts the previous book back with the message
             # above it, or the landing page when there is no book.
             st.session_state["run_incomplete"] = {**_record, "message": e.message, "hint": e.hint}
+            usage.event("run", "failed", _what, since=_t0, style=params["investment_style"], why=e.message)
         else:
             st.session_state.pop("run_rollback", None)
             st.session_state.pop("run_incomplete", None)
+            usage.event("run", "ok", _what, since=_t0, style=params["investment_style"],
+                        positions=len(st.session_state.portfolio), asof=f"{params['selected_date']:%d %b %Y}")
         # Rerun once so the pages and their navigation are drawn from the finished state. The
         # flags above are already popped, so this cannot loop.
         st.rerun()

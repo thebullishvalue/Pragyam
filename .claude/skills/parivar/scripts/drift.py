@@ -143,6 +143,30 @@ for app, (d, sub, ver) in found.items():
     if not re.search(r"^streamlit==", req, re.M):
         fail(f"{app}: streamlit is not pinned exactly (the minus filter hooks a Streamlit internal)")
 
+# The log and the loading of the code (standards.md §23, §24): one file everywhere, but for the console's import line.
+def alike(label, tries, but=()):
+    got = {}
+    for app, (d, sub, _v) in found.items():
+        src = next((x for x in (read(d, sub + t) for t in tries) if x is not None), None)
+        if src is None:
+            if app not in but:
+                fail(f"{app}: no {label}")
+            continue
+        text = re.sub(r"^(from \S+ )?import .*(logger_config|logger|console).*$", "", src.decode("utf8").replace("\r\n", "\n"), flags=re.M)
+        got[app] = hashlib.md5(re.sub(r"^from \S*logger\S* import .*$", "", text, flags=re.M).encode()).hexdigest()[:6]
+    compare(label, got)
+
+
+alike("logger_config.py", ("core/logger_config.py", "logger_config.py", "vaaydo/logger_config.py", "logger.py"))
+alike("ui/usage.py", ("ui/usage.py",))
+alike("tests/test_log.py", ("tests/test_log.py",))
+alike("boot.py", ("boot.py",), but=("Samhita",))
+alike("tests/test_boot.py", ("tests/test_boot.py",), but=("Samhita",))
+for app, (d, sub, _v) in found.items():
+    for cfg in {x for x in (sub + ".streamlit/config.toml", ".streamlit/config.toml") if read(d, x)}:      # Streamlit Cloud reads the repo root's
+        if app != "Samhita" and not re.search(r'^\s*folderWatchBlacklist\s*=\s*\["\*\*"\]', read(d, cfg).decode("utf8"), re.M):
+            fail(f"{app}, {cfg}: Streamlit's watcher is left on our modules (folderWatchBlacklist): pages fail while the app is updated")
+
 compare("theme.css FIDELITY block", block)
 # Say what differs, so a member's improvement can be told from a stray edit.
 usual = collections.Counter(block.values()).most_common(1)[0][0] if block else None

@@ -260,13 +260,13 @@ All *(shared)*: a page breaks them only by overriding.
   (version, build time in IST) are in family form.
 - **Landing before a run:** three segments: Engines (three panels), Inputs & Scope (KPI strip), Run
   Outputs (cards).
-- **A run** shows the phased progress card, not a spinner, and logs to the console in the family's form.
+- **A run** shows the phased progress card, not a spinner, and is said in the log (§23).
 - **A control must not throw the reader back.** `st.tabs` keeps no state: a tab stays open across a rerun
   only if the page keeps the same shape every run (no element that appears from the second run on) or the
   control reopens its tab. Downloads don't rerun the page.
 - **Two people at once.** A cache or store write goes to its own temporary file, then is moved into place;
   reload and import checks run under a lock. Vyāpti failed both ways.
-- An update applies whole: a module left stale after a deploy must not meet new code.
+- An update applies whole: a module left stale after a deploy must not meet new code (§24).
 - An old or failed source is said on the page, with its date. Nothing stored is replaced by less.
 - Session state survives a rejoin where the app has a workspace (the Terminal).
 
@@ -727,5 +727,63 @@ Samhita, Nivesa (4.9.0) and the Terminal (1.24.0) have it. Take the code from Ni
 - **Nothing of the data is loaded, looked up or named before it.** A link to one page still opens that page after it.
 - The password is in the app's secrets, or a variable, never in the repository. With none set the app opens as before **and says so on the page**.
 - Compared in constant time. After three wrong tries each further one waits longer, counted for the server and not for the browser tab.
-- "Keep me signed in" is a cookie of an end date and its signature, 30 days, never the password. A new password ends them all; *Sign out* ends this one.
+- The cookie is an end date and its signature, never the password. A new password ends them all; *Sign out* ends this one.
+- **Every sign-in leaves a cookie**, or a refresh, a lost connection or an update of the app asks for the password again. *Keep me signed in*: 30 days.
+  Not ticked: a cookie without an age, gone when the browser is closed, whose token lasts half a day from the last use (renewed after half an hour of
+  use). The help text says so.
+- **Only a page's script can write a cookie here**, so:
+  - the script stays on the page for a minute: one the next drawing took away at once was not always run. After that its place is kept (`st.empty()`
+    in the same container), or everything below moves by one and is drawn twice for a moment;
+  - on return, a 30-day cookie is written again **to the same day**: Safari drops after a week what a script wrote;
+  - a renewal is written only over the app's own cookie that ends no later. A tab left open then neither undoes a sign-out in another tab nor cuts
+    a longer stay short. A sign-in and a sign-out write whatever stands there.
+- After *Sign out* the cookie the page's connection opened with no longer counts, though Streamlit still shows it.
+- Time zones do not come into it: the end is counted in seconds since 1970, the same everywhere.
+- `tests/test_sign_in_cookie.py` (the same in Nivesa and the Terminal) holds these. Samhita's cookie also names the user, in `views/gate.py`.
 - **Look at the page after signing out** on a phone: the Terminal's dock and search stayed, and Samhita's rail covered the form.
+
+## 23. The log
+
+What the terminal (on Streamlit Cloud, *Manage app*) shows: who reads it wants to know what was used, what was slow, and what failed.
+Take `logger_config.py`, `ui/usage.py` and `tests/test_log.py` from Tattva. They are one file in every app, but for the line that imports the console.
+
+- **One line for each thing done:** IST time, session, page, event, result, how long, then facts as `name value`, parted by `·`.
+  - Events: `session page view run source save export sign-in error`.
+  - Results: `ok start reset live cached archive stale skipped refused failed`.
+  - No other words: the line can then be searched and counted. "Refresh" is `session reset`, not an event of its own.
+- **Never once per rerun.** Streamlit runs the script on every click. A page is said when it opens, a view when it changes, and what can only be
+  asked on every run goes with `once=`.
+- **Every source, save and failure has its line**, a failure with `why=` and `instead=` (what the app did then: the last copy, a blank panel). A bare
+  `except: pass` round a source is a finding. A `live` source, an `archive` and a `stale` one are different results.
+- **Nothing private.** No amount, holding, account, client, email, password, token, link, file name a person chose, or text typed that the app did
+  not recognise. Count them instead ("3 not priced"). An error's own words can carry them: when what was typed is refused, the log says only
+  "what was entered". yfinance names each symbol it fails on, so Swing and Samhita switch its logger off. Key names in a private store may be secrets too.
+- **The session is four random characters**, new for each tab. It ties a visit's lines together and names nobody.
+- **The calls:** `usage.begin()` and `usage.view(theme=…)` after the banner; `with usage.drawing(title):` round each page; `usage.broken(name, e)` where
+  a panel's failure is caught; `usage.event(…)` for the rest. After `st.stop()` or outside a run the session cannot be asked: hold what is needed first.
+- **A download that must not redraw the page** (`on_click="ignore"`): `st.download_button(…, usage.file("ledger as CSV", make), …)`. It is built and said
+  when pressed (Streamlit 1.52; Samhita and Swing are on 1.51 and use `on_click=`).
+- **Read it.** After an audit's walk, read the whole log: a page that failed quietly, a source asked for on every click, a name that should not be
+  there. The tests check the form, not whether a line is missing.
+
+## 24. Updated while it is open
+
+A push to main changes the files under a running app. Streamlit then unloads every module of ours, once for each file and open page, also while one
+is half read. Pages failed with `KeyError: 'core'`: 8 of 36 loads in Tattva while its files were being changed, none of 35 with both cures. Where its
+file watcher is off, the page's script is new and all behind it is old.
+
+- **`boot.py`** (one file in every app but Samhita, beside the entry script, with `tests/test_boot.py`). The entry script imports everything of ours in one block:
+  `for attempt in boot.attempts():` / `with attempt:`. It reads changed code all at once, one page at a time, and again if the ground moved.
+- **`folderWatchBlacklist = ["**"]`** under `[server]` in `.streamlit/config.toml`: Streamlit leaves our modules alone. An import inside a function
+  is not covered by the block, so both are needed.
+- One step only. Vyāpti and Aarambh still had an older one of their own (`import_project`) in front of it, outside its lock, and the two unloaded each
+  other's modules: 12 of 241 loads failed, and none of 164 once it was gone. A folder without an `__init__.py` holds on to its old modules too: `boot.py`
+  drops it as well (the Terminal's `ui/` gave back the old version).
+- **What must outlive an update is held by `boot.kept(name, make)`**: a lock, a count of wrong passwords, a save that waits to be sent. Plain things only:
+  an object of a class of ours goes on running the old code. Nivesa's replica keeps its state so; forgotten, it would load the stored ledger over
+  changes not saved yet.
+- **Caches are keyed by the code that made them** where its shape may change; prices are the exchange's, whichever code read them.
+- Samhita has its own (`_BOOT` in `samhita.py`): it hands over what waits, closes the old record, and refuses a later save there with a message. Leave it.
+- `node scripts/update.js <app dir> <entry> <port> <python>` shows both, in a copy it makes: pages that load while files change, and the new version on the
+  next load.
+- A change to `boot.py` alone, to `config.toml` or to the packages needs a reboot of the app.

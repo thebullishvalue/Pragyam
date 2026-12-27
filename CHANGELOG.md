@@ -540,6 +540,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.4.0] - 2026-12-28
+### Added
+- **The terminal says what was done with the app**, one line for each thing, always in the same columns: time, session, page,
+  event, result, time taken, facts. Visits, pages, settings, runs, prices and how far they reach, the export, the basket and
+  failures. A click that changes nothing adds no line, and nothing private is written.
+### Fixed
+- **An update no longer breaks a page that is open.** Streamlit dropped the app's code file by file while pages were still
+  reading it, and a page could fail with a KeyError. Changed code is now read all at once, one page at a time.
+
 ## [14.3.2] - 2026-12-27
 ### Fixed
 - **"Today" is India's date in the last places that took the server's**: the date on a regime with too little data to read, the snapshot

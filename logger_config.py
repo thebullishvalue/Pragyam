@@ -19,10 +19,27 @@ The grammar
     success · warning · error · info     ✓ ⚠ ✗ ℹ, the glyph in its colour
     summary       ┌─ a card of results ─ … └─
     end_run       the closing line: ✓ RUN COMPLETE · time · warnings · errors
+    event         one line for one thing that was done, in fixed columns (below)
+
+An event
+--------
+A run says how the app worked; an event says what was done with it, and how it went:
+
+    14:32:07  a86b  Start         source   live     38.2s  panel · series 93 · to 24 Dec 2026
+    time IST  session  page       event    result   took   facts
+
+``EVENTS`` and ``RESULTS`` are the whole vocabulary, so one word finds every such line. An event is always
+one line, however long: a search then finds it whole. Three rules for what to write:
+
+  · one line per thing done, never per rerun (``once`` drops a line that says what its last one said);
+  · every source, save and failure has its line, with what the app did instead;
+  · nothing private: no amounts, holdings, account or people's names, passwords or links, and nothing
+    typed by the reader that the app did not recognise.
 
 Everything is 72 columns wide, so a run reads in an 80-column terminal. Times read in the
 unit that suits them (740ms, 3.64s, 12.4s, 2m 05s). Colour is used only when the output is a
-terminal (``NO_COLOR`` / ``FORCE_COLOR`` honoured), so a captured log is plain text.
+terminal (``NO_COLOR`` / ``FORCE_COLOR`` honoured), so a captured log is plain text. Every clock is IST,
+wherever the app runs.
 
 Third-party output (yfinance's HTTP errors, Python warnings from pandas) is routed into the
 run as one dimmed ``⚠ source · message`` line each, de-duplicated within a run, instead of
@@ -40,20 +57,35 @@ import sys
 import textwrap
 import threading
 import time
+import traceback
 import unicodedata
-from datetime import datetime
+from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterator, TextIO
 
 __all__ = [
     "Colors", "ConsoleOutput", "StepHandle", "console", "get_console", "generate_run_id",
     "get_run_id", "SESSION_RUN_IDENTIFIER", "strip_ansi", "fmt_elapsed", "capture_library_output",
-    "ConsoleLogHandler", "route_logging", "unroute_logging", "WIDTH",
+    "ConsoleLogHandler", "route_logging", "unroute_logging", "WIDTH", "EVENTS", "RESULTS",
 ]
 
 #: Every rule and every wrapped line fits this many columns.
 WIDTH = 72
 #: The column an item's value starts at, after its label.
 _LABEL_COLS = 22
+#: India's clock: a hosted server keeps UTC, and its log read 5½ hours behind the pages. No zone database needed.
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
+
+#: What an event can be, and how it can end. Add a word here before using it.
+EVENTS = ("session", "page", "view", "run", "source", "save", "export", "sign-in", "error")
+RESULTS = ("ok", "start", "reset", "live", "cached", "archive", "stale", "skipped", "refused", "failed")
+#: How many "last said" lines are remembered for ``once``.
+_ONCE_MAX = 512
+
+
+def _now() -> datetime:
+    return datetime.now(IST)
+
 
 if os.name == "nt":  # ANSI on Windows 10+ consoles; a no-op elsewhere
     try:
@@ -104,7 +136,7 @@ def generate_run_id() -> str:
     """A new run id ``YYYYmmdd_HHMMSS_xxxxxxxx`` (pure: it does not start a run)."""
     # From ``secrets``, never ``uuid``: an app's own ids come from uuid4 (and its tests stub it
     # to make them deterministic), so the console must not draw from that stream.
-    return f"{datetime.now():%Y%m%d_%H%M%S}_{secrets.token_hex(4)}"
+    return f"{_now():%Y%m%d_%H%M%S}_{secrets.token_hex(4)}"
 
 
 #: The process's own id, for output written outside any run.
@@ -193,6 +225,17 @@ class StepHandle:
         self.status, self.result = "fail", result
 
 
+#: A link in an error's text can be a private sheet's, or carry a key: only its host is written.
+_LINK = re.compile(r"(https?://[^\s/\x1b\"'<>|)?]+)[^\s\x1b\"'<>|)]*")
+_LINK_PATH = re.compile(r"(with url: )[^\s\x1b]+")
+
+
+def _without_links(text: str) -> str:
+    if "http" not in text and "with url: " not in text:
+        return text
+    return _LINK_PATH.sub(r"\1…", _LINK.sub(r"\1/…", text))
+
+
 class ConsoleOutput:
     """Styled, sectioned terminal output for one app's runs.
 
@@ -222,6 +265,7 @@ class ConsoleOutput:
         self._banners: set[str] = set()
         self._written = 0                 # lines written, so a block can tell it opens a phase
         self._heading_at = -1
+        self._said: OrderedDict[str, str] = OrderedDict()      # the last line of each ``once`` event
         self._tls = threading.local()     # per-thread hold buffer and quiet flag (see ``hold``)
 
     # ── sinks and colour ─────────────────────────────────────────────────
@@ -278,14 +322,15 @@ class ConsoleOutput:
         self._tls.buf = None
         self._tls.quiet = False
 
-    def _write(self, message: str = "", end: str = "\n") -> None:
-        if not self.enabled or getattr(self._tls, "quiet", False):
+    def _write(self, message: str = "", end: str = "\n", always: bool = False) -> None:
+        """``always``: also in a rerun that is held or quiet (an event is not part of a replay)."""
+        if not self.enabled or (getattr(self._tls, "quiet", False) and not always):
             return
-        buf = getattr(self._tls, "buf", None)
+        buf = None if always else getattr(self._tls, "buf", None)
         if buf is not None:
             buf.append((message, end))
             return
-        text = f"{message}{end}"
+        text = _without_links(f"{message}{end}")
         plain = strip_ansi(text)
         with self._lock:
             self._written += 1
@@ -330,10 +375,10 @@ class ConsoleOutput:
         return f"{ink}{s}{Colors.RESET}" if ink else s
 
     def _timestamp(self) -> str:
-        return datetime.now().strftime("%H:%M:%S")
+        return _now().strftime("%H:%M:%S")
 
     def _elapsed(self, start: "datetime | float") -> str:
-        secs = (datetime.now() - start).total_seconds() if isinstance(start, datetime) \
+        secs = (datetime.now(start.tzinfo) - start).total_seconds() if isinstance(start, datetime) \
             else time.perf_counter() - start
         return fmt_elapsed(secs)
 
@@ -405,6 +450,34 @@ class ConsoleOutput:
             raise
         self.end_run()
 
+    # ── events ───────────────────────────────────────────────────────────
+    def event(self, name: str, result: str = "ok", what: str = "", *, session: str = "", page: str = "",
+              took: float | None = None, once: str = "", **facts: Any) -> None:
+        """One line for one thing done (see "An event" above). ``took`` is in seconds; facts that are
+        None or empty are left out; ``once`` names a line written only when it differs from its last."""
+        bits = [str(what)] if what else []
+        bits += [f"{k.replace('_', ' ')} {v}" for k, v in facts.items() if v is not None and v != ""]
+        told = re.sub(r"\s+", " ", " · ".join(bits)).strip()
+        if once:
+            says = f"{page}|{name}|{result}|{told}"
+            with self._lock:
+                if self._said.get(once) == says:
+                    return
+                self._said[once] = says
+                self._said.move_to_end(once)
+                while len(self._said) > _ONCE_MAX:
+                    self._said.popitem(last=False)
+        if result in ("failed", "refused"):
+            self._errors += 1
+        elif result == "stale":
+            self._warnings += 1
+        ink = {"failed": Colors.RED, "refused": Colors.RED, "stale": Colors.YELLOW,
+               "skipped": Colors.YELLOW}.get(result, Colors.GREEN)
+        dim, off = Colors.LABEL, Colors.RESET
+        self._write(f"  {dim}{self._timestamp()}  {session or '----'}{off}  {(page or '-'):<12}  {name:<8} "
+                    f"{ink}{result:<8}{off} {dim}{fmt_elapsed(took) if took is not None else '-':>7}{off}"
+                    + (f"  {told}" if told else ""), always=True)
+
     # ── mastheads ────────────────────────────────────────────────────────
     def line(self, char: str = "─", length: int = WIDTH) -> None:
         """A rule. Long rules all take the family width, so every rule lines up."""
@@ -424,7 +497,7 @@ class ConsoleOutput:
         if tagline:
             self._lines(tagline, "  ", 2)
         self._write(f"  {Colors.LABEL}session {SESSION_RUN_IDENTIFIER} · "
-                    f"{datetime.now():%Y-%m-%d %H:%M:%S}{Colors.RESET}")
+                    f"{_now():%Y-%m-%d %H:%M:%S} IST{Colors.RESET}")
         if details:
             self.line("─")
             for k, v in details.items():
@@ -441,7 +514,7 @@ class ConsoleOutput:
         self.line("═")
         ver = f"{Colors.LABEL}v{str(version).lstrip('v')}{Colors.RESET}" if version else ""
         self._write(self._right(f"{Colors.BOLD}{Colors.ACCENT}{title.upper()}{Colors.RESET}", ver))
-        self._write(f"  {Colors.LABEL}run {self.run_id} · {datetime.now():%Y-%m-%d %H:%M:%S}"
+        self._write(f"  {Colors.LABEL}run {self.run_id} · {_now():%Y-%m-%d %H:%M:%S} IST"
                     f"{Colors.RESET}")
         self.line("═")
 
@@ -706,6 +779,8 @@ class ConsoleLogHandler(logging.Handler):
                 self.out.library(source, msg)
             elif record.levelno >= logging.ERROR:
                 self.out.error(f"{source} · {msg}")
+                if record.exc_info and record.exc_info[0]:      # ``log.exception`` said that it failed, never where
+                    self.out.text("".join(traceback.format_exception(*record.exc_info, limit=-6)).rstrip())
             elif record.levelno >= logging.WARNING:
                 self.out.warning(f"{source} · {msg}")
             else:
@@ -718,6 +793,13 @@ class ConsoleLogHandler(logging.Handler):
 LIBRARY_LOGGERS = ("yfinance", "py.warnings", "urllib3", "peewee", "curl_cffi", "nsepython")
 
 
+def _drop_old_handlers(lg: logging.Logger) -> None:
+    """Take off the handler of a former reading of this file (the app was updated while open): each line stood twice."""
+    for h in list(lg.handlers):
+        if type(h).__name__ == ConsoleLogHandler.__name__ and type(h) is not ConsoleLogHandler:
+            lg.removeHandler(h)
+
+
 def capture_library_output(out: ConsoleOutput | None = None,
                            names: tuple[str, ...] = LIBRARY_LOGGERS) -> None:
     """Route third-party loggers and Python warnings into the console, once per process."""
@@ -725,6 +807,7 @@ def capture_library_output(out: ConsoleOutput | None = None,
     logging.captureWarnings(True)
     for n in names:
         lg = logging.getLogger(n)
+        _drop_old_handlers(lg)
         if any(isinstance(h, ConsoleLogHandler) for h in lg.handlers):
             continue
         lg.addHandler(ConsoleLogHandler(out, logging.WARNING, library=True))
@@ -745,6 +828,7 @@ def route_logging(out: ConsoleOutput | None = None, names: tuple[str, ...] = ("d
     h._routed_names = tuple(names)  # type: ignore[attr-defined]
     for n in names:
         lg = logging.getLogger(n)
+        _drop_old_handlers(lg)
         if any(isinstance(x, ConsoleLogHandler) and x.out is out and not x.library for x in lg.handlers):
             continue
         lg.addHandler(h)

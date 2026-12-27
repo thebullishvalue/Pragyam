@@ -32,6 +32,7 @@ import pandas as pd
 import yfinance as yf
 
 from clock import today_ist
+from logger_config import console
 
 # ── Constants ──────────────────────────────────────────────────────────────────
 RISK_FREE_RATE = 0.065          # annualized INR risk-free rate (India) — the
@@ -249,7 +250,8 @@ def fetch_analysis_data(
         portfolio_aligned = portfolio_close.reindex(valid_dates).ffill()
         return portfolio_aligned, benchmark_df
 
-    except Exception:
+    except Exception as e:
+        console.event("source", "failed", "performance prices", why=f"{type(e).__name__}: {e}", instead="no Performance figures")
         return pd.DataFrame(), pd.DataFrame()
 
 
