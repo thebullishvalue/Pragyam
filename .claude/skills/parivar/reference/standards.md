@@ -22,7 +22,7 @@ carried, so an old page that lacks one is a carry to propose, not a regression.
 §4, §5, §7, §9, §10 or §16, §18 wins, in a member that has it. A member that has not carried it keeps the older sizes and
 contrast until its carry; don't mix the two in one app.
 
-**§19 to §22 come from the releases of 25 to 27 December 2026**: Samhita 4.0 to 4.8.8, Nivesa 4.5 to 4.9.5, the Terminal 1.16 to
+**§19 to §22 come from the releases of 25 to 27 December 2026**: Samhita 4.0 to 4.8.10, Nivesa 4.5 to 4.10.0, the Terminal 1.16 to
 1.24, Pragyam 14, Tattva 3.13 to 3.17, and the data audits of Nishkarsh, Vyāpti, Sanket and Vaaydo.
 
 ## 1. Shared code
@@ -109,6 +109,9 @@ contrast until its carry; don't mix the two in one app.
   one another (`_label_months` in its `page_cashflows.py`).
 - **Trades stand in a strip under the price**, on the same days: bars up for bought, down for sold, as tall as the amount.
   Triangles on the line hid it and one another, were all one size, and wore the colours of gain and loss (Samhita, `_draw_trades`).
+- **A bar's total stands over it** where there is room (six months, not seventy), a stack's above all (Nivesa, `stack_totals`).
+- **Two bars of nearly one height say one thing.** Principal and its cost stood side by side: draw the one the page is about, and give the
+  other in its hover.
 - A chart that answers no question goes: win-rate rings, a Lorenz curve, bubbles and moving ratios were taken out unmissed.
 - Too many bar names or cell values on a phone: thin them, and let the hover carry the rest *(shared for
   keyed charts)*. At most three ticks in a very short pane. Labels must not turn sideways into each other.
@@ -137,15 +140,18 @@ contrast until its carry; don't mix the two in one app.
 - Signed columns are tinted by sign.
 - **The heading row starts where the band above it ends**, gap 0. The family's 8px inset had drawn it 8px
   *under* the band (sweep: `heading-under-band`).
-- **Columns in one order, in every table:** what the row is · whose · what kind · size · return · time ·
-  the evidence behind it (price date, source) · long text last, so a wide sentence never pushes the figures
-  out of view. A table ordered by time starts with the date. One name per field across the app.
+- **Columns in the order of the table's job** (Nivesa 4.10.0, which replaced one fixed order for every table): what the row is and what
+  tells it from its neighbours · the figure or reason the reader came for · what that is made of or checked against · the rest · the
+  evidence (price date, source). Ask what is done with the table: a payment is checked by issuer, ISIN, account, amount, then date; a
+  watch list is read for its reason; a whole stands before its parts. The deciding column is in view on a tablet before any swipe, and
+  a file follows its table. One name per field across the app.
 - The first column stays in view when a wide table scrolls sideways. Where a reader ranks rows, headings sort
   in the browser on the unrounded values: numbers from the largest, names from A, blanks last, the arrow shown
   (Samhita, `render_data_table(sortable=True)`).
 - **On a tablet the column that names the row stays in view wherever it stands**, not only when it is first: a ledger kept its date
   and lost its issuer. A faded cell that stays needs a solid ground, or the row slides through under its text (Nivesa, `data-pin`).
-- **Long text wraps on a tablet**, between 761 and 1359px; on one line it ran for up to eight screens. Columns keep the width their
+- **Long text wraps, on a tablet and a computer**; on one line it ran for up to eight screens. On a computer the sentences share the room
+  the figures leave, so a row is seen whole. Columns keep the width their
   figures need and the table scrolls: shrunk instead, they read "₹4,…" with nothing to swipe to.
 - **What opens under a name stands further in than the name**, at every level and width.
 - On a phone a table of hundreds of rows shows its first 40, then *Show all*: one page was 42,000px tall.
@@ -390,7 +396,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
 | **Under a finger (§19)**, measured with `touch.js` on 27 Dec 2026 | Nivesa; Samhita but for its rail's two buttons | The other nine on the shared chart code: every swipe on a chart was caught (Nishkarsh 16 of 16, Tattva 14 of 14, Aarambh 12 of 12, Swing 10 of 10, Pragyam 8 of 8, Vyāpti 6 of 6, Arthagati 5 of 5), fields are 14px, the rail's opener is 28px, and the chosen window pressed again lost its mark in Tattva, Nishkarsh, Vyāpti, Aarambh and Swing (not in Arthagati or the Terminal; not reached in the rest). Vaaydo's and Sanket's charts were not reached either, and have the same shared code. The Terminal's own chart already lets the page move; its Symbol box is 14px |
-| Tables on a tablet (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px |
+| Tables on a tablet, and columns in the order of the job (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px, and ask what it is read for |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
 **Known drift until §19 is carried:** `drift.py` shows Nivesa's and Samhita's `_POPOVER_GUARD_JS` and FIDELITY block apart from the
@@ -584,7 +590,8 @@ a tablet. `scripts/touch.js` presses, swipes and taps with real touch events, an
   Safari on an iPhone or iPad enlarges the whole page and leaves it so. A mouse keeps 14px.
 - **The chosen one stays chosen.** `st.segmented_control` gives None when its lit segment is pressed again, and then nothing is marked. Put
   the value back in `on_change`, as Nivesa's `_keep_one_appearance` does. Hiding presses on it by CSS works for a mouse and not the keyboard.
-- **What opens and shuts the rail:** the opener is 44px. The close button is there without a mouse (`visibility: visible` when coarse):
+- **What opens and shuts the rail:** the opener is 44px, and stands on a bar of its own ground, not over what is scrolled beneath it (Samhita
+  4.8.9). The close button is there without a mouse (`visibility: visible` when coarse):
   Streamlit hides it until one passes over. Choosing a page closes the rail under 768px, on a small iPad as well, which calls itself a Mac.
 - **Hover only where there is hover** (`@media (hover: hover)`), in a component above all: a finger leaves its mark on what it touched, and
   an iPhone may spend the first tap on the hover. A press shows with `:active`.
