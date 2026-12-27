@@ -29,6 +29,7 @@ import os
 from typing import List, Tuple, Dict, Any, Optional, cast
 
 # Import circuit breaker, metrics and the console
+from clock import today_ist
 from circuit_breaker import yfinance_circuit, RetryWithBackoff
 from logger_config import console
 from metrics import get_metrics
@@ -1036,7 +1037,7 @@ def main():
 
     with st.sidebar:
         st.header("1. Select Date Range")
-        today = datetime.now()
+        today = today_ist()
         # --- UPDATED: Default start date to be far enough back for indicators
         default_start = today - timedelta(days=MAX_INDICATOR_PERIOD + 90)
         start_date = st.date_input("Start Date", default_start)

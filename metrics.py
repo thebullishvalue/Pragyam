@@ -19,6 +19,8 @@ from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from clock import IST
+
 
 @dataclass
 class PhaseMetrics:
@@ -72,7 +74,7 @@ class ExecutionMetrics:
     """
     
     # Metadata
-    run_id: str = field(default_factory=lambda: datetime.now().strftime("%Y%m%d_%H%M%S"))
+    run_id: str = field(default_factory=lambda: datetime.now(IST).strftime("%Y%m%d_%H%M%S"))
     start_time: float = field(default_factory=time.time)
     end_time: float = 0.0
     

@@ -540,6 +540,11 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.3.2] - 2026-12-27
+### Fixed
+- **"Today" is India's date in the last places that took the server's**: the date on a regime with too little data to read, the snapshot
+  tool's own date fields, and a run's number. The app's pages had it right already.
+
 ## [14.3.1] - 2026-12-27
 ### Fixed
 - **The rail matches the family.** Its field labels are in the small capitals of the other apps, and the button that closes it is 42px wide;

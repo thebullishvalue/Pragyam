@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime
 
+from clock import today_ist
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # DESIGN SYSTEM — REGIME COLOURS / ICONS / LABELS
@@ -319,7 +321,7 @@ class MarketRegimeDetector:
             RegimeResult with complete factor breakdown and composite classification.
         """
         if len(historical_data) < 5:
-            date = analysis_date or datetime.now()
+            date = analysis_date or datetime.combine(today_ist(), datetime.min.time())
             return RegimeResult(
                 date=date, regime="UNKNOWN", mix_name="Chop/Consolidate Mix",
                 confidence=0.30, composite_score=0.0,
