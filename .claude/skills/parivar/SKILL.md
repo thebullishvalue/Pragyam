@@ -10,12 +10,14 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 
 - `reference/standards.md`: the rules, with the defects that set them, the settled exceptions (§12), the
   December 2026 look every new page follows (§14 to §16), what is still to be carried (§17), and Clear Sight, the
-  newest colours, type and heads (§18, over the older rules where they differ).
+  newest colours, type and heads (§18, over the older rules where they differ); then behaviour under a finger (§19), whole tasks
+  (§20), figures from the market (§21) and signing in (§22).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
 - `scripts/sweep.js`: measures type, contrast, clipping, overflow, whole words, the header and panel heads, and focus rings at eleven widths.
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
 - `scripts/turnguard.js`: plays Chrome's fault on an iPad (the window turns, the page does not) against an app's turn guard.
+- `scripts/touch.js`: swipes, taps and presses with real touch events, on a tablet and a phone: charts, fields, chosen segments, the rail.
 - `scripts/walk.js`: full-height screenshots, number and text scans, every chart's hover.
 - `scripts/slice.py`, `scripts/measure.js`: cut screenshots to read; measure an alignment.
 
@@ -89,6 +91,8 @@ Read every new or changed page, chart builder and formatter in full, not just th
 - a widget this app never used before (check it on Paper);
 - cache or store writes that two sessions could make at once;
 - an element drawn only on some runs (it resets the tabs);
+- a `segmented_control` with no `on_change` that puts its value back; a chart drawn outside the shared panel (it holds the finger);
+- a failure kept in a cache; a missing day filled with zero; a price adjusted for no split;
 - a page that opens on a description, a chart or settings before its answer; a figure or notice repeated;
 - an `st.form` or a list of checkboxes outside a panel; a note or button loose under a table;
 - a default that would be saved unnoticed (first account, today, 0%); a reset or delete that does not ask;
@@ -135,6 +139,8 @@ tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":t
   line and is void, however clean it looks.
 - **Then turn a tablet**: `node turn.js 8651 ",page,page"`. SAME for every line; VOID means the page never drew. Safari
   on a real iPad can keep its old zoom, which nothing here shows: ask the owner to try it, and say so in the report.
+- **Then use a finger**: `node touch.js 8651` (about a minute; more for many pages, so split those with `ONLY_PAGE`). Its last line counts what
+  was tried: a thing with 0 was not checked. Charts in a later tab need `TAB=`, Samhita needs `PAGES=`, `MAIL=` and `PASS=`.
 - **A clean result counts only if the pages were reached.** The scanners once called four apps clean without
   getting past their run. Check the page count, the `done` line and a screenshot of each page. In the report,
   name what was not reached.
@@ -164,7 +170,10 @@ Drive the forms and dialogs with small Playwright scripts:
   - choose an appearance, window and account; go to another page; refresh; press Back. What was lost?
   - cut the source off, and open an empty book: is there a zero, an error, or a page with no way on?
   - on a phone, swipe from the middle of a chart; on a 1366×768 screen, look for the chart's dates;
-  - read one figure in every place it appears.
+  - read one figure in every place it appears;
+  - open the app in two tabs on different things and reload both; use a slow line, then none; go through it with the keyboard alone;
+  - sign out on a phone, and sign in again from a link to one page.
+- **Work one figure out again with separate code**, against the exchange's own file (standards §21).
 - **Look at the heads and the fields in use** (standards §18), at 1440, 1180, 834, 744, 390 and 320px. Every fault the owner found by eye was
   in a state the scan had not reached:
   - the main header with this app's longest name, longest status, and its fewest and most facts;
@@ -202,6 +211,10 @@ Drive the forms and dialogs with small Playwright scripts:
    - renumber your version past theirs;
    - re-check their new UI too;
    - re-run the tests.
+   The owner often releases several times in an hour, in Nivesa and Samhita above all: two apps moved during one carry, and one
+   version number was used twice. Fetch once more in the same command that pushes.
+   After main moves, Streamlit's cloud may keep the old code in memory. Read the version in the live app's footer; if it is old, ask the
+   owner to press Reboot at share.streamlit.io. A tab already open needs a reload.
 5. Report findings and fixes to the user: what was wrong, what it does now, what you left alone and why.
    Then ask to push to main.
 
@@ -237,6 +250,10 @@ a check to a script if it can be measured) in the same release. The twelve copie
 copy it to all, on branches, and ask before main.
 
 ## Pitfalls already paid for
+- **A cure in a simulation is a guess until the device agrees.** Release it in one app, give the owner something to read back (`?turncheck`), and carry
+  it only after they have tried it. "Works, but it's not smooth" is a fault report: measure how long and how many redraws.
+- **One cure can cause the next fault.** Freeing the page under a finger took the chart's figures away. Test the neighbours of a fix.
+- **A finger in a test stays down about 60 ms.** An instant tap makes the browser send other events, and gave false faults.
 - **Never commit a screenshot, or a walker's output folder.** A picture of a page holds the owner's data, and some of
   these repositories are public. Write shots to scratch, with the output folder given: with it left out, `walk.js`
   made a folder called `undefined` in the repository. Look at `git status` for new files before every commit.

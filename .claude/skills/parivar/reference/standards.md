@@ -11,7 +11,8 @@ in each app's own pages, and are where new drift appears. `scripts/drift.py` pro
 Contents: 1 Shared code · 2 Numbers · 3 Dates and time · 4 Colour and meaning · 5 Charts · 6 Hovers ·
 7 Tables · 8 Words · 9 Type, rhythm and panels · 10 Controls · 11 Shell, runs and state · 12 Settled
 exceptions · 13 Code, files and releases · 14 Pages: the answer first · 15 Forms, feet, ticks and notices ·
-16 State, speed and every screen · 17 What each member still has to carry · 18 Clear Sight: colour, type and heads
+16 State, speed and every screen · 17 What each member still has to carry · 18 Clear Sight: colour, type and heads ·
+19 Under a finger · 20 Whole tasks · 21 Figures from the market · 22 Signing in
 
 **§14 to §16 are the December 2026 look**, settled in Nivesa (3.13 to 4.3) first, and in the Terminal (1.10 to
 1.19) and Samhita (2.1). They apply to all twelve: write any new page to them. §17 says which are not yet
@@ -20,6 +21,9 @@ carried, so an old page that lacks one is a carry to propose, not a regression.
 **§18 is the newest look, "Clear Sight"**, approved by the owner and settled in Arthagati 2.20.0. Where it differs from
 §4, §5, §7, §9, §10 or §16, §18 wins, in a member that has it. A member that has not carried it keeps the older sizes and
 contrast until its carry; don't mix the two in one app.
+
+**§19 to §22 come from the releases of 25 to 27 December 2026**: Samhita 4.0 to 4.8.8, Nivesa 4.5 to 4.9.5, the Terminal 1.16 to
+1.24, Pragyam 14, Tattva 3.13 to 3.17, and the data audits of Nishkarsh, Vyāpti, Sanket and Vaaydo.
 
 ## 1. Shared code
 
@@ -101,6 +105,11 @@ contrast until its carry; don't mix the two in one app.
 - **Labels in the data's margin** stretch an autoranged axis, most of all on a phone. Fix the range, or
   place the label in paper coordinates.
 - Log axes: name 1, 2, 3 and 5 of each decade, not every thousand.
+- **A long time axis names at most eight dates**: every third, sixth or twelfth month, from January. Nivesa drew 73 month names over
+  one another (`_label_months` in its `page_cashflows.py`).
+- **Trades stand in a strip under the price**, on the same days: bars up for bought, down for sold, as tall as the amount.
+  Triangles on the line hid it and one another, were all one size, and wore the colours of gain and loss (Samhita, `_draw_trades`).
+- A chart that answers no question goes: win-rate rings, a Lorenz curve, bubbles and moving ratios were taken out unmissed.
 - Too many bar names or cell values on a phone: thin them, and let the hover carry the rest *(shared for
   keyed charts)*. At most three ticks in a very short pane. Labels must not turn sideways into each other.
 - Chart text is on the type scale (12px smallest under §18; 9px before it) and legible on both grounds.
@@ -134,6 +143,12 @@ contrast until its carry; don't mix the two in one app.
 - The first column stays in view when a wide table scrolls sideways. Where a reader ranks rows, headings sort
   in the browser on the unrounded values: numbers from the largest, names from A, blanks last, the arrow shown
   (Samhita, `render_data_table(sortable=True)`).
+- **On a tablet the column that names the row stays in view wherever it stands**, not only when it is first: a ledger kept its date
+  and lost its issuer. A faded cell that stays needs a solid ground, or the row slides through under its text (Nivesa, `data-pin`).
+- **Long text wraps on a tablet**, between 761 and 1359px; on one line it ran for up to eight screens. Columns keep the width their
+  figures need and the table scrolls: shrunk instead, they read "₹4,…" with nothing to swipe to.
+- **What opens under a name stands further in than the name**, at every level and width.
+- On a phone a table of hundreds of rows shows its first 40, then *Show all*: one page was 42,000px tall.
 - The last row must be visible: a scroll area taller than its frame hid it.
 - Tables live in iframes: a scan of the page's own text never sees them. A wide table scrolls inside its
   own frame; the page never scrolls sideways.
@@ -221,6 +236,9 @@ All *(shared)*: a page breaks them only by overriding.
 | Nivesa | Its page rules are written out in its `docs/GUIDE.md`, "How every page reads"; the Terminal's and Samhita's in `docs/VISION.md`. Read them when auditing those apps |
 | Vaaydo | Chart and table panels under a section header carry no title of their own; notices come in two kinds |
 | Pragyam | Hides the number box's − / +; labels are 10px; no hero card; one chart has its legend pinned above |
+| Terminal | Has a bar at a phone's foot (Search, Chart, Watchlist, Analysis), as it is one long page. Samhita tried one and dropped it: a second navigation, over the host's badge |
+| Samhita | No moving tape, sentence-case buttons, no toolbar on a share's chart, the portfolio chosen in the header |
+| Tattva | Its board, "The Last Close", opens on Universe without a run; the start page has two lines and one link to it |
 | Terminal | Candles keep TradingView's colours. Own chart code; legend above the plot; hover dates formatted by its own helper; `toolbarMode = "viewer"` |
 | Samhita, Swing | Pinned to Streamlit 1.51.0; the other ten to 1.52.2 |
 | Arthagati | Mood labels sit at the chart's right edge. "Bullish − Bearish" already has a true minus |
@@ -323,6 +341,14 @@ data: the open page in the navigation, the top edge of a figure card.
   click is answered within 0.1 s by something that takes no room (the Terminal's line across the top).
 - **Every wait explains itself:** any fetch shows the progress card, not only the first. Changing a window does not
   download again. A failed fetch offers "Try again" beside the message.
+- **Send only what is new.** One click in the Terminal sent 2.5 MB, 336 KB of it the same program every time; kept by the browser and
+  packed, the next share on a slow line takes 2 to 3 s, not 12. Try a page on 1.6 Mbit/s and 150 ms before calling it fast.
+- **When the line is down, say so in the page's own words** within 3 s, keep the page, and pick up by itself. Streamlit's own
+  message tells a reader to run a command: replace it.
+- **A browser tab is its own.** Open two on different things and reload both: the Terminal's second tab turned into the first's share.
+- **Never work out twice what is known.** Sessions share a finished run on the same prices (Tattva: 3.5 s, was 29); one fetch
+  serves every window. Every store of answers has a limit.
+- **A failed run keeps the last good one** on the page, with one message: the cause, the cure, a button.
 - **Fail softly.** With the source out, show what was saved, say it is saved, and from when. The status chip says
   LIVE only while the market is open; otherwise CLOSED, with the date of the prices.
 - **A control stands where it acts:** one that changes a single page is on that page only.
@@ -343,13 +369,12 @@ data: the open page in the navigation, the top edge of a figure card.
   - `scripts/turnguard.js` plays the fault. On a real device, add `?turncheck` to the address: a box gives the sizes reported.
 - **Phones:** headline figures two to a row; with an odd number the *first* takes the full width, so none is left
   alone. Sidebar closed. A swipe that starts on a chart still scrolls
-  the page. A chart or its answer is on the first screen.
+  the page (§19). A chart or its answer is on the first screen.
 - **Desktops:** the main chart and its dates fit the screen at 1366×768.
 - **Readable by everyone:** text at 7:1 against its ground under §18 (WCAG AAA), 4.5:1 (AA) in a member still without it,
   panel context lines included; a name for
   every icon button; a moving copy hidden from screen readers (`aria-hidden`).
-- **Private pages:** the landing page opens first, sign-in is in the sidebar, and nothing of the data is loaded or
-  named before it.
+- **Private pages:** §22.
 - Caches hold plain values, not live objects.
 
 ## 17. What each member still has to carry
@@ -364,7 +389,12 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | Amounts and page-level pickers survive a refresh | nobody | Pragyam's capital and positions; a stock or sector picked on a page |
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
+| **Under a finger (§19)**, measured with `touch.js` on 27 Dec 2026 | Nivesa; Samhita but for its rail's two buttons | The other nine on the shared chart code: every swipe on a chart was caught (Nishkarsh 16 of 16, Tattva 14 of 14, Aarambh 12 of 12, Swing 10 of 10, Pragyam 8 of 8, Vyāpti 6 of 6, Arthagati 5 of 5), fields are 14px, the rail's opener is 28px, and the chosen window pressed again lost its mark in Tattva, Nishkarsh, Vyāpti, Aarambh and Swing (not in Arthagati or the Terminal; not reached in the rest). Vaaydo's and Sanket's charts were not reached either, and have the same shared code. The Terminal's own chart already lets the page move; its Symbol box is 14px |
+| Tables on a tablet (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
+
+**Known drift until §19 is carried:** `drift.py` shows Nivesa's and Samhita's `_POPOVER_GUARD_JS` and FIDELITY block apart from the
+rest. That is the newer code. Carry it out to the others; never "fix" it back.
 
 **How the shared parts are held.** The styles are the last section of the FIDELITY block ("The December 2026 look"). In
 ui/theme.py: `_TURN_GUARD_JS`, `_page_guards`, `kept_choice`, `keep_choice`, `kept_appearance`; `keep_view`, `keep_day`, `keep_pick`, `keep_columns` and
@@ -535,3 +565,100 @@ fell wherever the room ran out, its divider with it.
 **Words:** `24 Dec 2026` in sentences, cards and heads; `2026-12-24` in tables only.
 
 **The Terminal's candles keep TradingView's colours** (§12), and message boxes still have no accent bar (§15).
+
+## 19. Under a finger
+
+The owner reads these apps on an iPad and a phone. All of these passed on a desktop, and most also in a browser made to look like
+a tablet. `scripts/touch.js` presses, swipes and taps with real touch events, and fails on each.
+
+- **A finger moved over a chart moves the page.** Plotly takes it for a zoom and the page stands still, so on a phone, where a chart
+  fills the screen, a reader is stuck. Two cures work:
+  - Samhita's, `_CALM` in `views/frame.py`: a touch never reaches the chart's drag layer. A mouse zooms as before.
+  - Nivesa's, `dragmode=False` in `render_chart_panel` and `showAxisDragHandles=False`: zooming needs the toolbar on a computer too.
+  - The Terminal's chart: up and down moves the page, sideways moves the chart.
+  - Which of the first two the family takes is the owner's choice: ask before the carry.
+- **A tap on a chart shows its figures until the next touch.** The cure above takes them away: the browser says the mouse has left as the
+  finger lifts. So the two go together, always. The `mouseout` that follows a touch is held back (Nivesa's `tapped`, Samhita's `held`). With
+  that half removed, five taps in a row showed nothing. The hint of a (?) is held the same way.
+- **Every field is 16px under a finger** (`@media (pointer: coarse)`, inside `@layer family-inputs`), the sign-in's and a table's search too. Under that,
+  Safari on an iPhone or iPad enlarges the whole page and leaves it so. A mouse keeps 14px.
+- **The chosen one stays chosen.** `st.segmented_control` gives None when its lit segment is pressed again, and then nothing is marked. Put
+  the value back in `on_change`, as Nivesa's `_keep_one_appearance` does. Hiding presses on it by CSS works for a mouse and not the keyboard.
+- **What opens and shuts the rail:** the opener is 44px. The close button is there without a mouse (`visibility: visible` when coarse):
+  Streamlit hides it until one passes over. Choosing a page closes the rail under 768px, on a small iPad as well, which calls itself a Mac.
+- **Hover only where there is hover** (`@media (hover: hover)`), in a component above all: a finger leaves its mark on what it touched, and
+  an iPhone may spend the first tap on the hover. A press shows with `:active`.
+- **Two quick taps are two presses:** `touch-action: manipulation`. A pinch still enlarges. The whole row of a heading opens it.
+- **The right keys come up:** `inputMode=decimal` for a quantity, price or amount; no capital in an email box.
+- **Nothing lies over a control.** Streamlit's "Press Enter to submit form" lay over the eye that shows a password; the host's own Share and
+  GitHub buttons, which only the owner sees, over the page's buttons; a hint left open, over *Add*.
+- On a tablet a message's title stands over its words, not beside them (at 1100px and less).
+- **Say what was not proven.** Only a device shows whether Safari enlarges a page or an iPhone withholds a tap.
+
+## 20. Whole tasks
+
+Samhita was rebuilt around these, and the Terminal, Pragyam, Swing and Tattva reached most of them alone. The full account is in
+`docs/EXPERIENCE.md` (Samhita), `docs/VISION.md` (Terminal, Pragyam, Swing) and `docs/EXPERIENCE_2026_12.md` (Tattva).
+
+**How to work on a page's design:** write down who comes and for what, how often, and what each thing takes now, in seconds and presses.
+Set a target, build, then measure the same steps again on the same machine. A change that serves none of the aims is not made. List what was
+not done, and why.
+
+- **One question, one place. One figure, one place.** Two pages that answer one question become one. Ten became seven.
+- **Act on the thing itself:** open the row, or its ⋮. No button that then asks *which one?*
+- **A name is a door.** A share's name opens the share wherever it stands. Picking something opens it: one act, not two.
+- **One main button on a page.** Deleting is never it.
+- **A problem is told where it is cured**, costliest first, with what it costs to leave it and a button that opens the form filled in. Elsewhere
+  it is one quiet line, and only where it changes the figure shown. A count of what waits is of what *this* reader can settle.
+- **Every task has an end.** It says what was done and offers *Undo*, which puts back everything it touched and refuses if any of it has
+  changed since. What cannot be undone asks first, and says what goes with it.
+- **An address is a place.** Page, thing, tab and period stand in it. Back goes back in one press; an old address leads to the new place.
+- **Only what you may do:** someone who may only read sees no Add, no Update and no ⋮ that would refuse them.
+- **Say which kind of return**, beside the figure, each time: XIRR, over the period, or today's holdings carried back.
+- **Buttons are verbs with their object:** *Import 312 transactions*, not *Submit*. One word for one thing, on the page and on paper.
+- **What the figures leave out is one quiet line under them, with its cure**, not coloured boxes above.
+- **Never ask for what the app can find.** Prices, symbols and cash waiting come from the record; a form asks only for the rest.
+- A form closed without saving leaves nothing in the next one opened. A blank price is asked for, never saved as ₹0.
+- A form that begins with a date does not open with its calendar over the other fields.
+- **Long work says it is under way, and that it is ready:** "Making the PDF", then "Save the PDF".
+- **What leaves the app carries its settings and caveats**, and text a spreadsheet would run as a formula goes out as plain text.
+- **Taking out is work too.** The pass that only removed (a scan of several minutes, a second table, three repair forms) was the clearest.
+- **A change of method is not the market's move.** After one, a board does not show the difference as a change (Tattva, `VALUATION_SINCE`).
+
+## 21. Figures from the market
+
+Each was a wrong figure on a page. Before trusting a new source, work the same number out again with separate code, against the exchange's file.
+
+- **NSE's "previous close" is not adjusted** for a split or bonus (1,164 of 1,164 such days). Take the factor from its daily file of corporate
+  actions, or Reliance's bonus reads as −49.8% in a day.
+- **A split changes the ISIN.** Join the two, or one company becomes two, each with half a history.
+- **A demerger is not a loss.** Yahoo often leaves it unadjusted: a move over 40% in a day is checked before it is counted.
+- **The last trade is not the close.** Before the exchange's file is out, a price is provisional and says so. Afterwards the official close is used
+  everywhere: 36 of 40 shares differed, by up to 0.7%.
+- **NSE trades on some weekends** (Budget days, Muhurat, drills), and its holidays move. Ask for those days. The list keeps itself current from
+  NSE's circular (Vaaydo's `scripts/panchang.py`, Nishkarsh).
+- **A failed download is not a holiday, an empty day or a zero.** Never keep a failure in a cache; ask again. A file is checked before it
+  takes the good one's place, and one slow source has a time limit of its own, so it cannot cost the whole run.
+- **A day still being published is not a day.** Yahoo had 308 of 499 stocks: hold back a last session with under 90% of its names. Leave out
+  today's unfinished bar, or say the session is open.
+- **A series that has stopped is refused**, after about ten sessions, with the date of its last figure. A price carried forward for 96 sessions was read
+  every night.
+- **Each thing is valued on its own last price**, and all that stands beside a reading is of the reading's date.
+- **Yahoo's own faults:** bars at a tenth or a hundredth of the price, repeated bars on holidays, days dropped from NSE's funds, funds called companies.
+- **Oil settled below zero once.** A change to or from a price at or under zero is not a percentage.
+- A prefix names an exchange: `LSE:VOD` opens London's listing or says it is not known, never New York's.
+- **Days, not averages:** interest, holding periods and yields count real calendar and coupon days. A year is not 365 days for tax.
+- **No look-ahead:** a past date shows only what was known that evening. The protocol of a study is written down before its numbers.
+- **When the data is put right, run every published figure again**, in the app, README and guide together, and say what changed.
+
+## 22. Signing in
+
+Samhita, Nivesa (4.9.0) and the Terminal (1.24.0) have it. Take the code from Nivesa's or the Terminal's `ui/auth.py`: one password. Samhita has people.
+
+- **A screen of its own:** the name, the field, *Keep me signed in*, one button. No rail, no header, no tour of the app: a phone keeps the rail shut, so a
+  form in it could not be found. The sweep's `form-outside-panel` there is expected.
+- **Nothing of the data is loaded, looked up or named before it.** A link to one page still opens that page after it.
+- The password is in the app's secrets, or a variable, never in the repository. With none set the app opens as before **and says so on the page**.
+- Compared in constant time. After three wrong tries each further one waits longer, counted for the server and not for the browser tab.
+- "Keep me signed in" is a cookie of an end date and its signature, 30 days, never the password. A new password ends them all; *Sign out* ends this one.
+- **Look at the page after signing out** on a phone: the Terminal's dock and search stayed, and Samhita's rail covered the form.
