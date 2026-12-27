@@ -540,6 +540,12 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.1.4] - 2026-12-27
+### Fixed
+- **Turning an iPad in Chrome.** The page could keep the width and height of the way it was held, with the rest of the
+  screen blank, also when its tab was in the background at the turn. It now takes the window's own size in one step.
+- An address ending in `?turncheck` shows a small box with the sizes the device reports, for checking this on a real one.
+
 ## [14.1.3] - 2026-12-27
 ### Fixed
 - **Section titles are drawn at the weight they were made for.** They asked for 650, which was not loaded, and came out as 700.

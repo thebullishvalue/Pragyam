@@ -34,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.1.3"
+VERSION = "v14.1.4"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -697,28 +697,69 @@ def _guard_sidebar_popovers() -> None:
 
 
 # ── Turn guard ───────────────────────────────────────────────────────────────
-# Safari on an iPad sometimes keeps the zoom, or the sideways scroll, of the way it was
-# held: turned to landscape, the page stays as wide as portrait was and the rest is blank.
-# After a turn this asks it to measure again: the viewport line is rewritten (and put
-# back), any sideways scroll is undone, and charts are told that the width changed. It acts
-# on this page and, where the host lets it, on the page that frames it. Touch screens
-# only. The width watched is the page's, which a pinch does not change, so nobody's zoom is undone.
-_TURN_GUARD_JS = (  # no double quotes: it is embedded in one below
+# Chrome on an iPad can keep the page's old width after a turn (or after a turn made while its tab was in the background):
+# the window is 1180 wide, the page is still laid out at 820 and the rest is blank. Asking it to measure again, which is
+# all this did before, gets the old width again. So the window's own size (outerWidth) is compared with the page's: when the window
+# has changed and the page has not, the page that frames this one is given the width in numbers and its frame the height, in one
+# step so that the page is drawn once, and both are taken back at the turn back. The host's ground is the page's own
+# colour meanwhile, not white. A width that does not take, or that shrinks the page, is put
+# back and not tried again. Touch screens only; a pinch or a chosen text size changes neither side of the comparison.
+# Add ?turncheck to an app's address for a box that shows what the device reports.
+_TURN_GUARD_JS = (  # no double quotes or backslashes: it is embedded in a string below
     "(function(){if(window.__turnGuard)return;window.__turnGuard=true;"
     "if(!window.matchMedia('(pointer: coarse)').matches)return;"
-    "var wide=function(){return document.documentElement.clientWidth;},last=wide(),busy=false,docs=[document];"
-    "try{if(window.top!==window&&window.top.document)docs.push(window.top.document);}catch(e){}"
-    "function settle(){busy=true;docs.forEach(function(d){try{"
-    "var m=d.querySelector('meta[name=viewport]');if(m){var c=m.getAttribute('data-was')||m.content;"
-    "m.setAttribute('data-was',c);m.content='width=device-width, initial-scale=1, maximum-scale=1';"
-    "setTimeout(function(){m.content=c;},120);}"
-    "var s=d.scrollingElement;if(s&&s.scrollLeft)s.scrollLeft=0;}catch(e){}});"
-    "last=wide();window.dispatchEvent(new Event('resize'));setTimeout(function(){busy=false;},200);}"
-    "function turned(){[150,700].forEach(function(t){setTimeout(settle,t);});}"
-    "var q=window.matchMedia('(orientation: landscape)');"
-    "if(q.addEventListener)q.addEventListener('change',turned);else window.addEventListener('orientationchange',turned);"
-    "if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){"
-    "if(!busy&&Math.abs(wide()-last)>80){last=wide();settle();}});})();"
+    "var T=window,F=null;try{if(window.top!==window&&window.top.document&&window.top.document.documentElement){"
+    "T=window.top;F=window.frameElement;}}catch(e){T=window;F=null;}"
+    "var R=document.documentElement,said='',tried='',busy=false,was=null,good=null,base=0;"
+    "function now(){return{W:T.outerWidth||0,H:T.outerHeight||0,w:R.clientWidth,h:R.clientHeight};}"
+    "function near(a,b){return Math.abs(a-b)<40;}"
+    "function meta(){return T.document.querySelector('meta[name=viewport]');}"
+    "function put(c){var m=meta();if(m){if(was===null)was=m.content;m.content=c;}}"
+    "function back(){var m=meta();if(m&&was!==null&&m.content!==was)m.content=was;"
+    "if(F)F.style.maxHeight=F.style.maxWidth='';}"
+    "function level(){var s=T.document.scrollingElement;if(s&&s.scrollLeft)s.scrollLeft=0;}"
+    "function ground(){var a=document.querySelector('.stApp'),c=a&&getComputedStyle(a).backgroundColor;"
+    "if(c&&T.document.documentElement.style.backgroundColor!==c){"
+    "T.document.documentElement.style.backgroundColor=c;"
+    "if(T.document.body)T.document.body.style.backgroundColor=c;}}"
+    "function keep(){good=now();tried='';busy=false;}"
+    "function look(){var n=now();ground();if(busy||!n.W||!n.w)return;if(!good){good=n;base=n.w;return;}"
+    "var id=n.W+'x'+n.H;if(near(n.W,good.W)){if(F&&F.style.maxHeight&&!near(n.H,good.H)){"
+    "F.style.maxHeight=(n.H-good.H+good.h)+'px';good=now();}else if(near(n.w,good.w)?near(n.H,"
+    "good.H):tried!==id)good=n;return;}"
+    "if(!near(n.w,good.w)){if(tried!==id)good=n;return;}"
+    "if(tried===id)return;busy=true;setTimeout(function(){fix(n.W,n.H);},90);}"
+    "function fix(W,H){var g=good,n=now();if(!near(n.W,W)){busy=false;return look();}if(!near(n.w,g.w)){"
+    "said='turned by itself';return keep();}"
+    "var want=Math.round(W*g.w/g.W),h=H-(g.H-g.h),t=Date.now();"
+    "if(was!==null&&near(want,base)){back();level();wait(function(ok){if(ok){"
+    "said='put back in '+(Date.now()-t)+' ms';return keep();}set();});}else set();"
+    "function set(){put((was||meta()&&meta().content||'').replace(/width=[0-9a-z.-]+/,'width='+want));if(F){"
+    "F.style.maxHeight=h>200?h+'px':'';F.style.maxWidth=want<g.w?want+'px':'';}level();"
+    "wait(function(ok){var v=T.visualViewport;if(ok&&!(v&&v.scale<0.9)){"
+    "said='set to '+want+' x '+h+' in '+(Date.now()-t)+' ms';keep();return setTimeout(function(){"
+    "if(near(T.outerWidth,W)&&!near(now().w,want))no();},400);}"
+    "no();});}"
+    "function no(){said='could not set '+want+', put back';tried=W+'x'+H;back();good=g;busy=false;}"
+    "function wait(done){var k=0;(function step(){if(near(now().w,want))return done(true);"
+    "if(++k>12)return done(false);setTimeout(step,40);})();}}"
+    "var soon=function(){look();[60,200,500,1300].forEach(function(t){setTimeout(look,t);});};"
+    "['resize','orientationchange','pageshow','focus'].forEach(function(e){T.addEventListener(e,soon);"
+    "if(T!==window)window.addEventListener(e,soon);});"
+    "document.addEventListener('visibilitychange',soon);"
+    "if(T.visualViewport)T.visualViewport.addEventListener('resize',soon);"
+    "look();setInterval(look,1000);"
+    "if((T.location.search+window.location.search).indexOf('turncheck')>=0){var b=document.createElement('pre');"
+    "b.id='turn-check';"
+    "b.style.cssText='position:fixed;left:8px;top:8px;z-index:999999;margin:0;padding:10px;background:#fff;"
+    "color:#111;border:1px solid #111;font:13px/1.5 monospace';"
+    "document.body.appendChild(b);setInterval(function(){var n=now(),v=T.visualViewport||{},m=meta();"
+    "b.textContent=['window '+n.W+' x '+n.H,'page '+n.w+' x '+n.h,"
+    "'host '+T.document.documentElement.clientWidth+' x '+T.document.documentElement.clientHeight,"
+    "'seen '+Math.round(v.width)+' x '+Math.round(v.height)+' at '+(v.scale||1).toFixed(2),"
+    "'screen '+screen.width+' x '+screen.height+' '+((screen.orientation||{}).type||''),"
+    "'line '+(m?m.content.slice(0,40):'none'),'guard '+(said||'waiting')].join(String.fromCharCode(10));},500);}"
+    "})();"
 )
 
 

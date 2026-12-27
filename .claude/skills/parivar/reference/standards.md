@@ -331,7 +331,16 @@ data: the open page in the navigation, the top edge of a figure card.
   a blank beside the last card (an iPad in landscape ended at 1032 of 1170px). The test is the row's own width, so it
   holds with the rail open or closed. A number is never broken over two lines.
 - **Turning a tablet leaves nothing behind.** A page turned to landscape looks like one loaded in landscape. Nothing is
-  wider than the page, and `_TURN_GUARD_JS` (ui/theme.py, on every page) has Safari measure again after a turn.
+  wider than the page, and `_TURN_GUARD_JS` (ui/theme.py, on every page) sees to it. What the owner's iPad taught:
+  - Chrome on an iPad can keep the page's old width *and height* after a turn; `outerWidth` is right, the page's own sizes and
+    `device-width` are not. Asking it to measure again gives the old size again. Compare the window with the page, and give
+    the host page's viewport line the width in numbers.
+  - A tab turned while in the background hears no turn: look again on `visibilitychange`, `pageshow` and each second.
+  - Width, height and ground colour change in one step, so the page is drawn once. Waiting, measuring and then setting the
+    height took 1.3 s and two drawings beside a white strip; it "worked but was not smooth".
+  - Compare by proportion with the last good size, so split view, a pinch and a chosen text size are left alone. Put
+    back a width that does not hold.
+  - `scripts/turnguard.js` plays the fault. On a real device, add `?turncheck` to the address: a box gives the sizes reported.
 - **Phones:** headline figures two to a row; with an odd number the *first* takes the full width, so none is left
   alone. Sidebar closed. A swipe that starts on a chart still scrolls
   the page. A chart or its answer is on the first screen.
