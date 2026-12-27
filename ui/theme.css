@@ -2594,6 +2594,8 @@
 [class*="st-key-panel-"] [data-testid="stMarkdownContainer"]:not(:has(> .panel-hdr)) {
     margin-bottom: 0 !important;
 }
+/* …and with it the last paragraph's own: a message stood high in its box, and the words before the next thing were too far off. */
+[class*="st-key-panel-"] [data-testid="stMarkdownContainer"]:not(:has(> .panel-hdr)) > p:last-child { margin-bottom: 0 !important; }
 /* A panel header's context line (instrument · window · units) was nowrap, so a
    long one ran past the panel on a phone and was cut mid-word at the clipping
    edge. It wraps at word breaks instead; on a desktop it still fits one line. */
@@ -3200,6 +3202,8 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
 [class*="st-key-panelrow-"] [data-testid="stButtonGroup"] > div { width: 100% !important; max-width: none !important; }
 [class*="st-key-panelrow-"] [data-testid="stButtonGroup"] button { flex: 1 1 auto !important; }
 
+/* The rail kept 10px at each side for a scrollbar, and its head stopped short of both edges. */
+[data-testid="stSidebarContent"] { scrollbar-gutter: auto !important; }
 /* The rail's tagline was one line with an ellipsis and lost its last word at
    every width ("… PORTFOLIO LE…"). The 64px brand band holds two lines. */
 [data-testid="stSidebar"] .nav-brand .tagline {
@@ -3785,6 +3789,9 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
     color: var(--ink-tertiary) !important; -webkit-text-fill-color: var(--ink-tertiary) !important;
 }
 :is([data-testid="stSelectbox"], [data-testid="stMultiSelect"], [data-testid="stDateInput"]) svg { color: var(--ink-quaternary) !important; }
+/* A choice of several looks like a choice of one: its arrow was half as large again, and its words began 2px further left. */
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div > div:last-child svg { width: 16px !important; height: 16px !important; }
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div > div:first-child:not(:has([data-baseweb="tag"])) { padding-left: 10px !important; }
 [data-testid="stSelectbox"] [data-baseweb="select"]:focus-within svg { color: var(--accent) !important; }
 
 /* A number's steppers sit inside its box, ruled off by a hairline, achromatic. */
@@ -3803,6 +3810,8 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
     border-radius: var(--r-sm) !important; color: var(--ink) !important;
 }
 [data-testid="stMultiSelect"] [data-baseweb="tag"] span { color: var(--ink) !important; }
+/* The whole name where there is room: the 128px it comes with cut "Gold, by its ETF" in an empty row. */
+[data-testid="stMultiSelect"] [data-baseweb="tag"] span[title] { max-width: 100% !important; }
 [data-testid="stMultiSelect"] [data-baseweb="tag"] svg { color: var(--ink-tertiary) !important; }
 
 /* Checkbox and toggle. The option is prose: the reading face, sentence case. The box is

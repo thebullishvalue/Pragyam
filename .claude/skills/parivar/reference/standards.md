@@ -335,7 +335,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 
 | Rule | Has it | Still to do |
 |---|---|---|
-| Clear Sight (§18): colours, type, header, panel heads, tape | Everybody but Samhita (from 27 Dec 2026; each has `tests/test_sight.py`) | Samhita, whole, when the owner says it is free. `sweep.js` says `look-not-carried` |
+| Clear Sight (§18): colours, type, header, panel heads, tape | Everybody (Samhita from 4.8.0; each has `tests/test_sight.py`) | nothing |
 | Amounts and page-level pickers survive a refresh | nobody | Pragyam's capital and positions; a stock or sector picked on a page |
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
@@ -473,6 +473,31 @@ fell wherever the room ran out, its divider with it.
 - **An empty state inside a panel has no frame of its own.** The panel is its frame.
 - **A table beside its explanation is for a desktop.** At 1100px and less it takes the whole width.
 - A title beside a pill wraps (`flex-wrap`), so neither is squeezed to one word a line.
+
+**From Samhita (its ledger has its own table, forms and history)**
+- **What needs the reader is amber**, never red: red is a loss. Tone 2 in `ledger_table`, `--caution` elsewhere.
+- **A sentence about a row takes the row's whole width on a phone**, as a line under it. In the name's column it ran to seven.
+- **A component does not redraw when it is sent the same again.** Streamlit sends its arguments whenever the frame's height
+  changes; drawn afresh, a menu shut as it opened. Compare the arguments with the last ones first.
+- **One value, one source.** A share without a symbol was priced on past days and not today; the gap was shown as a return.
+  Whatever is held at cost today is at cost on every day beside it.
+- **An app that keeps its own steps** for Back sets `window.__ownHistory`; the family's guard then leaves its history alone.
+- **Text in markdown:** escape a hyphen only at the start of the text, and put U+2060 before an "@", or a file's name shows a
+  backslash and an address becomes a link that takes the first press.
+- **A right is said as it is.** Go through every kind of user, the one with no rights too: advice they cannot follow is wrong.
+- **What is written into a saved mark is never reworded** (a dismissed item's key). Change how it is shown instead.
+- **A name from a file is shown as the file has it.** `capitalize()` made "B/s" of "B/S".
+- **A bar that fills** (`st.progress`) keeps Streamlit's dark track on Paper: style it.
+- **Charts group as India does.** `PLOTLY_CONFIG` has `locale="en-IN"` with grouping 3, 2, 2, so every axis and hover writes
+  1,30,485. Plotly's own is 130,485. A chart drawn without that config, like the Terminal's one, does not have it.
+- **Lines of one name are told apart on a phone**, where one column is left beside the name: its day, portfolio or quantity
+  under it. And each line opens by its own key: keyed by the share, all five opened at once.
+- **A share of a return is in points (pp)**, in the heading, on the bars and in the hover alike.
+- **A chosen chip shows its whole name** where there is room; it comes with a limit of 128px.
+- **A choice's longest words fit at 844 and 1280px, with the rail open.** Wrap the row, or shorten the words.
+- **Streamlit 1.51 has no row round a rail label.** Its −16px laid the label over its control; 1.52 hides the same fault.
+- **A more particular rule wins over a later one.** The accent bar was taken off message boxes, and four kinds of
+  `st.error` kept theirs. After removing a thing, look at each of its kinds in the running app.
 
 **Movement and touch**
 - The tape can be stopped, by touch, mouse and keyboard (a `<details>` button, no script). Its second copy is

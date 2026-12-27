@@ -540,6 +540,12 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.1.2] - 2026-12-27
+### Fixed
+- **Charts group figures as the page does.** A scale or a hover reads 1,30,000, not 130,000.
+- A chosen item in a list shows its whole name where there is room, and a message stands level in its box.
+- **The family skill** has what Samhita's pass taught.
+
 ## [14.1.1] - 2026-12-27
 ### Changed
 - **The risk map has one row per holding.** It was the other way round, and past a dozen holdings the figures ran into each other.

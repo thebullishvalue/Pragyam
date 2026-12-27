@@ -162,3 +162,13 @@ def test_a_separator_never_starts_a_line_nor_a_sign_ends_one():
     from ui.components import _glue
     assert _glue("a \u00b7 b") == "a\u00a0\u00b7 b"
     assert _glue("\u2212\u20b9446.20") == "\u2212\u2060\u20b9446.20"
+
+
+def test_no_message_has_a_coloured_edge():
+    for rule in re.findall(r"[^{}]*stAlertContent[^{}]*\{[^{}]*\}", CSS):
+        assert not re.search(r"border-left-color:\s*var\(--(short|caution|system|long|accent)", rule), rule
+
+
+def test_a_chart_groups_as_the_page_does():
+    from ui.theme import PLOTLY_CONFIG
+    assert PLOTLY_CONFIG["locales"][PLOTLY_CONFIG["locale"]]["format"]["grouping"][:2] == [3, 2]
