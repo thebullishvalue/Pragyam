@@ -18,6 +18,7 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
 - `scripts/turnguard.js`: plays Chrome's fault on an iPad (the window turns, the page does not) against an app's turn guard.
 - `scripts/touch.js`: swipes, taps and presses with real touch events, on a tablet and a phone: charts, fields, chosen segments, the rail.
+- `scripts/rail.js`: measures the page list in the menu at four sizes and in both appearances: width, open page, contrast, row height.
 - `scripts/walk.js`: full-height screenshots, number and text scans, every chart's hover.
 - `scripts/slice.py`, `scripts/measure.js`: cut screenshots to read; measure an alignment.
 
@@ -139,6 +140,7 @@ tail -qn1 sweep-*.jsonl; cat sweep-*.err      # every part must end in {"done":t
   line and is void, however clean it looks.
 - **Then turn a tablet**: `node turn.js 8651 ",page,page"`. SAME for every line; VOID means the page never drew. Safari
   on a real iPad can keep its old zoom, which nothing here shows: ask the owner to try it, and say so in the report.
+- **Then the menu**: `node rail.js 8651 <folder>`. It ends in `"faults":0` and a count of rows; no rows means the list was not reached.
 - **Then use a finger**: `node touch.js 8651` (about a minute; more for many pages, so split those with `ONLY_PAGE`). Its last line counts what
   was tried: a thing with 0 was not checked. Charts in a later tab need `TAB=`, Samhita needs `PAGES=`, `MAIL=` and `PASS=`.
 - **A clean result counts only if the pages were reached.** The scanners once called four apps clean without
@@ -250,6 +252,11 @@ a check to a script if it can be measured) in the same release. The twelve copie
 copy it to all, on branches, and ask before main.
 
 ## Pitfalls already paid for
+- **One look first, then ask, then the family.** A change of look is built in one app on a branch and shown beside the old one. Before copying a member
+  that looks better, say what in it is better, and what is not.
+- A scanner that opens four sessions at once runs the app's whole analysis four times. Let one go first; the rest use what it kept.
+- Wait for a button before asking whether it is there: too early, Run is counted as absent and never pressed.
+- Stop a server by the pid kept when it was started. A search of the process list by words also finds the shell doing the searching.
 - **A cure in a simulation is a guess until the device agrees.** Release it in one app, give the owner something to read back (`?turncheck`), and carry
   it only after they have tried it. "Works, but it's not smooth" is a fault report: measure how long and how many redraws.
 - **One cure can cause the next fault.** Freeing the page under a finger took the chart's figures away. Test the neighbours of a fix.

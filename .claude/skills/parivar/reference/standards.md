@@ -251,9 +251,10 @@ All *(shared)*: a page breaks them only by overriding.
 | Vyāpti | The oversold line is 0.42, a deliberate trade recorded in 3.8.2 |
 | All | The ticker is wider than the page; the footer's ISO build stamp; the calendar's weekday row keeps Streamlit's font |
 
-- **Samhita's ledger says its words in Inter and in sentence case**: labels, notes, choices, what is typed and words in a
-  cell. JetBrains Mono and small capitals are for its figures and column heads only (`words-in-mono`, `capitals-in-words`).
-  Elsewhere labels keep the family's small capitals. Its sign-in page has no rail: nothing is in it before someone is in.
+- **Samhita is in one typeface, Inter, from 5.0.0**: figures too, in digits of one width, and column heads in sentence case. Only the name over
+  the menu keeps the family's lettering (`words-in-mono`, `capitals-in-words`). The figures at the head of a page are one statement
+  divided by hairlines, not cards. The other eleven keep the two faces and the cards.
+  Its sign-in page has no rail: nothing is in it before someone is in.
 
 ## 13. Code, files and releases
 
@@ -331,8 +332,8 @@ whose label is laid out as columns.)
 **Message boxes have no accent bar** (the owner's rule, asked for in Nivesa and then for the family). It covers every box
 that carries a message: notices, warning and info boxes, interpretation cards, and Streamlit's own alerts. A hairline all
 round, a faint tint of the severity on a panel's own ground, and the title in its colour. On the page's ground the
-caution title fell to 4.2:1. In the rail's narrow column a notice stacks. A bar stays only where it marks position or
-data: the open page in the navigation, the top edge of a figure card.
+caution title fell to 4.2:1. In the rail's narrow column a notice stacks. A bar stays only where it marks
+data: the top edge of a figure card. The open page in the menu has lost its bar too ("The page list", below).
 
 ## 16. State, speed and every screen
 
@@ -396,6 +397,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
 | Under a finger (§19), measured with `touch.js` on 27 Dec 2026 | Everybody | Samhita's opener is 40px, not 44; Nivesa's charts zoom from the toolbar only, and its Pan is not given back by a second press |
+| The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet, and columns in the order of the job (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px, and ask what it is read for |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
@@ -488,6 +490,19 @@ fell wherever the room ran out, its divider with it.
 - **Focus is shown once.** A field's box takes the accent border; what is inside it draws nothing. The hidden typing field in
   a multiple-choice list drew a small blue pill beside the values, and a slider's handle had a halo inside its ring.
 - **Two hairlines are never 1px apart.** The band above owns the line; what follows draws none (the rail's brand and its page list).
+
+**The page list** (Samhita's, settled in Tattva 3.19.0 on 27 Dec 2026; `rail.js` measures all of it)
+- **A page's row is as wide as what stands under it.** It was set in 8px and lined up with nothing. Its groups' titles begin where the
+  app's name does.
+- **The open page is told three ways:** a soft ground, a blue icon and name (86% accent, the rest ink: 7.8:1 on Paper, 8.1:1 on Slate), and 600
+  against 500. Never by colour alone: with every name at 600, as Samhita had, only colour told it. No bar at the edge.
+- Rows are 34px with a mouse and 44px under a finger; Samhita's, a list of seven, 38px. Tattva's long menu has 32px at laptop height, taken from the
+  gaps between rows and not from the page. **Look for unused gaps before making a menu longer.**
+- Seven pages need a line between the groups; more need titles.
+- **A page's name is painted in two or three places**, and the last wins: the list's own rule, Paper's in `LIGHT_TOKENS` (`theme.py`; in Pragyam, further
+  down `theme.css`), and an app's own at the end of the file. The icon turned blue and the name stayed black, on Paper only. Measure the
+  letters, in both appearances.
+- **What Streamlit draws itself comes from the dark theme.** The line under the list could not be seen on Paper.
 
 **What the carry to ten apps taught**
 - **Two chart lines became the same blue**: the palette's "cyan" and the accent are one colour now. A chart that drew both
