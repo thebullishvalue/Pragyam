@@ -22,6 +22,10 @@
 //   look-not-carried (one line per page: this member has not got it; its own scale and 4.5:1 are used) ·
 //   header-out-of-order · header-part-cut · panel-status-adrift · control-not-filling · two-rings · two-lines ·
 //   placeholder-low-contrast · chart-text-cut · iso-date-in-prose · tape-cannot-stop
+// Type (§9):
+//   weight-not-loaded (a weight no loaded face covers, so the browser draws the nearest: 650 came out as 700) ·
+//   font-from-device (a glyph neither web font has, drawn in whatever each device holds; one line per font and page) ·
+//   words-in-mono · capitals-in-words (Samhita's ledger only: its words are Inter in sentence case, §12)
 // Not measured, look for them by hand (SKILL.md A7): menu options cut short, chart buttons on a touch screen.
 // stderr prints "pages N": 0 on an app that has pages means the run never finished, so the result is void.
 const { chromium } = require('playwright');
@@ -81,12 +85,23 @@ function CHECK() {
   };
   for (const root of roots) walkDoc(document, window, root, root === sb ? 'rail: ' : '');
   for (const f of main.querySelectorAll('iframe')) { try { const d = f.contentDocument; if (d && d.body && visible(f, window)) walkDoc(d, f.contentWindow, d.body, 'table: '); } catch (e) { } }
+  const said = new Set(), ledger = !!document.querySelector('.st-key-head-whose');
   for (const [el, win] of textEls) {
     const cs = win.getComputedStyle(el); const fs = parseFloat(cs.fontSize);
     const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
     if (/Material|Symbols/i.test(cs.fontFamily)) continue;            // icon glyphs, not type
     if (!SCALE.includes(Math.round(fs)) && !el.closest('[data-testid="stSidebarNavLink"], [data-testid="stToolbar"], [data-testid="stHeader"]') && !(fs >= 12 && el.closest('.metric-card h2[data-n]'))) push('font-off-scale', el, el.innerText, { fs });
     if (!/^(Inter|JetBrains Mono)$/.test(fam) && !el.closest('[data-testid="stToolbar"], [data-testid="stHeader"], [data-testid="stIconMaterial"], .material-symbols-rounded')) push('font-family', el, el.innerText, { fam });
+    if (/^(Inter|JetBrains Mono)$/.test(fam)) {      // every face this document declares, fetched yet or not
+      const faces = [...win.document.fonts].filter(f => f.family.replace(/["']/g, '') === fam), w = +cs.fontWeight;
+      const key = `${win === window ? 'page' : 'frame'} ${fam} ${w}`;
+      if (!faces.some(f => { const [a, b] = f.weight.split(' ').map(x => ({ normal: 400, bold: 700 })[x] || +x); return b ? w >= a && w <= b : w === a; }) && !said.has(key)) { said.add(key); push('weight-not-loaded', el, el.innerText, { fam, weight: w, loaded: [...new Set(faces.map(f => f.weight))].join() }); }
+    }
+    if (ledger && !el.closest('.app-footer, .nav-brand, code, pre')) {
+      const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim(), head = el.closest('th') && !el.closest('small');
+      if (!head && fam === 'JetBrains Mono' && /^[A-Za-z]|[a-z]{4}/.test(own)) push('words-in-mono', el, own);
+      if (!head && (cs.textTransform === 'uppercase' || /[A-Z]{3,} [A-Z]{2,} [A-Z]{2,}/.test(own))) push('capitals-in-words', el, own);
+    }
     const col = rgb(cs.color); const bg = effBg(el, win);
     if (col && col.a > 0.4) { const cr = contrast(col, bg); if (cr < 2.2 && !el.closest('[disabled], [aria-disabled="true"], [data-testid="stSliderThumbValue"]')) push('text-low-contrast', el, el.innerText, { ratio: +cr.toFixed(2) }); }
     const fr = win === window ? null : [...main.querySelectorAll('iframe')].find(f => f.contentWindow === win);
@@ -214,11 +229,26 @@ function CHECK() {
   return { paper, F };
 }
 
-(async () => {
+// The fonts really drawn, which no computed style tells: asked of the browser, once for each page.
+async function drawn(p, cdp) {
+  await cdp.send('DOM.enable'); await cdp.send('DOM.getDocument', { depth: 0 }); await cdp.send('CSS.enable');
+  const { nodes } = await cdp.send('DOM.getFlattenedDocument', { depth: -1, pierce: true });
+  const byId = new Map(nodes.map(n => [n.nodeId, n])), text = new Map(), found = new Map();
+  for (const n of nodes) if (n.nodeType === 3 && n.nodeValue.trim()) text.set(n.parentId, (text.get(n.parentId) || '') + n.nodeValue.trim());
+  await Promise.all([...text].map(async ([id, t]) => {
+    if (/^(SCRIPT|STYLE|NOSCRIPT|TITLE)$/.test((byId.get(id) || {}).nodeName)) return;
+    const r = await cdp.send('CSS.getPlatformFontsForNode', { nodeId: id }).catch(() => ({ fonts: [] }));
+    for (const f of r.fonts) if (!f.isCustomFont) { const at = found.get(f.familyName) || new Set(); at.add(t.slice(0, 40)); found.set(f.familyName, at); }
+  }));
+  return [...found].map(([fam, at]) => ({ check: 'font-from-device', where: '', el: '', text: [...at].slice(0, 3).join(' | '), fam, runs: at.size }));
+}
+
+if (require.main === module) (async () => {
   const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
   const port = args[0]; const widths = (args[1] || '1920,1440,1280,1024,834,768,600,430,390,360,320').split(',').map(Number);
   const themes = (args[2] || 'Paper,Slate').split(',');
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  const cdp = await p.context().newCDPSession(p);
   const errs = new Set(); p.on('pageerror', e => errs.add(String(e).slice(0, 160))); p.on('console', m => { if (m.type() === 'error') errs.add(m.text().slice(0, 160)); });
   const busy = () => p.evaluate(() => { const s = document.querySelector('[data-testid="stStatusWidget"]'); return !!(s && /Running/i.test(s.innerText)) || !!document.querySelector('.progress-card'); }).catch(() => true);
   const idle = async (ms = 600000) => { const t0 = Date.now(); await p.waitForTimeout(1200); for (let n = 0; n < 3 && Date.now() - t0 < ms;) { n = (await busy()) ? 0 : n + 1; await p.waitForTimeout(600); } };
@@ -246,6 +276,7 @@ function CHECK() {
     await setTheme(theme);
     if (theme === themes[0]) {
       for (const w of widths) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(700); const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'landing', theme, w, page: 'landing', tab: '', ...f }); }
+      for (const f of await drawn(p, cdp)) out({ stage: 'landing', theme, w: widths[widths.length - 1], page: 'landing', tab: '', ...f });
       // the same landing in the second theme is checked below via a fresh pass
     }
   }
@@ -274,6 +305,7 @@ function CHECK() {
         for (const t of (tabs.length ? tabs : [''])) {
           if (t) { await p.locator('[data-testid="stMain"] [role="tab"]', { hasText: t }).first().evaluate(e => e.click()).catch(() => {}); await p.waitForTimeout(600); }
           const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'app', theme, w, page: pg, tab: t, ...f });
+          if (theme === themes[0] && w === widths[0]) for (const f of await drawn(p, cdp)) out({ stage: 'app', theme, w, page: pg, tab: t, ...f });
         }
       }
     }
@@ -281,3 +313,4 @@ function CHECK() {
   out({ done: true, errors: [...errs] });
   await b.close();
 })().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });
+module.exports = { CHECK, drawn };

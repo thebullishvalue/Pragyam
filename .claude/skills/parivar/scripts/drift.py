@@ -102,6 +102,16 @@ for app, (d, sub, ver) in found.items():
     if not want:
         fail(f"{app}: theme.css line endings changed (CRLF {crlf}, LF {lf})")
     text = css.decode("utf8").replace("\r\n", "\n")
+    # A weight that no loaded face covers is drawn as the nearest one (standards.md §9).
+    asked = {int(w) for w in re.findall(r"font(?:-weight)?: *([1-9]\d\d)\b(?! \d)", text)}
+    for face in ("Inter", "JetBrains Mono"):
+        spans = [(int(a), int(b)) for a, b in re.findall(rf"family={face.replace(' ', '[+]')}:wght@(\d+)\.\.(\d+)", text)
+                 + re.findall(rf"font-family: '{face}'; font-weight: (\d+) (\d+)", text)]
+        bare = sorted(w for w in asked if not any(a <= w <= b for a, b in spans))
+        if bare:
+            fail(f"{app}: {face} is asked for at {bare}, which no loaded range covers")
+    if "/* end of SIGNS */" not in text:
+        fail(f"{app}: theme.css has no SIGNS block, so each device draws \u20b9 and \u25b2 in its own font")
     at = text.find("FIDELITY — measured")
     blocks[app] = text[at:] if at >= 0 else ""
     block[app] = hashlib.md5(text[at:].encode()).hexdigest()[:6] if at >= 0 else "absent"

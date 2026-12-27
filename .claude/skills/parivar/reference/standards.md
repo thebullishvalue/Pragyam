@@ -157,6 +157,18 @@ All *(shared)*: a page breaks them only by overriding.
 - Two faces: Inter for prose, JetBrains Mono for figures and labels. Source Sans on screen means
   Streamlit's wrapper won. Sizes: §18's; before it 9, 10, 11, 12, 13, 15, 19, 24 and 32px, with the landing's
   headline at 19px on a phone.
+- **Every weight asked for is loaded.** Ask Google for the range, `wght@400..700`, not a list: 650 was not in the list, so
+  every section title came out as 700 for months. A frame has its own fonts and needs its own range (`weight-not-loaded`,
+  and `drift.py` without a server).
+- **Every sign has a face.** Google's usual files leave out ▲ ▼ → ≈ ≥ and the like, though both faces have them, and
+  JetBrains Mono has no ₹ at all. Each device then draws them in whatever it holds, which no computed style shows. The block
+  `SIGNS` at the top of theme.css asks for them by name, brings the app's name in its own script, and carries a ₹ as wide as
+  the figures. `_TABLE_SIGNS` hands the same block to the tables' frames. **A new sign goes into that block**
+  in a `@font-face` that declares exactly the weight range of the main one: a browser chooses by weights first and
+  looks for the letter after, so a ₹ declared `100 500` beside a `400 700` took every table's text and had none of it
+  (`font-from-device` names the text it found; Arthagati bundles its files in `static/fonts` and makes a new one instead).
+- **A rule for fields goes in `@layer family-inputs`.** Among rules marked important a layer wins over what is outside it, so
+  one written elsewhere does nothing, however exact its selector is.
 - **Rhythm:** blocks 16px apart; a section's rule and the footer 40px below the block above; a note 8px
   under what it captions; a sub-heading 24px above and 8px below. Don't add spacer lines or margins:
   align a button to its fields with `vertical_alignment="bottom"`.
@@ -214,6 +226,10 @@ All *(shared)*: a page breaks them only by overriding.
 | Arthagati | Mood labels sit at the chart's right edge. "Bullish − Bearish" already has a true minus |
 | Vyāpti | The oversold line is 0.42, a deliberate trade recorded in 3.8.2 |
 | All | The ticker is wider than the page; the footer's ISO build stamp; the calendar's weekday row keeps Streamlit's font |
+
+- **Samhita's ledger says its words in Inter and in sentence case**: labels, notes, choices, what is typed and words in a
+  cell. JetBrains Mono and small capitals are for its figures and column heads only (`words-in-mono`, `capitals-in-words`).
+  Elsewhere labels keep the family's small capitals. Its sign-in page has no rail: nothing is in it before someone is in.
 
 ## 13. Code, files and releases
 

@@ -540,6 +540,12 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.1.3] - 2026-12-27
+### Fixed
+- **Section titles are drawn at the weight they were made for.** They asked for 650, which was not loaded, and came out as 700.
+- **₹, ▲ ▼, ≈, → and the name in Devanagari look the same on every device**, on the page and in tables. Neither face's usual files have them, so each device drew its own.
+- **The family skill** checks both: every weight is loaded, and every sign has a face.
+
 ## [14.1.2] - 2026-12-27
 ### Fixed
 - **Charts group figures as the page does.** A scale or a hover reads 1,30,000, not 130,000.

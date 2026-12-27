@@ -22,6 +22,7 @@ import html as html_mod
 import re
 import re as _re
 from contextlib import contextmanager as _contextmanager
+from pathlib import Path
 
 import pandas as pd
 import numpy as np
@@ -819,7 +820,10 @@ def _table_tokens() -> dict:
 
 #: Webfont the iframe must import for itself, for the same isolation reason.
 _TABLE_FONTS = ("https://fonts.googleapis.com/css2?"
-                "family=JetBrains+Mono:wght@400;500;600;700&display=swap")
+                "family=JetBrains+Mono:wght@400..700&display=swap")
+
+#: The signs those files leave out, ₹ among them: the page's own block (ui/theme.css, SIGNS).
+_TABLE_SIGNS = _re.search(r"/\* SIGNS.*?\*/(.*?)/\* end of SIGNS", Path(__file__).with_name("theme.css").read_text(encoding="utf-8"), _re.S)[1]
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1179,6 +1183,7 @@ def render_data_table(
     # hairline rules. Nothing here is a one-off number.
     table_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
     @import url('{_TABLE_FONTS}');
+    {_TABLE_SIGNS}
     * {{ margin:0; padding:0; box-sizing:border-box; }}
     html {{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }}   /* iOS keeps the type scale as written (theme.css: "Text keeps its size on a phone") */
     /* JetBrains Mono — the app's data face, and the one _TABLE_FONTS actually
@@ -1186,7 +1191,7 @@ def render_data_table(
        declared family was never loaded and every table in the app fell through
        to the system default (Menlo/Courier). Tables were the one surface
        rendering in a typeface the rest of the UI does not use. */
-    body {{ font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    body {{ font-family:'JetBrains Mono',Inter,ui-monospace,SFMono-Regular,Menlo,monospace;
             background:transparent; color:{t['ink_primary']};
             font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1,"zero" 1; }}
     /* No top padding: the panel's header band above this iframe ends in its
