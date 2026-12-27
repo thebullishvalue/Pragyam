@@ -132,12 +132,12 @@ def _render_system_tab(training_window: List):
         # contradiction for anything else, so say which one this is rather than
         # leaving a reader to infer it from blank cells in the holdings table.
         render_note(
-            f"{counted(_uncovered, 'holding')} with less than "
+            f"{counted(_uncovered, 'holding')} {'has' if _uncovered == 1 else 'have'} less than "
             f"{num(_at.get('nco_coverage_required')) or 0.8:.0%} of the estimation window, "
-            f"or a frozen or near-riskless return series, and carry no covariance estimate. "
+            f"or a frozen or near-riskless return series, and so no covariance estimate. "
             f"{_spec['label']} does not read one — it "
             "sizes them by the same rule as everything else — but every risk figure above, and "
-            "every risk column in the holdings table, is computed WITHOUT them"
+            "every risk column in the holdings table, is computed without them"
             + (f", over {_rc_cov:.0%} of book weight." if _rc_cov is not None else ".")
         )
     if not _cov_ok:

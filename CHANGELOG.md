@@ -540,6 +540,21 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.3.1] - 2026-12-27
+### Fixed
+- **The rail matches the family.** Its field labels are in the small capitals of the other apps, and the button that closes it is 42px wide;
+  at 58px it lay over the end of the name.
+- **A Custom List file that cannot be used says why**: no Symbol column, not a readable file, or an Excel file on a server that cannot open one.
+  A column headed "symbol" or " SYMBOL " is accepted.
+- The notes on risk say when a bar turns red: more than 15% over an equal share.
+- Hovers over a heatmap or a bar name it once, with its unit.
+- **Wide tables**: a text column that starts past the edge of the frame runs on one line. Wrapped, it made every row tall for words nobody
+  could see yet.
+- **A date or a figure is not split at the end of a line.** "to 29 / Dec" and "₹2.72 / L" were. Now the whole of it moves down.
+- A list in the cards of the start screen breaks after its dot. A line could begin with one.
+- The date field reads day first (15/09/2026), as the rest of the page does.
+- The upload box is as tall as its words, which had run out of it.
+
 ## [14.3.0] - 2026-12-27
 ### Changed
 - **The page list, after Samhita's.** A page's row is as wide as the fields and buttons under it; it stood 8px in from both sides.

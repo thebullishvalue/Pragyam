@@ -35,7 +35,7 @@ COMP = ["render_sub_header", "render_control_hint", "render_chip", "render_rail_
 CONSTS = {"ui/theme.py": ["_TURN_GUARD_JS", "_POPOVER_GUARD_JS", "_TOUCH_GUARD_JS"], "ui/components.py": ["_SIGNED", "_NONZERO"]}
 # Members differ here on purpose or by history: reported, not failed.
 INFO = {"ui/theme.py": ["inject_css", "_palette", "style_axes", "progress_bar"],
-        "ui/components.py": ["_fmt_cell", "render_chart_panel", "render_table_panel", "render_data_table",
+        "ui/components.py": ["_fmt_cell", "_glue", "_phrases", "render_chart_panel", "render_table_panel", "render_data_table",
                              "render_metric_card", "render_kpi_strip", "render_notice_rail", "render_note",
                              "render_section_header", "render_panel_header", "render_empty_state"]}
 

@@ -250,7 +250,7 @@ if (require.main === module) (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const cdp = await p.context().newCDPSession(p);
   const errs = new Set(); p.on('pageerror', e => errs.add(String(e).slice(0, 160))); p.on('console', m => { if (m.type() === 'error') errs.add(m.text().slice(0, 160)); });
-  const busy = () => p.evaluate(() => { const s = document.querySelector('[data-testid="stStatusWidget"]'); return !!(s && /Running/i.test(s.innerText)) || !!document.querySelector('.progress-card'); }).catch(() => true);
+  const busy = () => p.evaluate(() => { const s = document.querySelector('[data-testid="stStatusWidget"]'), a = document.querySelector('[data-test-script-state]'); return !!(s && /Running/i.test(s.innerText)) || !!(a && a.dataset.testScriptState === 'running') || !!document.querySelector('.progress-card'); }).catch(() => true);
   const idle = async (ms = 600000) => { const t0 = Date.now(); await p.waitForTimeout(1200); for (let n = 0; n < 3 && Date.now() - t0 < ms;) { n = (await busy()) ? 0 : n + 1; await p.waitForTimeout(600); } };
   await p.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('[data-testid="stSidebar"], .st-key-ap_seg', { state: 'attached', timeout: 180000 }); await idle();
   const THEME_BTN = '[data-testid="stSidebar"] [data-testid^="stBaseButton-segmented_control"], .st-key-ap_seg [data-testid^="stBaseButton-segmented_control"]';
@@ -291,7 +291,7 @@ if (require.main === module) (async () => {
     await runIt();
   }
   const pages = (await navPages()).filter(h => !process.env.ONLY_PAGE || (h || '').includes(process.env.ONLY_PAGE)).filter((h, i) => { const [k, n] = (process.env.PART || '0/1').split('/').map(Number); return i % n === k; });
-  console.error('pages', pages.length);
+  console.error('pages', pages.length); const seen = new Set();
   for (const theme of themes) {
     await p.setViewportSize({ width: 1440, height: 900 }); await openRail();
     await setTheme(theme);
@@ -303,6 +303,7 @@ if (require.main === module) (async () => {
         await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(800); if (w < 1024) await closeRail(); else await openRail();
         const tabs = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stMain"] [role="tab"]')].filter(t => t.offsetParent).map(t => t.innerText.trim()));
         for (const t of (tabs.length ? tabs : [''])) {
+          seen.add(pg + (t ? ' / ' + t : ''));
           if (t) { await p.locator('[data-testid="stMain"] [role="tab"]', { hasText: t }).first().evaluate(e => e.click()).catch(() => {}); await p.waitForTimeout(600); }
           const r = await p.evaluate(CHECK); for (const f of r.F) out({ stage: 'app', theme, w, page: pg, tab: t, ...f });
           if (theme === themes[0] && w === widths[0]) for (const f of await drawn(p, cdp)) out({ stage: 'app', theme, w, page: pg, tab: t, ...f });
@@ -310,7 +311,7 @@ if (require.main === module) (async () => {
       }
     }
   }
-  out({ done: true, errors: [...errs] });
+  out({ done: true, seen: [...seen], errors: [...errs] });     // `seen` is what was looked at: a clean sheet of nothing reads the same as a clean app
   await b.close();
 })().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });
 module.exports = { CHECK, drawn };

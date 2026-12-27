@@ -1621,6 +1621,7 @@ def main():
         st.markdown('<div class="sidebar-title">Date</div>', unsafe_allow_html=True)
         selected_date = st.date_input(
             "Analysis date",
+            format="DD/MM/YYYY",
             key=RAIL["date"],             # its value is set by keep_day at the top of the run
             # Explicit, because Streamlit's default floor is ten years before
             # `value`, and it fails silently: an older date typed into the box

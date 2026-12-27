@@ -134,8 +134,7 @@ def create_regime_history_chart(regime_series: list) -> go.Figure:
                     line=dict(width=1, color=panel_bg())),
         customdata=list(zip(regimes, [f"{c:.0%}" for c in confs])),
         hovertemplate="<b>%{customdata[0]}</b><br>Score: %{y:+.2f}"
-                      "<br>Confidence: %{customdata[1]}"
-                      "<br><span style='opacity:0.7;'>%{x|%Y-%m-%d}</span><extra></extra>",
+                      "<br>Confidence: %{customdata[1]}<extra></extra>",      # the unified heading is the date
     ))
 
     # ── Regime thresholds ────────────────────────────────────────────────
@@ -294,6 +293,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
         height=23 * n + 64, show_legend=False,
         margin=dict(t=48, l=20 + int(_lab * 7.3), r=16, b=12),
     ))
+    fig.update_layout(hovermode="closest")      # one cell: unified, its heading was half of the cell's own name
     style_axes(fig)
     fig.update_xaxes(showticklabels=False, ticks="", showgrid=False)
     for c in labels:
@@ -347,7 +347,7 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
     fig.add_trace(go.Bar(
         x=df["symbol"], y=w, name="Capital",
         marker=dict(color=COLORS["slate_dim"]),
-        hovertemplate="<b>%{x}</b><br>Capital %{y:.2f}%<extra></extra>",
+        hovertemplate="Capital: %{y:.2f}%<extra></extra>",
     ))
     # Risk bars carry the verdict colour: at target is calm, over is hot. For
     # methods that do not target equal risk, "over its equal share" is still the
@@ -356,7 +356,7 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
     fig.add_trace(go.Bar(
         x=df["symbol"], y=rc, name="Risk (variance share)",
         marker=dict(color=[COLORS["rose"] if o else COLORS["emerald"] for o in over]),
-        hovertemplate="<b>%{x}</b><br>Risk share %{y:.2f}%<extra></extra>",
+        hovertemplate="Risk share: %{y:.2f}%<extra></extra>",
     ))
     # The reference line carries no label. It had one — "equal share 3.33%",
     # pinned inside the plot at the top left — and inside a 30-bar chart there
@@ -469,6 +469,7 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
         height=size, show_legend=False,
         margin=dict(t=12, l=112, r=24, b=min(160, 38 + int(_lab * 6.2))),
     ))
+    fig.update_layout(hovermode="closest")      # one cell: unified, its heading was half of the cell's own name
     style_axes(fig)
     # 9px: the family scale's smallest step (8px was below it). The margins follow the wider glyphs.
     fig.update_xaxes(tickangle=-60, tickfont=dict(size=12))

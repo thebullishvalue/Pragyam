@@ -156,18 +156,18 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
                        context=f"capital vs variance · equal share {eq_share:.2f}%")
     render_note(
         {
-            "equal": ("Grey is capital, coloured is variance. This style solves for **flat** "
+            "equal": ("Grey is capital, coloured is variance: red where it is more than 15% over an equal share. This style solves for **flat** "
                       "risk bars on the dashed equal-share line — the header reports the "
                       "solver's own dispersion (target 0.000) separately from the realised "
                       "figure, because top-N selection and the position cap move the held "
                       "book away from the solution."),
-            "cluster": ("Grey is capital, coloured is variance. Uneven risk bars are **expected** "
+            "cluster": ("Grey is capital, coloured is variance: red where it is more than 15% over an equal share. Uneven risk bars are **expected** "
                         "here: HRP balances risk between the halves of a correlation-ordered "
                         "list (recursive bisection), not across individual holdings and not "
                         "across the clusters drawn below, so a small risk share inside a large "
                         "group is a correct outcome rather than an imbalance."),
         }.get(_rc_target,
-              "Grey is capital, coloured is variance. This style does not manage risk "
+              "Grey is capital, coloured is variance: red where it is more than 15% over an equal share. This style does not manage risk "
               "contribution at all — the spread of the coloured bars is simply where the "
               "covariance puts the variance, and the distance between the two series is the "
               "argument for risk-based weighting.")

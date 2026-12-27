@@ -1371,15 +1371,15 @@
    group heading and the label under it read as two labels for two things
    rather than a group and its contents — the rail looked like eight controls
    instead of four. The two tiers are now different KINDS of type, not two
-   sizes of one: the group is uppercase tracked mono over a rule, the control
-   label is quiet sentence-case sans. Rank is legible without either shouting.
+   sizes of one: the group stands over a rule, the control label is quieter and
+   closer to its control. Both are the family's mono: this rail alone had sans.
 
    Where a group holds exactly one control the label is collapsed at the call
    site — no styling can rescue a label that only repeats the heading. */
 [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    font-family: var(--sans) !important; font-size: var(--fs-2xs) !important;
-    font-weight: 500 !important; text-transform: none; letter-spacing: 0;
-    color: var(--ink-quaternary) !important; margin-bottom: var(--s1) !important;
+    font-family: var(--mono) !important; font-size: var(--fs-3xs) !important;
+    font-weight: 600 !important; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--ink-quaternary) !important; margin-bottom: 2px !important;
 }
 /* The group heading takes one step UP in ink to complete the pair — it is the
    line a reader scans the rail by. */
@@ -2246,7 +2246,7 @@
 [data-testid="stFileUploaderDropzoneInstructions"] span,
 [data-testid="stFileUploaderDropzoneInstructions"] small {
     color: var(--ink-tertiary) !important;
-    font-family: var(--sans); font-size: var(--fs-xs);
+    font-family: var(--mono) !important; font-size: var(--fs-2xs) !important;
 }
 [data-testid="stFileUploaderDropzoneInstructions"] svg { color: var(--ink-quaternary) !important; }
 [data-testid="stFileUploaderFile"],
@@ -3292,6 +3292,8 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
    only way to the navigation on a phone or tablet) and a help mark's ⓘ were
    the native near-white — invisible on Paper. */
 [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+/* The family's square: a button's own 16px sides made it 58px wide, over the end of the name. */
+[data-testid="stSidebarCollapseButton"] button { padding: 8px !important; min-height: 44px !important; }
 [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
 [data-testid="stSidebarHeader"] [data-testid="stIconMaterial"] { color: var(--ink-tertiary) !important; }
 [data-testid="stExpandSidebarButton"]:hover [data-testid="stIconMaterial"],
@@ -4073,6 +4075,8 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
 @media (max-width: 1100px) { .notice { grid-template-columns: minmax(0, 1fr); gap: var(--s1); } }
 /* What a file box takes was cut in a narrow column ("XLSX, XLS…"). */
 [data-testid="stFileUploaderDropzoneInstructions"] :is(span, small, div) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+/* Streamlit fixes the box at one height, so five wrapped lines ran out of it above and below. */
+[data-testid="stFileUploaderDropzone"] { height: auto !important; min-height: 68px; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    v14 — THE EXPERIENCE LAYER (docs/VISION.md)

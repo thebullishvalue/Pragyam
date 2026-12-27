@@ -691,11 +691,11 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
                     try:
                         df = pd.read_excel(uploaded_file)
                     except ImportError:
-                        st.error("Error: 'openpyxl' is required for Excel files. Please install it.")
+                        st.error("Excel files cannot be read on this server. Upload the list as a CSV.")
                         return universe, "ERROR:NO_OPENPYXL"
                 
                 # Find symbol column
-                col = next((c for c in df.columns if c.strip().lower() == "symbol"), None)
+                col = next((c for c in df.columns if str(c).strip().lower() == "symbol"), None)
                 if col:
                     raw_symbols = df[col].dropna().astype(str).str.strip().tolist()
                     clean_symbols = []
@@ -731,13 +731,13 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
                     selected_index = list_hash
                     st.success(f"Loaded {len(clean_symbols)} symbols")
                 else:
-                    st.error("Error: No 'Symbol' column found in file.")
+                    st.error("This file has no Symbol column. Name the column of tickers Symbol and upload it again.")
                     st.session_state.custom_universe_symbols = []
-                    st.session_state.custom_universe_status = "Error: Column 'Symbol' missing"
+                    st.session_state.custom_universe_status = "No Symbol column in the file"
             except Exception as e:
-                st.error(f"Error parsing file: {e}")
+                st.error("This file could not be read. Upload a CSV or Excel file with a Symbol column.")
                 st.session_state.custom_universe_symbols = []
-                st.session_state.custom_universe_status = f"Error: {e}"
+                st.session_state.custom_universe_status = "The file could not be read"
 
     return universe, selected_index
 

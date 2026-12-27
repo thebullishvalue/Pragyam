@@ -72,6 +72,14 @@ contrast until its carry; don't mix the two in one app.
 - Tables: ISO `2026-12-25`, except Nivesa (§12).
 - **Times are IST and say so.** The server's clock is UTC on Streamlit Cloud. "In 0 days" is "today", then
   "tomorrow"; count calendar days in India.
+- **A date field reads day first** (`format="DD/MM/YYYY"` on every `st.date_input`), as in the rest of the page. Two date fields side by
+  side are cut in the rail: stack them.
+- A year or period is named by the period most of its months fall in, not by its first or last day; a range of years takes an en dash.
+  A month with nothing to draw is explained ("no session that day in Sep 26"), not left as a gap.
+
+- **Age is counted in NSE sessions, not days** (`sessions_between`, `last_closed_day`): Thursday's reading is current on Sunday, and after a
+  holiday. "Not published yet" is said only of a day the exchange traded; of any other, "NSE was closed on 27 Dec" (Vaaydo,
+  `latest_session_note`).
 
 ## 4. Colour and meaning
 
@@ -117,6 +125,12 @@ contrast until its carry; don't mix the two in one app.
   keyed charts)*. At most three ticks in a very short pane. Labels must not turn sideways into each other.
 - Chart text is on the type scale (12px smallest under §18; 9px before it) and legible on both grounds.
 - Label two reference lines on opposite sides so they don't collide.
+- **No label stands over the newest data**, which is what the reader came for: a pane's names go on a line above or below it, a second
+  axis's figures outside the plot (Arthagati, `tests/test_mood_labels.py`). A number on a line stands on the panel's own ground.
+- Reference-line labels need headroom of their own above the data; a subplot's title must fit at 390px. A threshold that changes a colour
+  is stated on the page.
+- **Dates that don't fit are turned at a slant by Plotly**, on a phone only. Put the year under its month, for months only:
+  `tickformatstops=[dict(dtickrange=["M1", "M12"], value="%b\n%Y")]`. `walk.js` prints `tilted`.
 
 ## 6. Hovers
 
@@ -129,6 +143,8 @@ contrast until its carry; don't mix the two in one app.
   when the axis has a tick prefix or suffix, or its padding lands in the hover.
 - **Histograms** give the bin's range and count: "−0.55% to −0.37% · 21 days", with no header.
 - A contribution bar names its holding.
+- **The heading is not repeated on the lines.** A stock's bar said its name three times, a heatmap its date twice.
+- **A hover is never a bare number**, and a scatter or a heatmap answers `closest`: read as `x unified` it gave one column of loose figures.
 - *(shared)* a trace with no hover of its own gets the family default. The Terminal has its own copy.
 
 ## 7. Tables
@@ -150,6 +166,12 @@ contrast until its carry; don't mix the two in one app.
   (Samhita, `render_data_table(sortable=True)`).
 - **On a tablet the column that names the row stays in view wherever it stands**, not only when it is first: a ledger kept its date
   and lost its issuer. A faded cell that stays needs a solid ground, or the row slides through under its text (Nivesa, `data-pin`).
+  Every member's table does this since 27 Dec 2026 (`_table_extras`, `data-pin`, held by `tests/test_tables.py`; the Terminal pins its first).
+- A row made taller by wrapped text makes the frame taller, up to `data-most`; a table cut to a height on purpose keeps that height.
+- A unit or condition said in the panel's strip is not said again in a column's heading: "P&L (all legs, before charges)" pushed four columns
+  out of view. A date inside a cell stays whole (no-break spaces).
+- **A text column that starts at or past the frame's edge runs at its full width**, on one line: wrapped, it made rows tall for text nobody
+  could see yet (`_table_extras`).
 - **Long text wraps, on a tablet and a computer**; on one line it ran for up to eight screens. On a computer the sentences share the room
   the figures leave, so a row is seen whole. Columns keep the width their
   figures need and the table scrolls: shrunk instead, they read "₹4,…" with nothing to swipe to.
@@ -170,6 +192,12 @@ contrast until its carry; don't mix the two in one app.
 - **Things go by their names**, not by keys, ids or file names: a setting in Policy Monitor, an entry in Audit
   Trail, a share in a list ("RELIANCE", not "RELIANCE.NS").
 - Nothing of the workshop shows: no developer's warning in a form, no "Vol 0" where there is no volume.
+- **Nor does a file of the repository**: "docs/EDGE_LEDGER.md", "studies/v31_forward", "core/trust.py" stood in captions and notes. A reader
+  cannot open them. Say what was found; the reference belongs in the code. Check with `grep -rn "docs/\|studies/" ui *.py`.
+- **A line never breaks inside a figure or a date**: "to 29 / Dec", "₹4.33 / L", "t / ≥ 1", "23,708.2 / 2" *(shared: `_glue`, held by
+  `test_a_line_does_not_break_inside_a_date_or_a_figure`)*. A list of "A · B · C" breaks after its dot (`_phrases`), on cards too.
+- U+2011, the no-break hyphen, is not in the fonts and is drawn from another: write `-\u2060`.
+- Nothing is counted at zero in a sentence ("0 dropped"), and no "(s)": "1 column", "2 columns".
 
 ## 9. Type, rhythm and panels
 
@@ -215,6 +243,12 @@ All *(shared)*: a page breaks them only by overriding.
 - Chips in the rail show their names: the list takes the box's width and scrolls inside it.
 - An uploaded file shows its name and size, in the rail too (Nishkarsh, Pragyam, Nivesa and Aarambh).
 - A picker's options must be tellable apart when shortened.
+- **The rail is one design in every member**: field labels in the mono micro-label (600, capitals), a 42px collapse button with 8px sides.
+  Pragyam's had Inter labels and a 58px button over its name. No scan of one app can see this: measure the same three elements in all.
+- The upload box is as tall as its words (`height: auto`): Streamlit's fixed height let them run out of it. A file that cannot be read
+  says so on the start screen, which keeps its header, Run button and footer.
+- Five cards in a row break their figures on an upright iPad mini (744px): three over two (the Terminal).
+- One card alone goes in a `st.container()`; `st.columns(1)` ends 16px short of the panels under it.
 
 ## 11. Shell, runs and state
 
@@ -241,7 +275,7 @@ All *(shared)*: a page breaks them only by overriding.
 | Nivesa | Tables write `15 Sep 2026`, by the owner's choice; full rupee figures |
 | Nivesa | Its page rules are written out in its `docs/GUIDE.md`, "How every page reads"; the Terminal's and Samhita's in `docs/VISION.md`. Read them when auditing those apps |
 | Vaaydo | Chart and table panels under a section header carry no title of their own; notices come in two kinds |
-| Pragyam | Hides the number box's − / +; labels are 10px; no hero card; one chart has its legend pinned above |
+| Pragyam | Hides the number box's − / +; no hero card; one chart has its legend pinned above |
 | Terminal | Has a bar at a phone's foot (Search, Chart, Watchlist, Analysis), as it is one long page. Samhita tried one and dropped it: a second navigation, over the host's badge |
 | Samhita | No moving tape, sentence-case buttons, no toolbar on a share's chart, the portfolio chosen in the header |
 | Tattva | Its board, "The Last Close", opens on Universe without a run; the start page has two lines and one link to it |
@@ -266,6 +300,9 @@ All *(shared)*: a page breaks them only by overriding.
 - Keep line endings: `theme.css` is CRLF in Pragyam, mixed in Vaaydo, LF elsewhere. Edit those as bytes.
 - A bug fix gets a test that fails before it and passes after, where the app has tests.
 - No new lint findings. No secrets, sheet URLs or owner data in code, tests, fixtures or changelogs.
+- **Code runs on the Python its README names.** One quote inside another in an f-string needs 3.12, and two members promised 3.10:
+  `ruff check --target-version py310 --select F821 --output-format concise . | grep invalid-syntax`.
+- `.lower()` on a unit makes "etfs": an abbreviation keeps its capitals inside a sentence (Vyāpti, `Universe.units`).
 
 ## 14. Pages: the answer first
 
@@ -336,6 +373,9 @@ data: the top edge of a figure card. The open page in the menu has lost its bar 
 
 ## 16. State, speed and every screen
 
+- **A scan is clean only if it saw the page finished.** Streamlit's idle state is `notRunning`: compare `=== "running"`, since a match on
+  /running/i is true for both. `sweep.js` ends with the pages it saw (`seen`), `walk.js` says "unfinished" when a page has no footer.
+
 - **Nothing the reader chose is lost.** Appearance, window, dates and the thing being looked at survive a refresh,
   a bookmark and a shared link; a choice such as the account carries to the next page. Samhita's `_save_view` and
   `_restore_from_url`: the address for what shapes this page, a cookie for hosts that frame the app. **Use
@@ -397,7 +437,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
 | Under a finger (§19), measured with `touch.js` on 27 Dec 2026 | Everybody | Samhita's opener is 40px, not 44; Nivesa's charts zoom from the toolbar only, and its Pan is not given back by a second press |
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
-| Tables on a tablet, and columns in the order of the job (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px, and ask what it is read for |
+| Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
 **Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places

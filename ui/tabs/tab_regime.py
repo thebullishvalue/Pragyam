@@ -159,7 +159,7 @@ def _render_regime_tab(regime_result: Dict, regime_series: List, training_data: 
                 'factors, each scored on a signed <code>[-2, +2]</code> scale (bearish ↔ bullish). '
                 'The weighted sum places the market on the regime hierarchy from '
                 '<strong>Strong Bull</strong> down to <strong>Crisis</strong>. The eight factor '
-                'weights are <strong>fixed</strong> (regime.FACTOR_WEIGHTS) and never calibrated. '
+                'weights are <strong>fixed</strong> and never calibrated. '
                 'The regime is <strong>context only</strong>: no weight is conditioned on it.'
             '</div>'
             '<div class="intel-method-grid">'

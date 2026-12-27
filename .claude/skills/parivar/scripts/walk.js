@@ -5,8 +5,9 @@
 //   NODE_PATH=$(npm root -g) node walk.js <port> <width> <height> <PAPER|SLATE> <outdir> <hover 0|1> [pages]
 //
 //   pages     optional comma list of page/tab names to visit (default: all)
+//   (a page's own tabs are visited too, as "page / tab")
 //   env RUN_LABEL  a button to press once before walking (e.g. "Run analysis"); RUN_WAIT ms at most (120000)
-//   env SETTLE     ms to wait after each page change (default 9000)
+//   env SETTLE     ms to wait after each page change (default 9000), and then until the script has stopped (90 s at most)
 //
 // Output lines are "[WxH-THEME] <page> <check>: [...]". Silence means clean. Checks:
 //   exc     Streamlit exceptions / error alerts          bad    nan, None, NaT, undefined, Traceback in text
@@ -14,7 +15,8 @@
 //   iso     an ISO date in prose (tables may keep ISO; the footer's build stamp is expected)
 //   f*      the same four checks inside table iframes    alerts every st.alert's text (read them)
 //   over    an element past the viewport's right edge    clipped  text cut by overflow/ellipsis
-//   chartN  each distinct hover text (first 6), or NO HOVER
+//   tilted  date or name labels Plotly turned at a slant, because they did not fit
+//   chartN  each distinct hover text (first 6), or NO HOVER; HOVER marks one with an ASCII minus or a nan
 const { chromium } = require('playwright');
 (async () => {
   const [port, w, h, theme, out, hov, only] = process.argv.slice(2);
@@ -66,6 +68,8 @@ const { chromium } = require('playwright');
     r.fhy = U([...all.matchAll(/(^|[\s(\[:=,₹])-(\d[\d.,]*)/gm)].map(cx));
     r.fnegz = U([...all.matchAll(/[−+-]0(\.0+)?(?![\d.])%?/g)].filter(m => !/\d/.test(all[m.index - 1] || '')).map(cx));
     r.fbad = U([...all.matchAll(/\b(nan|NaN|None|NaT|undefined|null|inf|Traceback)\b/g)].map(cx));
+    const tilted = await p.$$eval('[data-testid="stMain"] .js-plotly-plot', gs => gs.flatMap((g, i) => { const t = [...g.querySelectorAll('.xtick text')].filter(x => { const m = /rotate\((-?[\d.]+)/.exec(x.getAttribute('transform') || ''); return m && ![0, 90].includes(Math.abs(+m[1])); }); return t.length ? ['chart' + i + ' "' + t[0].textContent + '"'] : []; }));
+    if (tilted.length) console.log(`[${tag}] ${label} tilted: ${JSON.stringify(tilted)}`);
     for (const k of ['exc', 'bad', 'hy', 'negz', 'iso', 'fhy', 'fnegz', 'fbad', 'alerts', 'over', 'clipped'])
       if (r[k].length) console.log(`[${tag}] ${label} ${k}:`, JSON.stringify(r[k]));
     if (r.docw > +w) console.log(`[${tag}] ${label} DOC WIDER ${r.docw}`);
@@ -79,11 +83,11 @@ const { chromium } = require('playwright');
       const look = async () => {
         await p.waitForTimeout(220);
         const t = await p.evaluate(() => [...document.querySelectorAll('.hoverlayer .hovertext, .hoverlayer .legend')].map(n => [...n.querySelectorAll('text')].map(x => x.textContent).join(' ')).filter(Boolean).join(' || '));
-        if (t && !seen.has(t)) { seen.add(t); if (seen.size <= 6) console.log(`[${tag}] ${label} chart${i} (${hm}): ${t.slice(0, 260)}`); }
+        if (t && !seen.has(t)) { seen.add(t); if (seen.size <= 6) console.log(`[${tag}] ${label} chart${i} (${hm}): ${t.slice(0, 260)}`); if (/(^|[^\w.\-])-\d|\bnan\b|\bNone\b|undefined/.test(t) && !/\d{4}-\d{2}/.test(t)) console.log(`[${tag}] ${label} chart${i} HOVER: ${t.slice(0, 160)}`); }
       };
-      if (hm === 'closest') {   // closest-mode charts answer only on a mark: hover each bar/point
-        const pts = await c.evaluate(el => [...el.querySelectorAll('.point path, .bars path, .points path')].slice(0, 60).map(x => { const q = x.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width]; }).filter(a => a[2] > 0));
-        for (const [x, y] of pts) { await p.mouse.move(x, y); await look(); }
+      if (hm === 'closest' || await c.evaluate(el => !!el.querySelector('.slice'))) {   // closest-mode charts and tilings answer only on a mark: hover each bar/point
+        const pts = await c.evaluate(el => [...el.querySelectorAll('.point path, .bars path, .points path, .slice path.surface, .pielayer .slice path')].slice(0, 60).map(x => { const q = x.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width]; }).filter(a => a[2] > 0));
+        for (const [x, y] of pts) { await p.mouse.move(x - 3, y); await p.mouse.move(x, y); await look(); }      // two moves: a treemap answers the second
       }
       if (hm !== 'closest' || !seen.size) {      // a heatmap has no points: hover it on a grid as well
         const rects = await c.evaluate(el => [...el.querySelectorAll('.nsewdrag')].map(d => { const q = d.getBoundingClientRect(); return { x: q.x, y: q.y, width: q.width, height: q.height }; }));
@@ -94,21 +98,30 @@ const { chromium } = require('playwright');
       await p.mouse.move(2, 2);
     }
   };
-  let k = 0;
+  let k = 0, tabsSeen = 0;
   for (const n of names) {
     k++;
     if (mode === 'nav') await p.locator('[data-testid="stSidebarNavLink"]', { hasText: n }).first().evaluate(a => a.click());
     if (mode === 'tab') await p.locator('[data-baseweb="tab"]', { hasText: n }).first().evaluate(a => a.click());
     await p.waitForTimeout(mode === 'single' ? 1000 : SETTLE);
+    // A page still computing was photographed half drawn, and its lower half called clean: wait until the script has stopped, two looks running.
+    for (let still = 0, t0 = Date.now(); still < 2 && Date.now() - t0 < 90000;) { still = (await p.evaluate(() => { const a = document.querySelector('[data-test-script-state]'); return !!a && a.dataset.testScriptState === 'running'; })) ? 0 : still + 1; await p.waitForTimeout(500); }
+    if (!(await p.evaluate(() => /\u00a9\s*20\d\d/.test((document.querySelector('[data-testid="stMain"]') || document.body).innerText)))) console.log(`[${tag}] ${n} unfinished: no footer, so what is below the last thing drawn was not looked at`);
     await closeRail(); await p.mouse.move(2, 2);
-    const full = await p.evaluate(() => document.querySelector('[data-testid="stMain"]').scrollHeight);
-    // Streamlit scrolls stMain, not the page: fullPage screenshots show one viewport. Grow the viewport instead.
-    await p.setViewportSize({ width: +w, height: Math.min(16000, Math.max(+h, full)) }); await p.waitForTimeout(2000);
-    await p.screenshot({ path: `${out}/${tag}-${String(k).padStart(2, '0')}-${n.replace(/\W+/g, '_')}.png` });
-    await p.setViewportSize({ width: +w, height: +h }); await p.waitForTimeout(1200);
-    await scan(n);
-    if (hov === '1') await hoverAll(n);
+    // A page's own tabs are pages too: the walk used to see only the one that was open.
+    const inner = mode === 'nav' ? await p.evaluate(() => [...document.querySelectorAll('[data-testid="stMain"] [role="tab"]')].filter(t => t.offsetParent).map(t => t.innerText.trim())) : [];
+    for (const t of (inner.length ? inner : [''])) {
+      if (t) { await p.locator('[data-testid="stMain"] [role="tab"]', { hasText: t }).first().evaluate(e => e.click()).catch(() => {}); await p.waitForTimeout(1500); }
+      const label = t ? `${n} / ${t}` : n; tabsSeen += t ? 1 : 0;
+      const full = await p.evaluate(() => document.querySelector('[data-testid="stMain"]').scrollHeight);
+      // Streamlit scrolls stMain, not the page: fullPage screenshots show one viewport. Grow the viewport instead.
+      await p.setViewportSize({ width: +w, height: Math.min(16000, Math.max(+h, full)) }); await p.waitForTimeout(2000);
+      await p.screenshot({ path: `${out}/${tag}-${String(k).padStart(2, '0')}-${label.replace(/\W+/g, '_')}.png` });
+      await p.setViewportSize({ width: +w, height: +h }); await p.waitForTimeout(1200);
+      await scan(label);
+      if (hov === '1') await hoverAll(label);
+    }
   }
-  console.log(`[${tag}] pages=${names.length} mode=${mode} ERRS`, JSON.stringify(errs));
+  console.log(`[${tag}] pages=${names.length} tabs=${tabsSeen} mode=${mode} ERRS`, JSON.stringify(errs));
   await b.close();
 })();
