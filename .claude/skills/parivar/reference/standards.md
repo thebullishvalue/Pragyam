@@ -251,10 +251,9 @@ All *(shared)*: a page breaks them only by overriding.
 | Vyāpti | The oversold line is 0.42, a deliberate trade recorded in 3.8.2 |
 | All | The ticker is wider than the page; the footer's ISO build stamp; the calendar's weekday row keeps Streamlit's font |
 
-- **Samhita is in one typeface, Inter, from 5.0.0**: figures too, in digits of one width, and column heads in sentence case. Only the name over
-  the menu keeps the family's lettering (`words-in-mono`, `capitals-in-words`). The figures at the head of a page are one statement
-  divided by hairlines, not cards. The other eleven keep the two faces and the cards.
-  Its sign-in page has no rail: nothing is in it before someone is in.
+- **Samhita's ledger says its words in Inter and in sentence case**: labels, notes, choices, what is typed and words in a
+  cell. JetBrains Mono and small capitals are for its figures and column heads only (`words-in-mono`, `capitals-in-words`).
+  Elsewhere labels keep the family's small capitals. Its sign-in page has no rail: nothing is in it before someone is in.
 
 ## 13. Code, files and releases
 
