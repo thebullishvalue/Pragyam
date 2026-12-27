@@ -34,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.1.4"
+VERSION = "v14.2.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -848,6 +848,51 @@ def keep_pick(name: str, key: str, options, default) -> None:
     keep_choice(name, ss[seen])
 
 
+# ── Touch guard ──────────────────────────────────────────────────────────────────
+# A finger moved over a chart was taken for a zoom, and the page stood still. Now it moves the page, and a tap shows the
+# chart's figures until the next touch (the browser says the mouse has left as the finger lifts, which took them away; so it
+# is with the hint of a (?)). Zoom or Pan pressed in a chart's toolbar gives that chart to the finger, and pressed again gives
+# the page back. A mouse is as it was. A page chosen from the rail closes it on a phone and on a small iPad, which calls
+# itself a Mac. No button shows a mouse's hint under a finger: an iPhone may spend the first tap on it.
+_TOUCH_GUARD_JS = (  # no double quotes: it is embedded in one below
+    "(function(){if(window.__touchGuard)return;window.__touchGuard=true;"
+    "var at=null,finger=false,held=null,HINT='[data-testid=stTooltipHoverTarget],.js-plotly-plot .nsewdrag';"
+    "function near(e,q){return e.target&&e.target.closest?e.target.closest(q):null;}"
+    "function chart(e){var d=near(e,'.js-plotly-plot .draglayer');return d&&!d.closest('.js-plotly-plot').__finger;}"
+    "document.addEventListener('pointerdown',function(e){var h=held;at=e.target;finger=e.pointerType==='touch';held=null;"
+    "if(h&&!h.contains(at))h.dispatchEvent(new MouseEvent('mouseout',{bubbles:true,relatedTarget:document.body}));},true);"
+    "window.addEventListener('touchstart',function(e){if(chart(e))e.stopImmediatePropagation();},{capture:true,passive:true});"
+    "window.addEventListener('mousedown',function(e){if(finger&&chart(e))e.stopImmediatePropagation();},true);"
+    "window.addEventListener('mouseover',function(e){if(finger&&near(e,'button'))e.stopImmediatePropagation();},true);"
+    "window.addEventListener('mouseout',function(e){var h=finger&&e.isTrusted&&near(e,HINT);"
+    "if(h&&at&&h.contains(at)){held=h;e.stopImmediatePropagation();}},true);"
+    "document.addEventListener('click',function(e){var b=near(e,'.js-plotly-plot .modebar-btn');"
+    "if(b&&finger){var g=b.closest('.js-plotly-plot'),v=b.getAttribute('data-attr')==='dragmode'?b.getAttribute('data-val'):'';"
+    "g.__finger=v&&g.__finger!==v?v:'';}"
+    "if(window.innerWidth<768&&near(e,'[data-testid=stSidebarNavLink]'))setTimeout(function(){"
+    "var c=document.querySelector('[data-testid=stSidebar][aria-expanded=true] [data-testid=stSidebarCollapseButton] button');"
+    "if(c)c.click();},150);},true);"
+    "})();"
+)
+
+
+def one_stays(key: str, start, then=None):
+    """For a segmented control, as its ``on_change`` and in place of its ``default``: the lit segment pressed again stays lit.
+    Streamlit gives None for that press, so none was marked and the page fell back to the first choice. With a ``default``
+    as well Streamlit prints a developer's warning on the page, so the first choice is put in the session here."""
+    ss = st.session_state
+    if ss.get(key) is None:
+        ss[key] = start
+    ss[f"_one_{key}"] = ss[key]
+
+    def put() -> None:
+        if ss.get(key) is None:
+            ss[key] = ss[f"_one_{key}"]
+        if then:
+            then()
+    return put
+
+
 def _page_guards(theme: str) -> None:
     """What every page carries: the sidebar pop-up guard, the turn guard and the kept appearance."""
     from streamlit.components.v1 import html as _html
@@ -856,7 +901,7 @@ def _page_guards(theme: str) -> None:
     _html(
         "<script>/* sidebar-popover-guard: lifted out of the layout */(function(){try{var d=window.parent.document;"
         "if(d.getElementById('turn-guard'))return;var s=d.createElement('script');s.id='turn-guard';"
-        's.textContent="' + _TURN_GUARD_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
+        's.textContent="' + _TURN_GUARD_JS + _TOUCH_GUARD_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
         height=0,
     )
     keep_choice(_KEPT_APPEARANCE, "Paper" if theme == "light" else "Slate")

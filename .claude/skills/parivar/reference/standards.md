@@ -395,12 +395,13 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | Amounts and page-level pickers survive a refresh | nobody | Pragyam's capital and positions; a stock or sector picked on a page |
 | Forms as panels (`form_panel`, `form_foot`, `say_here`) | Nivesa; the styles are in every member | nobody else has an `st.form` today: take the code from Nivesa with the first one |
 | Tick tables | Nivesa (its own section, above the FIDELITY block) | when a second member has a list to act on, move the section into the block |
-| **Under a finger (§19)**, measured with `touch.js` on 27 Dec 2026 | Nivesa; Samhita but for its rail's two buttons | The other nine on the shared chart code: every swipe on a chart was caught (Nishkarsh 16 of 16, Tattva 14 of 14, Aarambh 12 of 12, Swing 10 of 10, Pragyam 8 of 8, Vyāpti 6 of 6, Arthagati 5 of 5), fields are 14px, the rail's opener is 28px, and the chosen window pressed again lost its mark in Tattva, Nishkarsh, Vyāpti, Aarambh and Swing (not in Arthagati or the Terminal; not reached in the rest). Vaaydo's and Sanket's charts were not reached either, and have the same shared code. The Terminal's own chart already lets the page move; its Symbol box is 14px |
+| Under a finger (§19), measured with `touch.js` on 27 Dec 2026 | Everybody | Samhita's opener is 40px, not 44; Nivesa's charts zoom from the toolbar only, and its Pan is not given back by a second press |
 | Tables on a tablet, and columns in the order of the job (§7) | Nivesa | the other tables: look at each wider than its frame at 834 and 1180px, and ask what it is read for |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
 
-**Known drift until §19 is carried:** `drift.py` shows Nivesa's and Samhita's `_POPOVER_GUARD_JS` and FIDELITY block apart from the
-rest. That is the newer code. Carry it out to the others; never "fix" it back.
+**Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places
+(`_POPOVER_GUARD_JS` in Nivesa, `_CALM` in Samhita), so `drift.py` shows their `_page_guards`, `_POPOVER_GUARD_JS` and FIDELITY block
+apart and `_TOUCH_GUARD_JS` missing. Leave them, unless the owner asks to bring them to the shared one.
 
 **How the shared parts are held.** The styles are the last section of the FIDELITY block ("The December 2026 look"). In
 ui/theme.py: `_TURN_GUARD_JS`, `_page_guards`, `kept_choice`, `keep_choice`, `kept_appearance`; `keep_view`, `keep_day`, `keep_pick`, `keep_columns` and
@@ -582,14 +583,17 @@ a tablet. `scripts/touch.js` presses, swipes and taps with real touch events, an
   - Samhita's, `_CALM` in `views/frame.py`: a touch never reaches the chart's drag layer. A mouse zooms as before.
   - Nivesa's, `dragmode=False` in `render_chart_panel` and `showAxisDragHandles=False`: zooming needs the toolbar on a computer too.
   - The Terminal's chart: up and down moves the page, sideways moves the chart.
-  - Which of the first two the family takes is the owner's choice: ask before the carry.
+  - The owner chose Samhita's for the family: `_TOUCH_GUARD_JS` in `ui/theme.py`, the same in ten members. Zoom or Pan pressed in a chart's
+    toolbar gives that chart to the finger, and pressed again gives the page back.
 - **A tap on a chart shows its figures until the next touch.** The cure above takes them away: the browser says the mouse has left as the
   finger lifts. So the two go together, always. The `mouseout` that follows a touch is held back (Nivesa's `tapped`, Samhita's `held`). With
   that half removed, five taps in a row showed nothing. The hint of a (?) is held the same way.
-- **Every field is 16px under a finger** (`@media (pointer: coarse)`, inside `@layer family-inputs`), the sign-in's and a table's search too. Under that,
+- **Every field is 16px under a finger** (`@media (pointer: coarse)`, inside `@layer family-inputs`), the sign-in's and a table's search too, and a menu's
+  hidden `input`; its shown value stays 14px, or it takes two lines in the rail. Measure the `input` itself: an older rule can win. Under that,
   Safari on an iPhone or iPad enlarges the whole page and leaves it so. A mouse keeps 14px.
 - **The chosen one stays chosen.** `st.segmented_control` gives None when its lit segment is pressed again, and then nothing is marked. Put
-  the value back in `on_change`, as Nivesa's `_keep_one_appearance` does. Hiding presses on it by CSS works for a mouse and not the keyboard.
+  the value back in `on_change` with `theme.one_stays(key, start)`, and give the control **no `default`**: with both, Streamlit prints a
+  developer's yellow warning on the page, once after each start, so it is easily missed. Hiding presses on it by CSS works for a mouse and not the keyboard.
 - **What opens and shuts the rail:** the opener is 44px, and stands on a bar of its own ground, not over what is scrolled beneath it (Samhita
   4.8.9). The close button is there without a mouse (`visibility: visible` when coarse):
   Streamlit hides it until one passes over. Choosing a page closes the rail under 768px, on a small iPad as well, which calls itself a Mac.

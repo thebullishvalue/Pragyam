@@ -197,3 +197,26 @@ def test_the_turn_guard_compares_the_page_with_the_window():
     js = theme._TURN_GUARD_JS
     assert "outerWidth" in js and "visibilitychange" in js and "innerWidth" not in js
     assert not set('"\\\n') & set(js)
+
+
+def test_a_finger_moves_the_page_and_the_lit_segment_stays_lit():
+    """Standards §19: a chart leaves the page to the finger; fields are 16px; None never reaches a control."""
+    js = theme._TOUCH_GUARD_JS
+    assert "touchstart" in js and "mouseout" in js    # together: the first alone hides a tap's figures
+    assert not set('"\\\n') & set(js)
+    css = Path(theme.__file__).with_name("theme.css").read_text(encoding="utf8")
+    assert "pointer: coarse" in css and "font-size: 16px !important" in css
+
+    class Session(dict):
+        pass
+    was, theme.st.session_state = theme.st.session_state, Session()
+    try:
+        put = theme.one_stays("k", "A")
+        assert theme.st.session_state["k"] == "A"
+        theme.st.session_state["k"] = "B"
+        put = theme.one_stays("k", "A")
+        theme.st.session_state["k"] = None
+        put()
+        assert theme.st.session_state["k"] == "B"
+    finally:
+        theme.st.session_state = was

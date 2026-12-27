@@ -540,6 +540,18 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.2.0] - 2026-12-27
+### Fixed
+- **A finger passing over a chart scrolls the page.** It zoomed the chart instead, and the page stood still. A tap shows the
+  figures until the next touch. To move a chart by finger, press Zoom or Pan in its toolbar; press it again to scroll the page.
+  A mouse works as before.
+- **An iPhone or iPad no longer enlarges the page when a field is touched.** Safari does so for type under 16px, so under a
+  finger every field is 16px. A computer keeps 14px.
+- Paper or Slate, tapped again, stays chosen. Neither was marked.
+- **The menu under a finger:** its close button works at the first tap, the button that opens it is a full finger wide and stands
+  on a bar of its own, and on a small tablet held upright the menu closes once a page is chosen.
+- On a tablet a message's title stands over its words, not beside them.
+
 ## [14.1.4] - 2026-12-27
 ### Fixed
 - **Turning an iPad in Chrome.** The page could keep the width and height of the way it was held, with the rest of the

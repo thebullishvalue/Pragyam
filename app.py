@@ -66,7 +66,7 @@ from logger_config import get_console
 log = get_console()
 
 from metrics import get_metrics
-from ui.theme import inject_css, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
+from ui.theme import inject_css, one_stays, keep_day, keep_pick, kept_appearance, VERSION, PRODUCT_NAME, COMPANY, progress_bar
 from ui.shared import (NCO_STYLES, REGIME_FACTOR_ORDER, STYLE_LABELS, counted, in_words, money, num, quote_symbol,
                        style_spec, unfunded_symbols)
 from ui.session import (CAPITAL_MAX, CAPITAL_MIN, EARLIEST_DATE, POSITIONS_MAX, POSITIONS_MIN, POSITIONS_STEP, RAIL,
@@ -1579,7 +1579,7 @@ def _render_appearance_control() -> None:
         st.markdown('<div class="sidebar-title">Appearance</div>', unsafe_allow_html=True)
         _mode = st.segmented_control(
             "Appearance", list(APPEARANCES), key="theme_mode",
-            default=theme_choice(), label_visibility="collapsed",
+            on_change=one_stays("theme_mode", theme_choice()), label_visibility="collapsed",
             help="Slate — dark, for working. Paper — light, for reading and print.",
         )
         # Mirror the widget into the DURABLE key and rerun, so the stylesheet

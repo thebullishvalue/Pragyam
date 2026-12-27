@@ -32,7 +32,7 @@ SHARED = ["keep_view", "keep_day", "keep_pick", "keep_columns", "kept_columns"]
 COMP = ["render_sub_header", "render_control_hint", "render_chip", "render_rail_readout",
         "render_info_box", "render_interpretation_card", "_is_numeric_text"]
 # Scripts and patterns held in constants: a function check does not see them.
-CONSTS = {"ui/theme.py": ["_TURN_GUARD_JS", "_POPOVER_GUARD_JS"], "ui/components.py": ["_SIGNED", "_NONZERO"]}
+CONSTS = {"ui/theme.py": ["_TURN_GUARD_JS", "_POPOVER_GUARD_JS", "_TOUCH_GUARD_JS"], "ui/components.py": ["_SIGNED", "_NONZERO"]}
 # Members differ here on purpose or by history: reported, not failed.
 INFO = {"ui/theme.py": ["inject_css", "_palette", "style_axes", "progress_bar"],
         "ui/components.py": ["_fmt_cell", "render_chart_panel", "render_table_panel", "render_data_table",
@@ -152,7 +152,7 @@ for app in found:
         cut = [set(x.strip() for x in blocks[a].splitlines() if x.strip()) for a in (base, app)]
         print(f"        {app}: {len(cut[1] - cut[0])} lines of its own, {len(cut[0] - cut[1])} of the family's missing (standards.md §17 lists the known ones)")
 for name in [c for cs in CONSTS.values() for c in cs]:
-    lack = [a for a in found if a not in consts[name] and not (a == "Terminal" and name != "_TURN_GUARD_JS")]
+    lack = [a for a in found if a not in consts[name] and not (a == "Terminal" and name not in ("_TURN_GUARD_JS", "_TOUCH_GUARD_JS"))]
     if lack:
         fail(f"{name}: absent in {', '.join(lack)}")
     compare(name, consts[name])

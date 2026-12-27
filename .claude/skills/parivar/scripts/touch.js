@@ -12,7 +12,9 @@
 //   tap-not-kept       a tap on a chart shows no figures, or they are gone within a second (five places are tried; on a chart
 //                      that answers only on a mark, five misses are counted as tapsThatMetNoMark and left to the eye)
 //   field-zooms-page   a field's type is under 16px: Safari on an iPhone or iPad enlarges the whole page and leaves it so
-//   mark-lost          the chosen segment pressed again loses its mark
+//   mark-lost          the chosen segment pressed again loses its mark (the page's first, and the rail's Paper and Slate)
+//   developer-warning  Streamlit's own yellow box about a widget is on the page (a default and a session value for one control)
+//   toolbar-pan-dead   Pan pressed in a chart's toolbar does not give the chart to the finger, or pressed again not the page back
 //   close-hidden       the rail's close button is not there until a mouse passes over the rail
 //   small-target       the button that opens the rail is under 44px
 //   rail-stays-open    on a phone, choosing a page leaves the rail over it
@@ -39,7 +41,7 @@ const { chromium, devices } = require('playwright');
     await rail(true); const shown = await p.evaluate(() => { const x = document.querySelector('[data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"]'); return x && getComputedStyle(x).visibility; });
     if (shown) { tick('closer'); if (shown === 'hidden') say(s, 'close-hidden'); }
     if (process.env.RAIL_DATE) { const d = p.locator('[data-testid="stSidebar"] [data-testid="stDateInput"] input'); if (await d.count()) { await d.first().click(); await p.keyboard.press('Control+a'); await p.keyboard.type(process.env.RAIL_DATE); await p.keyboard.press('Enter'); await idle(); } }
-    const run = p.locator('[data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]'); if (await run.count()) { await run.first().evaluate(e => e.click()); await p.waitForTimeout(2500); await idle(); }
+    const run = p.locator('[data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]'); if (await run.count()) { await run.first().evaluate(e => e.click()); await p.waitForTimeout(2500); await idle(); if (!process.env.PAGES) { await p.waitForSelector('[data-testid="stSidebarNavLink"]', { state: 'attached', timeout: 60000 }).catch(() => {}); await idle(); } }   // a run's own progress card can pause between two steps
     const own = process.env.PAGES && process.env.PAGES.split(','), pages = own || await p.evaluate(() => [...document.querySelectorAll('[data-testid="stSidebarNavLink"]')].map(a => a.getAttribute('href'))); let first = true;
     for (const pg of (pages.length ? pages : ['']).filter(x => !process.env.ONLY_PAGE || x.includes(process.env.ONLY_PAGE))) { const at = `${s} ${pg.replace(/^https?:..[^/]*/, '') || 'home'}`; tick('pages');
       if (own) { await p.goto(`http://localhost:${port}${pg}`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500); await idle(90000); } else if (pg) { await rail(true); await p.locator(`[data-testid="stSidebarNavLink"][href="${pg}"]`).first().evaluate(e => e.click()); await idle(90000);
@@ -61,6 +63,13 @@ const { chromium, devices } = require('playwright');
       // the chosen segment, pressed again
       for (const seg of (await p.locator('[data-testid="stMain"] [data-testid="stButtonGroup"]').all()).slice(0, 1)) { const on = seg.locator('button[data-testid$="Active"], button[aria-checked="true"]'); if (await on.count() !== 1 || !await on.isVisible()) continue; tick('segments');
         await on.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); const q = await on.boundingBox(), word = (await on.innerText()).trim(); await finger(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(600); await idle(60000); if (!await on.count()) say(at, 'mark-lost', { segment: word }); }
+      const again = p.locator('[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[data-testid$="Active"]'); if (first && await again.count() === 1) { tick('railSegments');
+        await rail(true); await again.evaluate(e => e.click()); await p.waitForTimeout(700); await idle(60000); if (!await again.count()) say(at, 'mark-lost', { segment: 'the rail' }); await rail(false); }
+      if (await p.evaluate(() => [...document.querySelectorAll('[data-testid="stAlert"]')].some(e => /Session State API|was created with a default/.test(e.innerText)))) say(at, 'developer-warning');
+      const pan = p.locator('.js-plotly-plot .modebar-btn[data-val="pan"]').first(); if (first && await pan.count() && await pan.isVisible().catch(() => false)) { tick('toolbarPans');
+        const g = pan.locator('xpath=ancestor::*[contains(@class,"js-plotly-plot")]'), X = () => g.evaluate(e => Object.keys(e._fullLayout).filter(k => /axis\d*$/.test(k)).map(k => (e._fullLayout[k].range || []).join()).join('|')); await g.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
+        const go = async () => { await g.locator('.nsewdrag').first().evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(250); const q = await g.locator('.nsewdrag').first().boundingBox(), v = await X(); await finger(q.x + q.width * .4, q.y + q.height * .5, 0, 90); await p.waitForTimeout(500); return v !== await X(); };
+        await pan.tap(); await p.waitForTimeout(300); const moves = await go(); await pan.scrollIntoViewIfNeeded(); await pan.tap(); await p.waitForTimeout(300); const after = await go(); if (!moves || after) say(at, 'toolbar-pan-dead', { moves, after }); }
       first = false; }
     await c.close(); };
   await Promise.all(sizes.split(',').map(s => one(s).catch(e => say(s, 'stopped', { error: String(e).slice(0, 160) }))));
