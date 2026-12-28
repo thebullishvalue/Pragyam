@@ -446,8 +446,9 @@ def session_close_utc(symbol: str) -> float:
     """The LATEST UTC hour the symbol's daily bar can still be forming, all year round: NSE/BSE
     10:30 (16:00 IST: a stock with futures gets its close from an auction that ends at 15:40, and
     the feed runs some 15 minutes behind; no DST), FX and CME futures 22:00, 24h markets never (24),
-    everything else 21:00 (a US equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this errs toward
-    dropping).""" s = str(symbol).upper()
+    everything else 21:00 (a US equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this
+    errs toward dropping)."""
+    s = str(symbol).upper()
     if s.endswith((".NS", ".BO")) or s.startswith(("^NSE", "^CNX", "^NSMIDCP", "^CRSLDX", "^BSE", "^INDIAVIX")):
         return 10.5
     if s.endswith("-USD"):
