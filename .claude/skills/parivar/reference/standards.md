@@ -905,3 +905,11 @@ The one exception is the line under a page's title, which is the answer (§14).
   test that none is missing.
 - **"Trailed by −0.4%" says it twice.** After "trailed", "fell" or "behind" the figure has no sign.
 - **What the user pastes is made unique before it is counted.** A symbol pasted twice took two of 20 places.
+- **A missing input that counts as zero is a reading, not a blank.** Pragyam (14.6.0) scored currencies with 30% of the weight unknown; the zeros pulled the
+  score to the middle of the scale, and the middle was named Weak Bear. Say what share had data, beside the name.
+- **Count only what carries weight.** "Eight factors" had one at 0%. "Contribution" was the raw score, before its weight.
+- **A colour by rank always has a red end.** A note that reads red as a fault is wrong on every good book: say it is a rank.
+- **A difference of two percentages is in points.** "Added +1.42%" was 1.42 points.
+- **Look for what a removed feature left on a card.** "Chop/Consolidate Mix" named a mix that nothing had used for many versions.
+- **Reasons kept for later are messages too.** An error's own text was stored as the reason a style "built no book" and printed in a table's foot.
+- **A fixed format in a unified hover is dropped by the shared default,** and its % sign with it: pass the text ready in `customdata`, and read each hover.

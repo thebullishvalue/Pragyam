@@ -2830,6 +2830,17 @@
 .lookback-row:last-child { border-bottom: none; }
 .lookback-row .lbl { color: var(--ink-tertiary); }
 .lookback-row .val { font-weight: 600; color: var(--ink); }
+/* A glossary: the term in one column, its sentence beside it. Set right, in the readouts' bold, the
+   sentences had a ragged left edge and no two lines began at the same place. */
+.panel-specs.glossary { padding-top: var(--s3); }
+.panel-specs.glossary .lookback-row { justify-content: flex-start; }
+.panel-specs.glossary .lookback-row .lbl { flex: 0 0 104px; }
+.panel-specs.glossary .lookback-row .val { text-align: left; font-weight: 400; color: var(--ink-secondary); line-height: 1.5; }
+.panel-foot .panel-specs.glossary { padding: 0; }
+@media (max-width: 720px) {          /* a phone: the sentence under its term, at the panel's width */
+    .panel-specs.glossary .lookback-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .panel-specs.glossary .lookback-row .lbl { flex: none; font-weight: 600; color: var(--ink); }
+}
 .lookback-row .val.long  { color: var(--long); }
 .lookback-row .val.short { color: var(--short); }
 .lookback-row .val.flat  { color: var(--ink-tertiary); }

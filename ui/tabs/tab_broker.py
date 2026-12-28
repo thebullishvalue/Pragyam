@@ -12,6 +12,9 @@ from __future__ import annotations
 from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
+import html
+import json
+
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -20,7 +23,7 @@ from ui.components import (
     panel,
     panel_foot,
     render_empty_state,
-    render_note,
+    render_notice_rail,
     render_section_header,
     render_table_panel,
 )
@@ -107,6 +110,40 @@ def _sync_repeats(templates: List[list], quantity_map: Dict[str, int]) -> Dict[s
     return {s: k for s, k in sorted(orders.items()) if k > 1 and quantity_map.get(s, 0) > 0}
 
 
+def _why_not(e: Exception) -> str:
+    """Why a file was not read, in the reader's words; the error itself goes to the log."""
+    log.error(f"Broker file not read: {type(e).__name__}: {e}")
+    if isinstance(e, (json.JSONDecodeError, UnicodeDecodeError)):
+        return "it is not a JSON file"
+    if isinstance(e, ValueError):
+        return "it is not a list of orders"
+    return "it could not be read"
+
+
+def _sync_notices(results: list, repeats: Dict[str, int], absent: List[str], kept: List[str]) -> List[dict]:
+    """What the reader must know before importing the files, worst first."""
+    esc = html.escape
+    out = []
+    failed = [(f, err) for f, _p, _c, _s, err in results if err]
+    if failed:
+        out.append({"kind": "danger", "title": f"{counted(len(failed), 'file')} not read",
+                    "body": "; ".join(f"{esc(f)}: {esc(err)}" for f, err in failed)
+                            + ". Export the basket from your broker again."})
+    if repeats:
+        out.append({"kind": "warning", "title": f"{counted(len(repeats), 'holding')} ordered more than once",
+                    "body": ", ".join(f"{esc(s)} ({k} orders)" for s, k in repeats.items())
+                            + ". Each order carries the holding's full units, so import only one of them."})
+    if absent:
+        out.append({"kind": "warning", "title": f"{counted(len(absent), 'holding')} in none of your files",
+                    "body": f"No file orders {', '.join(map(esc, absent))}. Add them to a basket, or buy them "
+                            "separately."})
+    if kept:
+        out.append({"kind": "warning", "title": f"{counted(len(kept), 'other name')} still ordered by your files",
+                    "body": f"{', '.join(map(esc, kept))}: a sell order, or a name this book does not buy. Importing "
+                            "the file still places them, at the quantity already there."})
+    return out
+
+
 def _render_broker_sync_tab(portfolio: pd.DataFrame):
     """Tab — Broker JSON Sync: write curated units into broker order templates.
 
@@ -115,11 +152,9 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
     uploaded broker template (e.g. Kite ETF.json), producing ready-to-import
     order files. The natural final step of the flow: curate → sync → execute.
     """
-    import json as _json
-
     render_section_header(
-        "Order Templates",
-        "Curated units written into broker order files · curate → sync → execute",
+        "Order Files",
+        "Put this book's units into your broker's order files",
         icon="download",
         accent="cyan",
     )
@@ -127,9 +162,8 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
     # Guard: nothing to sync until a portfolio has been curated.
     if portfolio is None or portfolio.empty or "symbol" not in portfolio.columns or "units" not in portfolio.columns:
         render_empty_state(
-            "No curated portfolio",
-            "The sync reads the live curated book directly, so there is nothing to map "
-            "onto a broker template until a book exists.",
+            "No book yet",
+            "There are no units to put into an order file until a book is built.",
             action_label="Run Analysis in the rail",
         )
         return
@@ -161,12 +195,12 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
         for j_file in json_files:
             try:
                 j_file.seek(0)
-                content = _json.load(j_file)
+                content = json.load(j_file)
                 updated_json, count, skipped_zero = _sync_broker_json(content, qty_map)
-                results.append((j_file.name, _json.dumps(updated_json, indent=4), count, skipped_zero, None))
+                results.append((j_file.name, json.dumps(updated_json, indent=4), count, skipped_zero, None))
                 synced.append(updated_json)
             except Exception as e:
-                results.append((j_file.name, None, 0, 0, str(e)))
+                results.append((j_file.name, None, 0, 0, _why_not(e)))
     n_templates = len(results)
     ok = sum(1 for _, p, _, _, _ in results if p is not None)
     _kept, _absent = _sync_gaps(synced, qty_map)
@@ -214,29 +248,23 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
 
         with _in:
             st.file_uploader(
-                "Upload broker JSON templates",
+                "Broker order files",
                 type=["json"],
                 accept_multiple_files=True,
-                help="Your original broker order files (e.g. Kite ETF.json). Each "
-                     "instrument's quantity is set from the curated units for its "
-                     "trading symbol.",
+                help="The JSON files your broker exports, such as a Kite basket. Each buy order's "
+                     "quantity is set to the units this book holds of that symbol. Your own "
+                     "file is not changed: you download a new copy.",
                 key="broker_sync_json_uploader",
-                label_visibility="collapsed",
-            )
-            render_note(
-                f"The curated book holds **{counted(tradable, 'tradable holding')}**. Every "
-                "instrument whose trading symbol matches one of them has its "
-                "**params.quantity** rewritten; everything else is left exactly as it "
-                "was, and your original files are never modified."
+                label_visibility="visible",
             )
 
         with _out:
             if n_templates == 0:
                 render_empty_state(
-                    "Nothing synced yet",
-                    "Upload one or more broker order templates and the mapped result "
-                    "appears here, ready to download.",
-                    action_label="Kite exports one file per basket, e.g. ETF.json",
+                    "No files yet",
+                    f"This book has {counted(tradable, 'holding')} to order. Upload your order files and "
+                    "the updated copies appear here to download.",
+                    action_label="Kite exports one file per basket, for example ETF.json",
                 )
             else:
                 # The same table primitive as the holdings book — a third
@@ -245,54 +273,35 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                 _rows = []
                 for fname, payload, count, skipped_zero, err in results:
                     if err is not None:
-                        _rows.append({"Template": fname, "Updated": np.nan,
-                                      "Status": "ERROR"})
+                        _rows.append({"File": fname, "Updated": np.nan,
+                                      "Status": "Not read"})
                         continue
                     # Distinguish "matched nothing at all" from "matched, but
                     # every match was a 0-unit holding left untouched" — the old
                     # NO MATCH label conflated both (AUDIT_DIRECTIVES.md B8).
                     if count > 0:
-                        status = "SYNCED"
+                        status = "Updated"
                     elif skipped_zero > 0:
-                        status = f"SKIPPED · {skipped_zero} @ 0 units"
+                        status = f"Unchanged · {counted(skipped_zero, 'holding')} below one share"
                     else:
-                        status = "NO MATCH"
-                    _rows.append({"Template": fname, "Updated": float(count),
+                        status = "Unchanged · no symbol matches"
+                    _rows.append({"File": fname, "Updated": float(count),
                                   "Status": status})
                 render_table_panel(
                     pd.DataFrame(_rows), "sync-results",
-                    context=f"{ok} of {n_templates} synced · "
-                            f"{counted(total_updated, 'instrument')} updated"
-                            + (f" · {total_skipped_zero} left at 0 units"
+                    context=f"{ok} of {n_templates} read · "
+                            f"{counted(total_updated, 'order')} updated"
+                            + (f" · {total_skipped_zero} below one share"
                                if total_skipped_zero else ""),
-                    show_index=False, label_col="Template",
+                    show_index=False, label_col="File",
                     col_precision={"Updated": 0},
                     max_height=320,
                 )
-                _errors = [f"**{fname}**: {err}" for fname, _p, _c, _s, err in results if err]
-                if _errors:
-                    render_note("Not synced — " + "; ".join(_errors) + ".")
-                _repeats = _sync_repeats(synced, qty_map)
-                if _repeats:
-                    render_note(
-                        f"**{counted(len(_repeats), 'holding')} ordered more than once** in these files: "
-                        + ", ".join(f"{s} ({k} orders)" for s, k in _repeats.items())
-                        + ". Each order carries the holding's full units, so import only one of them "
-                        "into an account.")
-                if synced and _absent:
-                    render_note(
-                        f"**{counted(len(_absent), 'holding')} missing from the uploaded templates**, so no file "
-                        f"orders them: {', '.join(_absent)}.")
-                if _kept:
-                    render_note(
-                        f"**{counted(len(_kept), 'instrument')} this book does not buy will keep the "
-                        f"quantity in your file** (a sell order, or a name outside the book), so importing "
-                        f"it still orders them: "
-                        f"{', '.join(_kept)}. Remove them if you want only this book.")
+                render_notice_rail(_sync_notices(results, _sync_repeats(synced, qty_map), _absent if synced else [], _kept))
                 _ready = [(_i, fname, payload) for _i, (fname, payload, _c, _s, err) in enumerate(results)
-                          if payload is not None and err is None]
+                          if payload is not None and err is None and _c > 0]
                 if _ready:
-                    with panel("broker-files", context=f"Updated templates · {len(_ready)} to import"), \
+                    with panel("broker-files", context=f"{counted(len(_ready), 'file')} to import"), \
                             panel_foot("broker-files", "Your files, with this book's quantities."):
                         for _i, fname, payload in _ready:
                             st.download_button(
@@ -311,51 +320,42 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
             '<div class="intel-method-header">'
                 '<div class="intel-method-title">How the Sync Works</div>'
                 '<div class="intel-method-pill">'
-                'symbol → units → params.quantity'
+                'symbol &rarr; units &rarr; quantity'
                 '</div>'
             '</div>'
             '<div class="intel-method-lede">'
-                'The Broker Sync closes the loop from a curated book to broker execution. '
-                'It reads the <strong>live curated portfolio</strong> directly — no CSV '
-                're-upload — and writes each holding\'s unit count into the matching '
-                'instrument of every broker order template you upload.'
+                'Every buy order whose symbol is in this book gets the book&rsquo;s units as its quantity. Nothing is '
+                'sent to your broker: you import the new files yourself.'
             '</div>'
             '<div class="intel-method-grid">'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Source</div>'
+                    '<div class="tile-label">What it reads</div>'
                     '<div class="tile-body">'
-                        'The live curated portfolio in memory — its <code>symbol</code> and '
-                        '<code>units</code> columns, exactly as shown on the Holdings page. '
-                        'Nothing to export or re-import.'
+                        'The symbols and units on the Holdings page, and the order files you upload.'
                     '</div>'
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Mapping</div>'
+                    '<div class="tile-label">What it changes</div>'
                     '<div class="tile-body">'
-                        'For each instrument in a template, if its '
-                        '<code>instrument.tradingsymbol</code> matches a curated holding, '
-                        'that holding\'s units are written to <code>params.quantity</code>.'
+                        'The quantity of each buy order whose symbol matches a holding with at least one unit.'
                     '</div>'
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Templates</div>'
+                    '<div class="tile-label">What it leaves alone</div>'
                     '<div class="tile-body">'
-                        'Standard broker order JSONs (e.g. Kite <code>ETF.json</code>). '
-                        'Upload as many as you like; each is synced and offered as a '
-                        'separate <code>updated_*</code> download.'
+                        'Sell orders, names outside this book, and holdings below one share. They keep the quantity '
+                        'already in the file.'
                     '</div>'
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Safety</div>'
+                    '<div class="tile-label">What you get</div>'
                     '<div class="tile-body">'
-                        'Non-destructive: instruments with no matching holding, or matching a '
-                        'holding curated at <strong>0 units</strong>, are left '
-                        '<strong>untouched</strong> rather than zeroed out — and the original '
-                        'files are never modified, you download fresh copies.'
+                        'One new file for each you upload, named <code>updated_</code> and the old name. Your own '
+                        'files are not changed.'
                     '</div>'
                 '</div>'
 

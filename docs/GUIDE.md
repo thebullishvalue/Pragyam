@@ -62,25 +62,28 @@ book at ₹10L); a notice names them.
 
 **Risk Share vs Weight** is the number the method exists to control. Weight is
 share of capital; Risk Share is share of portfolio *variance*. Equal capital
-does not mean equal risk, and the `Risk − Wt` column is that gap. It is the one
+does not mean equal risk, and the `Risk − Weight` column is that gap. It is the one
 column where lower is better, so the colour follows the outcome rather than the
 sign: green is a holding carrying *less* variance than its capital share, red is
 one carrying more.
 
-**Risk Concentration** (header card) is the heaviest holding's risk share
-against its equal share, over the holdings that have a risk estimate. 1.0× is perfect balance; above ~3× means one holding
-dominates the book's variance.
+**Largest Risk Share** (header card) is the heaviest holding's risk share
+against its equal share, over the holdings that have a risk estimate. 1.0× is perfect balance; the card turns amber at
+1.5× and red at 3×. In a book of 30 names, 3× is a tenth of the risk.
+
+**Risk Profile** colours each column by rank, so every column has a red end however even the book is. Weight is
+greenest near an equal share; so is risk share for ERC, while for the other styles its greenest is the smallest.
 
 **Risk Contribution** puts capital share and variance share on one absolute
 scale, against a dashed line at the equal share. What it *should* look like
 depends on the style, and the chart says so: ERC solves for flat risk bars on
-that line and reports its solver dispersion (target 0.000) separately from the
-realised figure, because top-N selection and the position cap move the held book
+that line and reports how far the solved risk shares differ (it aims for 0.000) separately from the
+held book's, because top-N selection and the position cap move the held book
 away from the solution. HRP's bars are uneven **by design** — it balances between
 the halves of a correlation-ordered list, not across holdings. For Equal Weight the gap between the two series *is* the
 argument for risk-based weighting.
 
-**Risk Structure** is the correlation matrix reordered by cluster. Crisp blocks
+**Groups** is the correlation matrix reordered by cluster. Crisp blocks
 along the diagonal mean the clustering found real structure. A uniformly warm
 matrix means the universe is effectively a single bet — which no allocator can
 fix. No style allocates *from* this Ward tree, so it is labelled a diagnostic
@@ -89,11 +92,11 @@ by inverse cluster variance, whose first split cuts a Ward cluster every month.
 
 ## Reading the Performance Page
 
-The **Head to Head** table puts all three books side by side, so comparison is a
-horizontal read. Green marks the best value per row. Max Drawdown, VaR and CVaR
-are negative, so higher (least negative) wins.
+The **Return and Risk** table puts all three books side by side, so comparison is a
+horizontal read. Green marks the best value per row. The worst fall, the bad day (value at risk,
+95%) and the worst days (expected shortfall) are negative, so higher (least negative) wins.
 
-**EW Shadow** there is the same holdings split 1/N — the like-for-like test of
+**Equal split** there is the same holdings split 1/N — the like-for-like test of
 the weights, with the names held fixed. **Benchmark** is the market. For ERC and
 HRP, expect the book to lead on volatility and drawdown while trailing on return:
 that is the trade, not a fault.
@@ -108,11 +111,11 @@ the table from naming a winner it cannot support:
 - **Overlap** is the capital two books hold in common. At 85% overlap two books
   cannot end far apart, whatever their styles are called.
 - **t** sets the daily gap between the two books against how far they drift
-  apart day to day. Under 2 it reads *within noise*; under 20 trading days it is
-  not read at all.
+  apart day to day. Under 2 the page says *could be chance*; under 20 sessions it is
+  not worked out.
 
 Below the universe's size, **Equal Weight the style** keeps the first names in
-listing order, so it can hold different names from the EW Shadow; the note under
+listing order, so it can hold different names from the equal split; the note under
 the table says so when it happens. One window from one date ranks nothing, so
 each style's long-run record is quoted beneath it, against Equal Weight.
 
@@ -127,9 +130,28 @@ last decimal. Rows follow the book as the Holdings page lists it, largest weight
 first, then the names only the other styles held; a dash means that book did
 not hold the name.
 
-**Relationship to Benchmark** holds the statistics that only exist for a pairing
+**Against the Market** holds the statistics that only exist for a pairing
 — beta, alpha, correlation, tracking error, up/down capture — which is why they
 cannot sit in the table above.
+
+## Reading the Regime Page
+
+The score adds seven factors, each between −2 and +2, with fixed weights: momentum 28%, trend 23%, breadth 14%,
+velocity 14%, extremes 9%, acceptance 7%, volatility 5%. Correlation is shown but carries no weight. The bars are each
+factor's own score, before its weight.
+
+| Score | Name |
+|---|---|
+| 1.50 or more | Strong Bull |
+| 1.00 to 1.50 | Bull |
+| 0.50 to 1.00 | Weak Bull |
+| 0.10 to 0.50 | Chop |
+| −0.10 to 0.10 | Weak Bear |
+| −0.50 to −0.10 | Bear |
+| below −0.50 | Crisis |
+
+A score near zero is therefore called Weak Bear. A factor with no data counts as 0: currencies report no volume, so breadth,
+extremes and acceptance are blank there, 30% of the weight, and the page says so. The regime never changes a weight.
 
 ## Known Limits
 

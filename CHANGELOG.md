@@ -540,6 +540,30 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.6.0] - 2026-12-28
+Every line on the pages was read against the code. Books, weights and scores are the same.
+### Fixed
+- **The regime counts seven factors, not eight.** Correlation is shown but has no weight. The method note also named an
+  "oscillator direction" that the score never reads, and called each bar a contribution when it is the factor's own score.
+- **A regime read without all its data says so.** Currencies report no volume, so 30% of the weight is blank and counts
+  as 0, which pulls the score to the middle, and the middle is called Weak Bear. A notice and a card now show it.
+- **The regime card gives the scores its name covers** in place of a "mix" that nothing used.
+- **Landing page:** risk estimates use the last 252 sessions; it said 375 days.
+- **Expected volatility** was called "what the allocator targets"; no style targets it. The note on the largest risk share
+  said that above 3× one holding carries the book's variance; in a book of 30 that is a tenth of it.
+- **Risk Profile:** the note took any red for a name off target. Colours are ranks, so there is always some red.
+- **Market sensitivity and up and down capture are no longer green, amber or red.** They are not gains or losses.
+- **Differences in return are in points.** "Added +1.42%" is now "added 1.42 points".
+- **Risk Contribution's hover shows percent signs.** It read "Capital: 3.74".
+- **Errors are told in plain words** on every page, with what to do next; the technical text goes to the log.
+### Changed
+- **No line stands loose on the page.** The notes under tables and charts are now a short list of terms inside the same
+  panel, and the long-run record has a panel of its own.
+- **Plain names:** Equal split (was EW Shadow), Return and Risk, Groups, Independence, Worst fall, Bad day, Worst days.
+- **Style help in the rail** is five short lines; each style's record is on Configuration.
+- **Broker Sync:** files not read, repeated orders, missing holdings and other orders left in a file are notices.
+- **Regime history** says how long the current regime has held, and what came before it.
+
 ## [14.5.3] - 2026-12-28
 ### Fixed
 - **The note behind the small ? on a card is whole.** On a phone the left card's note ran up to 79px off the page. A

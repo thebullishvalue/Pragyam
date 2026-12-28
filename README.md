@@ -6,12 +6,12 @@
 
 Portfolio Curation · Equal Weight · ERC · HRP · Trend Reversal · Daily Closing Prices
 
-[![Version](https://img.shields.io/badge/version-14.5.3-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
+[![Version](https://img.shields.io/badge/version-14.6.0-2B5FD9)](CHANGELOG.md) [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)](requirements.txt) [![Streamlit](https://img.shields.io/badge/streamlit-1.52.2-FF4B4B)](requirements.txt) [![License](https://img.shields.io/badge/license-proprietary-6B7280)](LICENSE) [![Pragyam Family](https://img.shields.io/badge/pragyam-family-0F1217)](#the-pragyam-family)
 
 </div>
 
-> The system curates a book by measuring how its holdings move together, then shows what each
-> one contributes to risk against what it costs in capital.
+> Pragyam splits your money across a list of names, then shows how much of the risk each one
+> carries beside its share of the money.
 
 ## Overview
 
@@ -42,9 +42,9 @@ the allocator and nothing else.
 | Page | Contents |
 |---|---|
 | **Holdings** | The book, downloadable as an Excel workbook or CSV: holdings with weight, risk share, volatility, independence · risk-profile heatmap · **risk-contribution chart** · cluster correlation matrix |
-| **Performance** | Return against the market first, then a head-to-head table (book / EW Shadow / benchmark), a **Style Comparison** of the book each of the other styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
-| **Regime** | 8-factor composite + history. Context only — nothing is conditioned on it |
-| **Broker Sync** | Writes curated units into broker order-template JSONs |
+| **Performance** | Return against the market first, then a head-to-head table (book / equal split of the same names / benchmark), a **Style Comparison** of the book each of the other styles builds from the same run, a **Style Attribution** of what each of those books held and what each name added to its return, and benchmark-relationship statistics, over an indexed performance chart |
+| **Regime** | A score from seven weighted factors, and its history (an eighth, correlation, is shown without a weight). Context only — nothing is conditioned on it |
+| **Broker Sync** | Puts the book's units into your broker's order files |
 | **Configuration** | Configuration, methodology, execution metrics |
 
 ## Quick Start
@@ -65,7 +65,7 @@ these settings except the capital, so a refresh, a bookmark or a shared link reb
 ```
 app.py          Streamlit UI + 2-phase pipeline
 nco.py          Equal Weight / ERC / HRP / Trend Reversal curation
-regime.py       8-factor regime detection (context only)
+regime.py       regime detection from seven weighted factors (context only)
 backdata.py     yfinance fetch + indicator panel
 analytics.py    portfolio-vs-benchmark metrics
 charts.py       Plotly builders
