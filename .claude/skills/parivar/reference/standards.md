@@ -876,3 +876,9 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **One figure, one limit.** The same share was amber above 50% on one tab and green up to 60% on the next. Hold the limit in one constant.
 - **A figure under two names, or two under one, is a finding**: Win Rate was days on one page and holdings on another; Div Ratio was Effective N again.
 - **Walk every kind of market the app offers.** A list with no index of its own was told what "the index" usually did.
+- **A name for a level can read as advice.** Arthagati (2.26.0) called columns Keep, Useful and Weak for how closely each follows PE, which says nothing of
+  whether it works: Close, Partial, Slight. "+60D" was sessions and read as days: write "60 sessions".
+- **A notice and a badge on one thing count one way.** One counted calendar days and the other trading sessions, so they could disagree on the same screen.
+- **A figure judged against a limit shows the decimals that decide it.** p 0.049 printed as 0.05, the limit itself.
+- **A control moved into a panel needs `panel("form-…")` with `st.container(key="formbody-…")` inside**, or it touches the frame and its note lies over it.
+- **Sentences in a table are cut on a phone.** A list of rules is a card that wraps, not two columns of text.
