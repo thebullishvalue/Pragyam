@@ -896,3 +896,12 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **A clearer heading can push the last column off the table.** Measure the table again after renaming; the verdict was the column that went.
 - **A week that is still open has no end yet.** A weekly bin is labelled by its Friday: name the latest session instead.
 - **A replay starts where the reading does.** Warm-up rows have no reading, and fail a sentence no reader can see.
+- **A month belongs to the year it was held, not the year it was ranked in.** Sanket (12.9.0) said "10 of 11 years" of a ten-year test: the December ranking,
+  held in January, made an extra year. Held, the count was 8 of 10. If a count of years does not fit its own label, look at the date it is grouped by.
+- **A figure typed into a sentence goes stale, or was never true.** "2024 and 2025 were level with the market" stood beside a table of the record. Read both
+  from the record, and test that the text and the table say the same.
+- **Say the price a record assumes.** The page said "entry at the next open"; every study bought at the next close. Follow the words to the line that measures.
+- **A code word in a saved result may stay; the page translates it.** Verdict codes sit in caches and tests: keep them, and map each to a page name, with a
+  test that none is missing.
+- **"Trailed by −0.4%" says it twice.** After "trailed", "fell" or "behind" the figure has no sign.
+- **What the user pastes is made unique before it is counted.** A symbol pasted twice took two of 20 places.

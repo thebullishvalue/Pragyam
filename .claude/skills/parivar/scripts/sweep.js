@@ -271,7 +271,7 @@ if (require.main === module) (async () => {
   const setDate = async () => { if (!process.env.RAIL_DATE) return; const d = p.locator('[data-testid="stSidebar"] [data-testid="stDateInput"] input').first();
       await d.click(); await d.press('Control+a'); await d.type(process.env.RAIL_DATE); await d.press('Enter'); await p.keyboard.press('Escape'); await idle(); console.error('date', await d.inputValue()); };
   const runIt = async () => { await pick(); await setDate(); const r = p.locator('[data-testid="stSidebar"] [data-testid^="stBaseButton-primary"]'); if (await r.count()) { await r.first().evaluate(e => e.click()); await p.waitForTimeout(3000); await idle(1200000); } };
-  const navPages = async () => { for (let i = 0; i < 60; i++) { const n = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stSidebarNavLink"]')].map(a => a.getAttribute('href'))); if (n.length || i >= 59) return n; await p.waitForTimeout(1000); } return []; };
+  const navPages = async () => { for (let i = 0; i < 60; i++) { const n = await p.evaluate(() => [...document.querySelectorAll('[data-testid="stSidebarNavLink"]')].map(a => a.getAttribute('href'))); if (n.length || i >= 59) return n; if (i >= 8 && await p.locator('[data-testid="stMain"] [role="tab"]').count()) return n; await p.waitForTimeout(1000); } return []; };
 
   const openRail = async () => { const x = p.locator('[data-testid="stExpandSidebarButton"]'); if (await x.count() && await x.first().isVisible()) { await x.first().evaluate(e => (e.querySelector('button') || e).click()); await p.waitForTimeout(600); } };
   // Off-screen, the closed rail's button still counts as visible: a click waits out its 30s, or reopens the rail.
