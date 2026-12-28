@@ -755,6 +755,10 @@ Take `logger_config.py`, `ui/usage.py` and `tests/test_log.py` from Tattva. They
   asked on every run goes with `once=`.
 - **Every source, save and failure has its line**, a failure with `why=` and `instead=` (what the app did then: the last copy, a blank panel). A bare
   `except: pass` round a source is a finding. A `live` source, an `archive` and a `stale` one are different results.
+- **Streamlit's own check is not a visitor.** Every five minutes Streamlit Cloud seems to run the app by itself, with no browser (`server.scriptHealthCheckEnabled`,
+  `/_stcore/script-health-check`). Each check is a new session, so Nivesa's log filled with 576 lines a day of nobody. `usage.begin()` tells it by its missing
+  browser: session `self`, no run trace, said once and again only when its answer changes. `test_log.py` runs the real check.
+  It also means that what an app does when it opens, it does all day: keep that cached.
 - **Nothing private.** No amount, holding, account, client, email, password, token, link, file name a person chose, or text typed that the app did
   not recognise. Count them instead ("3 not priced"). An error's own words can carry them: when what was typed is refused, the log says only
   "what was entered". yfinance names each symbol it fails on, so Swing and Samhita switch its logger off. Key names in a private store may be secrets too.
