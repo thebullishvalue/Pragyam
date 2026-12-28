@@ -540,6 +540,11 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.5.3] - 2026-12-28
+### Fixed
+- **The note behind the small ? on a card is whole.** On a phone the left card's note ran up to 79px off the page. A
+  note is now a little wider than its card, wherever the card stands.
+
 ## [14.5.2] - 2026-12-28
 ### Fixed
 - **The log keeps to those who use the app.** Streamlit runs the app by itself every few minutes to see that it works, and

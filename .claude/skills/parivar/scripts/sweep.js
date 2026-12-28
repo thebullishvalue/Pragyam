@@ -17,7 +17,7 @@
 //   dark-surface-on-paper · panel-title-wrap · word-broken · button-overflow · streamlit-chrome
 // The rules of Dec 2026 (standards.md §14 to §16):
 //   heading-under-band · select-off-centre · form-outside-panel · download-outside-panel ·
-//   loose-line (a note, link, alert or caption on the bare page, in no box: §25) ·
+//   loose-line (a note, link, alert or caption on the bare page, in no box: §25) · card-note-cut (a card's ? note off the page, or under a box's edge) ·
 //   notice-left-bar · row-not-filled · row-wrapped-early · lone-last-card · value-broken · table-cut · phone-cards-stacked · contrast-below-floor (one line per colour pair and page)
 // Clear Sight (§18):
 //   look-not-carried (one line per page: this member has not got it; its own scale and 4.5:1 are used) ·
@@ -151,6 +151,11 @@ function CHECK() {
   const boxed = el => { for (let e = el; e && e !== main; e = e.parentElement) { const c = getComputedStyle(e), g = rgb(c.backgroundColor);     // a box: edges on two sides, or a ground of its own
     if ((parseFloat(c.borderTopWidth) > 0 && parseFloat(c.borderLeftWidth) > 0 && (rgb(c.borderTopColor) || { a: 0 }).a > 0) || (g && g.a > 0.02 && e.getBoundingClientRect().width > 80)) return true; } return false; };
   for (const el of main.querySelectorAll('.control-hint, [data-testid="stPageLink"], [data-testid="stCaptionContainer"]')) if (shown(el) && !el.closest('.app-footer') && !boxed(el)) push('loose-line', el, el.innerText);
+  // a card's note is laid out while hidden, so it is measured without a hover: off the page, or cut by a box it stands in
+  for (const el of main.querySelectorAll('.metric-card .metric-tooltip-text')) { const card = el.closest('.metric-card'); if (!shown(card)) continue;
+    const q = el.getBoundingClientRect(), M = main.getBoundingClientRect(); let L = Math.max(0, M.left), R = Math.min(innerWidth, M.right);
+    for (let e = card.parentElement; e && e !== main; e = e.parentElement) if (/hidden|clip|auto|scroll/.test(getComputedStyle(e).overflowX)) { const r = e.getBoundingClientRect(); L = Math.max(L, r.left); R = Math.min(R, r.right); }
+    const cut = Math.max(L - q.left, q.right - R); if (cut > 1) push('card-note-cut', el, el.textContent, { cut: Math.round(cut), side: L - q.left > 1 ? 'left' : 'right' }); }
   for (const [q, name] of [['[data-testid="stForm"]', 'form-outside-panel'], ['[data-testid="stDownloadButton"]', 'download-outside-panel']])
     for (const el of main.querySelectorAll(q)) if (shown(el) && !el.closest('[class*="st-key-panel-"], [class*="st-key-panelrow-"], [class*="st-key-filterbar"]')) push(name, el, el.innerText);
   for (const el of main.querySelectorAll('.notice, .warning-box, .hero-limit, .info-box, .interp-card, [data-testid="stAlertContainer"]')) { const cs = getComputedStyle(el); if (shown(el) && parseFloat(cs.borderLeftWidth) > parseFloat(cs.borderRightWidth)) push('notice-left-bar', el, el.innerText); }

@@ -443,9 +443,9 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
-| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal | Nishkarsh, Arthagati, Aarambh and Samhita not measured |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal | Arthagati 5; Nishkarsh 1; Aarambh 1; Samhita not measured |
 | The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
-| A card's note whole on a phone (`nth-last-child(even) .metric-card .metric-tooltip-text`) | Nivesa; Swing (2.8.0), at every width: above 760px the note is centred on its card, as the first card's ran under the sidebar | look for it at 390px and 1440px in the others. `sweep.js` does not open the notes |
+| A card's `?` note stays on the page: `.metric-card.metric-card .metric-tooltip-text`, as wide as its card and 10px more each side (16px above a phone), so no counting of cards. `sweep.js` says `card-note-cut` | Tattva, Vyāpti, Arthagati, Nishkarsh, Pragyam, Aarambh, Sanket, the Terminal, Nivesa; Swing by a rule of its own | Vaaydo and Samhita have no such notes: add it with the first one |
 
 **Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places
 (`_POPOVER_GUARD_JS` in Nivesa, `_CALM` in Samhita), so `drift.py` shows their `_page_guards`, `_POPOVER_GUARD_JS` and FIDELITY block

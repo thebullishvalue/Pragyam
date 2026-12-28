@@ -3187,6 +3187,13 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
     .command-bar .cb-instrument .sym, .command-bar .cb-quote .px { color: #000; }
 }
 
+/* A card's note is as wide as its card and a little more on each side, so it stays inside the page's margin however the cards wrap. Held to its
+   icon at 220px it ran 44px off a phone's page, and under the sidebar on a desk. The box around the icon spans the card. */
+.metric-card.metric-card .metric-tooltip { left: var(--s3); justify-content: flex-end; pointer-events: none; }
+.metric-card.metric-card .metric-tooltip > svg { pointer-events: auto; box-sizing: content-box; padding: 8px; margin: -8px; }
+.metric-card.metric-card .metric-tooltip-text { left: auto; right: calc(-1 * var(--out) - var(--s3)); box-sizing: border-box; width: calc(100% + 2 * (var(--out) + var(--s3))); min-width: 0; max-width: 340px; --out: 10px; }
+@media (min-width: 640.02px) { .metric-card.metric-card .metric-tooltip-text { --out: 16px; } }
+
 /* ─────────────────────────────────────────────────────────────────────────
    FIDELITY — measured defects, fixed at the rule that caused them
    Found by a scan of every page, tab and expander at 1440 / 1024 / 834 /
