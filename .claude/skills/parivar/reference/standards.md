@@ -183,6 +183,8 @@ contrast until its carry; don't mix the two in one app.
 
 ## 8. Words
 
+The rules for each kind of text, and the way to read them all, are in §25.
+
 - Plain sentences. One name for each thing across labels, notes and exports.
 - A page names the run it shows, not the inputs changed since. Prose repeats a threshold from the
   constant, not as typed text; when a line moves, search the notes, legends and guide for the old number.
@@ -339,7 +341,7 @@ Take the code from Nivesa: `ui/components.py` (`panel(actions=…)`, `panel_foot
 **The panel's anatomy, one for everything:** a strip that says what it is · the content · a foot.
 - **One foot.** Whatever is pressed in a panel stands on the band that closes it: a table's downloads, a form's
   button, a tick table's actions. What it is about on the left (note, or total), buttons on the right; on a phone
-  they stack at full width. No note or button is left loose under a table. A download of *everything* stands on
+  they stack at full width. No note or button is left loose under a table, nor any line on the bare page (§25). A download of *everything* stands on
   the strip that chooses what it holds.
 - **One panel per form.** The strip says what the form is for; its fields stand in the body, in one panel, never
   several boxes and loose fields; `st.form` draws no frame of its own.
@@ -441,6 +443,9 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Pragyam, Sanket, Vaaydo, the Terminal | Tattva 9, Vyāpti 4, Swing 3; Nishkarsh, Arthagati, Aarambh and Samhita not measured |
+| The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
+| A card's note whole on a phone (`nth-last-child(even) .metric-card .metric-tooltip-text`) | Nivesa | look for it at 390px in the others |
 
 **Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places
 (`_POPOVER_GUARD_JS` in Nivesa, `_CALM` in Samhita), so `drift.py` shows their `_page_guards`, `_POPOVER_GUARD_JS` and FIDELITY block
@@ -716,6 +721,15 @@ Each was a wrong figure on a page. Before trusting a new source, work the same n
 - A prefix names an exchange: `LSE:VOD` opens London's listing or says it is not known, never New York's.
 - **Days, not averages:** interest, holding periods and yields count real calendar and coupon days. A year is not 365 days for tax.
 - **No look-ahead:** a past date shows only what was known that evening. The protocol of a study is written down before its numbers.
+- **A formula is checked against an answer that is known:** a closed form, a simulation, or shuffled data with nothing in it to find. Tattva's edge
+  between factor and noise used half the true sample size and stood a third too high; on shuffled returns it now lands where noise ends.
+- **An entry is made at a close that comes after everything it uses.** Markets shut at different hours: a panel's row holds news the target only meets
+  at its next close. Dated one session further back, Nifty's reversion went from t 2.25 to −0.42.
+- **Nothing is valued against itself or its copy.** GLD was valued against gold futures, VOO against the S&P's sectors. Find copies from the prices
+  (Tattva's `find_copies`: five-session moves with a rank correlation of 0.95 or more), not from a list of names.
+- **Features are put on one scale before a distance is taken.** Breadth runs to ±100 and volatility to 0.005: volatility never decided a match.
+- **What is graded is what is shown.** The test of Precedent could use days the live page leaves out. And ten overlapping outcomes are not ten.
+- **A fix is made because the formula was wrong**, not for what it does to the results, which are reported as they come out, worse ones too.
 - **When the data is put right, run every published figure again**, in the app, README and guide together, and say what changed.
 
 ## 22. Signing in
@@ -791,3 +805,57 @@ file watcher is off, the page's script is new and all behind it is old.
 - `node scripts/update.js <app dir> <entry> <port> <python>` shows both, in a copy it makes: pages that load while files change, and the new version on the
   next load.
 - A change to `boot.py` alone, to `config.toml` or to the packages needs a reboot of the app.
+
+## 25. What the page says
+
+Nivesa's six releases of 28 Dec 2026 (4.13.0 to 4.13.7) read every message, help text, heading, card and chart label against the code behind it. Dozens
+said something that was not so. The figures were right; the words over them were wrong. Take the code from Nivesa: `ui/notices.py`, `ui/pages/_forms.py`
+(`done_strip`, `too_few`, `render_terms(note=…)`), `render_empty_state(go=…)`.
+
+**First: is it true?** No script can tell. For every label, find the line that makes the figure and ask:
+- **What does it count?** "Calls and puts in 30 days" also counted options months away whose notice was near. "Changes logged" stopped at the 300 its
+  table shows: a count comes from everything, and a table cut short says "newest 300 of 812".
+- **Is it that kind of thing?** Interest worked out was called "Received"; interest in rupees was headed "Coupon", a rate everywhere else; one bond's own
+  coupon was "average".
+- **Of what?** An axis says "principal (₹ lakh)", not "₹ lakh". Shares of cost and shares of face are named apart. A price says per unit or per 100.
+- **Is part of it left out?** This month's bar counts only what is still to come, and says so.
+- **Does the control do what its help says, on this page?** The window control said that it changes every table: on Cashflows it changes the chart alone.
+  A help text in a shared component says only what is so on every page; the page gives the rest.
+- **Does an example in a help text work?** It named a table that does not exist, and its sample changed nothing. A test types them in.
+
+**One thing, one name**, on the card, in the heading, the help, the chart and the downloaded file. A file has the headings of its table, never the
+database's names, and says which clock its times are on.
+
+**Whole words.** No Acct, WA, CF, Avg, Top-5, 12M, ≠. Codes stay in the code: "0-3M" is read as "0–3 months". An abbreviation can mean something else to who
+reads it: "YTC" was yield to cost, and is yield to call to everybody else. What the market itself writes short stays (ISIN, TDS, NAV, RSI).
+
+**A refusal**
+- The title says what did not happen, by its own verb: *Not saved, Not deleted, Not filled, Not read, Not picked*. The line under it does not repeat it.
+- The line gives the reader's own case and the limit: "This account holds 5 bonds of the issue, so 10 cannot be sold", not "Insufficient units. Available: 5". For none,
+  a sentence of its own, not a count of zero.
+- It names the field as the form does ("“Family floor” (13) is above “Family cushion” (12)"), never by its key.
+- **A program's error is not a message.** Say that nothing was changed and what to do; its own words go to the log, or in brackets at the end.
+- Where something else was saved in the same press, the page is drawn again: queue the refusal, or it is gone before it is read.
+
+**What was done** is said in full: the thing, the account, the date and the amount, with links to where it can be seen. No exclamation marks.
+
+**A help text** is one or two sentences that end with a full stop: what to enter and where to find it (*on the contract note*), then what it changes. It says so
+when nothing uses the figure, and what an empty field does. No words of the trade or of the program where plain ones exist. What a reader
+would have to guess needs one; a plain name or note does not.
+
+**A page is named one way**, "Records · Edit Security", with no arrow. Headings have no full stop. An empty page's box does not repeat its heading.
+
+**No line is loose.** Every note, link, count and refusal stands in the box it is about; none lies on the bare page:
+- a list with nothing in it says so in a box; an empty page's links are inside its box;
+- what was just saved, with its links, is one strip; a refusal stands inside the panel of its form, not under it;
+- what else there is to know of a table is in its foot; what a refresh found is in the box of its button.
+The one exception is the line under a page's title, which is the answer (§14).
+
+**How to do the pass:** one kind of text at a time, in this order, each its own release: loose lines, messages, help, headings (with the files), cards, charts.
+- `python scripts/words.py <app>` finds what a script can; `--say` lists every text with its place, to read beside the code. It reads what goes through the
+  shared helpers, not HTML written by hand: look at the count of texts it read.
+- `sweep.js` reports `loose-line`. Old Nivesa had 6 on its 23 pages, now none.
+- Then keep it: Nivesa's `tests/test_wording_4_13_2.py`, `test_loose_lines_4_13_1.py`, `test_help_4_13_4.py`, `test_headings_4_13_5.py`, `test_cards_4_13_6.py` and
+  `test_charts_4_13_7.py` read the code, and each is shown a planted fault first.
+- When a help text or a label changes, search the guide, the README and the tests for the old words. An edit of the stylesheet for one note lost the rules
+  beside it: look at the whole diff.
