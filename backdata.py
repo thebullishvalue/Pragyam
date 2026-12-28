@@ -446,8 +446,8 @@ def session_close_utc(symbol: str) -> float:
     """The LATEST UTC hour the symbol's daily bar can still be forming, all year round: NSE/BSE
     10:30 (16:00 IST: a stock with futures gets its close from an auction that ends at 15:40, and
     the feed runs some 15 minutes behind; no DST), FX and CME futures 22:00, 24h markets never (24),
-    everything else 21:00 (a US equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this errs toward dropping)."""
-    s = str(symbol).upper()
+    everything else 21:00 (a US equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this errs toward
+    dropping).""" s = str(symbol).upper()
     if s.endswith((".NS", ".BO")) or s.startswith(("^NSE", "^CNX", "^NSMIDCP", "^CRSLDX", "^BSE", "^INDIAVIX")):
         return 10.5
     if s.endswith("-USD"):
@@ -458,10 +458,10 @@ def session_close_utc(symbol: str) -> float:
 
 
 def still_forming(symbol: str, day, now: Optional[datetime] = None) -> bool:
-    """Whether the symbol's daily bar dated ``day`` is one whose session has not closed yet."""
-    now = now or datetime.now(timezone.utc)
-    return (pd.Timestamp(day).date() == now.date()
-            and now.hour + now.minute / 60.0 < session_close_utc(symbol))
+    """Whether the symbol's daily bar dated ``day`` is one whose session has not closed yet. A bar can be
+    dated tomorrow: a futures session opens at 18:00 New York under the next day's date."""
+    now, day = now or datetime.now(timezone.utc), pd.Timestamp(day).date()
+    return day > now.date() or (day == now.date() and now.hour + now.minute / 60.0 < session_close_utc(symbol))
 
 
 def back_adjust(frame: pd.DataFrame, events, columns=None) -> pd.DataFrame:

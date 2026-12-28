@@ -540,6 +540,15 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.5.1] - 2026-12-28
+A second pass over 14.5.0. Books are the same for the same prices.
+- **Futures and currencies, early morning in India:** the next session's bar is already dated tomorrow, and was taken
+  as finished. It now waits for its close, in the book's prices and on Performance.
+- **Broker Sync:** one malformed entry in an uploaded file took the whole result down, downloads included. It is now
+  left as it was and the rest is synced.
+- **Checked and correct:** the prices and indicators of a date do not change when later data is added, but for the
+  constant rescaling of prices before an unadjusted demerger; RSI and moving averages match separate versions.
+
 ## [14.5.0] - 2026-12-28
 An audit of the whole system: every module read, the maths checked against independent versions, each fault
 reproduced before it was fixed. **No weight or unit count changes** for the same prices (48 books compared with 14.4.0).

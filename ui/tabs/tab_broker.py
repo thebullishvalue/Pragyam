@@ -32,9 +32,18 @@ from logger_config import get_console
 log = get_console()
 
 
-def _is_sell(item: dict) -> bool:
+def _order(item) -> Tuple[Optional[str], dict]:
+    """An entry's (symbol, params), or (None, {}) for one that is not an order. The files are the reader's
+    own: one odd entry must not cost them the rest."""
+    instrument, params = (item.get(k) for k in ("instrument", "params")) if isinstance(item, dict) else (None, None)
+    symbol = instrument.get("tradingsymbol") if isinstance(instrument, dict) else None
+    if not isinstance(symbol, str) or not symbol or not isinstance(params, dict):
+        return None, {}
+    return symbol, params
+
+
+def _is_sell(params: dict) -> bool:
     """A sell order. The book says what to hold, so its units belong in buy orders only."""
-    params = item.get("params") or {}
     side = params.get("transactionType") or params.get("transaction_type") or ""
     return str(side).strip().upper() in ("SELL", "S")
 
@@ -58,17 +67,14 @@ def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, in
     updated = 0
     skipped_zero = 0
     for item in json_data:
-        try:
-            symbol = item.get("instrument", {}).get("tradingsymbol")
-            if symbol and symbol in quantity_map and "params" in item and not _is_sell(item):
-                qty = quantity_map[symbol]
-                if qty > 0:
-                    item["params"]["quantity"] = qty
-                    updated += 1
-                else:
-                    skipped_zero += 1
-        except Exception:
+        symbol, params = _order(item)
+        if symbol is None or symbol not in quantity_map or _is_sell(params):
             continue
+        if quantity_map[symbol] > 0:
+            params["quantity"] = quantity_map[symbol]
+            updated += 1
+        else:
+            skipped_zero += 1
     return json_data, updated, skipped_zero
 
 
@@ -79,18 +85,17 @@ def _sync_gaps(templates: List[list], quantity_map: Dict[str, int]) -> Tuple[Lis
     the second are bought by no file. Neither shows in the count of instruments updated.
     """
     seen, kept = set(), set()
-    for item in (i for t in templates for i in t if isinstance(i, dict)):
-        symbol = (item.get("instrument") or {}).get("tradingsymbol")
-        if not symbol:
+    for symbol, params in (_order(i) for t in templates for i in t):
+        if symbol is None:
             continue
-        if not _is_sell(item):
-            seen.add(str(symbol))
+        if not _is_sell(params):
+            seen.add(symbol)
         try:
-            quantity = float((item.get("params") or {}).get("quantity") or 0)
+            quantity = float(params.get("quantity") or 0)
         except (TypeError, ValueError):
             quantity = 0.0
-        if quantity > 0 and (quantity_map.get(symbol, 0) <= 0 or _is_sell(item)):
-            kept.add(str(symbol))
+        if quantity > 0 and (quantity_map.get(symbol, 0) <= 0 or _is_sell(params)):
+            kept.add(symbol)
     funded = {s for s, u in quantity_map.items() if u > 0}
     return sorted(kept), sorted(funded - seen)
 
@@ -98,8 +103,7 @@ def _sync_gaps(templates: List[list], quantity_map: Dict[str, int]) -> Tuple[Lis
 def _sync_repeats(templates: List[list], quantity_map: Dict[str, int]) -> Dict[str, int]:
     """Funded holdings the templates order more than once: {symbol: orders}. Each order carries the
     holding's full units, so importing them all buys it that many times over."""
-    orders = Counter(str((i.get("instrument") or {}).get("tradingsymbol"))
-                     for t in templates for i in t if isinstance(i, dict) and "params" in i and not _is_sell(i))
+    orders = Counter(s for s, params in (_order(i) for t in templates for i in t) if s and not _is_sell(params))
     return {s: k for s, k in sorted(orders.items()) if k > 1 and quantity_map.get(s, 0) > 0}
 
 

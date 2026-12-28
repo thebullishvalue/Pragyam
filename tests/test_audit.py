@@ -306,3 +306,18 @@ def test_the_panel_says_which_day_its_prices_are_from(monkeypatch):
         monkeypatch.setattr(backdata.yf, "download", download)
         snaps = backdata.generate_historical_data(list(closes), datetime(2025, 6, 2), datetime(2026, 6, 12))
         assert snaps[-1][0] == days[-1] and str(snaps[-1][1].attrs["priced_on"]) == want
+
+
+def test_a_bar_dated_tomorrow_is_still_forming():
+    late = datetime(2026, 12, 1, 23, 30, tzinfo=timezone.utc)                   # 05:00 IST on the 2nd
+    assert backdata.still_forming("GC=F", "2026-12-02", late)
+    assert not backdata.still_forming("GC=F", "2026-12-01", late)
+
+
+@pytest.mark.parametrize("odd", ["x", None, {}, {"instrument": "A", "params": {"quantity": 1}},
+                                 {"instrument": {"tradingsymbol": "A"}, "params": [1]},
+                                 {"instrument": {"tradingsymbol": ["A"]}, "params": {"quantity": 1}}])
+def test_an_odd_entry_does_not_cost_the_rest_of_the_basket(odd):
+    out, updated, _ = _sync_broker_json([odd, order("A", 1)], {"A": 10})
+    assert updated == 1 and out[0] == odd and out[1]["params"]["quantity"] == 10
+    assert _sync_gaps([out], {"A": 10}) == ([], []) and _sync_repeats([out], {"A": 10}) == {}
