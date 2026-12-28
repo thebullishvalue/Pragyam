@@ -923,3 +923,10 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **Missing is not "they disagree", and not red.** Give a reading that was not measured its own word.
 - **Codes of a saved test need a name each, with a test that none is without one.** The next test added would print its code.
 - **A count that is in two groups is said once.** "30 stay, 30 roll" were the same 30.
+- **`title=` is not help on a tablet.** The Terminal (1.27.0) kept every panel's explanation in one: no finger could open it. Use a pop-up that opens on hover,
+  focus and tap, and let the panel stop clipping while it is open.
+- **A product shown under its result must make that result.** "Risk 100% × trend 62%" stood under 71%, which was held from earlier. Show the sum, and say what is held.
+- **A log axis is not a percentage.** 150 log points is +348%. Draw growth of 1 on a log axis (1×, 2×, 5×), with the true percentage in the hover.
+- **A ratio on negative equity means nothing.** Return on equity and debt to equity are a dash, with the reason.
+- **Boxes stacked in tabs and dialogs need their gap measured.** Streamlit pulls the block after a piece of markdown 16px up.
+- **A help icon takes room from the label.** Look again for labels that now wrap.
