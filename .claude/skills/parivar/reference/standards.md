@@ -913,3 +913,13 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **Look for what a removed feature left on a card.** "Chop/Consolidate Mix" named a mix that nothing had used for many versions.
 - **Reasons kept for later are messages too.** An error's own text was stored as the reason a style "built no book" and printed in a table's foot.
 - **A fixed format in a unified hover is dropped by the shared default,** and its % sign with it: pass the text ready in `customdata`, and read each hover.
+- **A warning belongs beside the thing it stops.** Vaaydo (7.12.0) told the reader to buy a stock in the F&O ban: the notice above said no, the
+  table of orders did not. Put the exception in the row.
+- **When a filter fails, the page's title must change with it.** All stocks were drawn under the filter's name.
+- **A shared panel's context is a claim about each panel.** Health and the track record cover every stock, whatever the filter; their heading named the filter.
+- **"Tracked" is a promise.** Look for the code that writes the record. With none, say "shown as it would stand today; no result is kept".
+- **On a past date, nothing drawn may be later than that date**, health and evidence included; and a figure measured once says when.
+- **A verdict in a sentence is read from the saved test**, not typed beside it. "Both pass" was true of one horizon out of two.
+- **Missing is not "they disagree", and not red.** Give a reading that was not measured its own word.
+- **Codes of a saved test need a name each, with a test that none is without one.** The next test added would print its code.
+- **A count that is in two groups is said once.** "30 stay, 30 roll" were the same 30.

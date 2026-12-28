@@ -83,7 +83,7 @@ expression, case-insensitive).
 | Tattva, Nishkarsh, Arthagati, Pragyam | navigation, after a run | Run Analysis |
 | Vyāpti, Aarambh | navigation, after a run | Run analysis, then Re-run analysis |
 | Sanket | tabs, two modes | Signal Screen (the default): Run screen. Ranked Book loads itself; Refresh book rebuilds it. Sweep it with `PICK="Signal Screen=>Ranked Book"` |
-| Vaaydo | tabs, by mode | RUN SCREENER, RUN HARVEST or RUN DESK |
+| Vaaydo | tabs, by mode | RUN SCREENER, RUN HISTORY or RUN DESK |
 | Samhita with no store, Swing | navigation (Dashboard, Analytics, Position) and tabs | none; they open on the workbook in the repo |
 | Samhita with a store | sign in, then by address: `/overview`, `/holdings?share=N`, `/performance?tab=…`, `/transactions`, `/reports?report=…` (24), `/update?tab=…`, `/settings?tab=…`, each with `at=family-1` | none |
 | Nivesa | navigation, 23 pages, no run | none |
