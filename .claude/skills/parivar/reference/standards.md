@@ -443,9 +443,9 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
-| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Pragyam, Sanket, Vaaydo, the Terminal | Swing 3; Nishkarsh, Arthagati, Aarambh and Samhita not measured |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal | Nishkarsh, Arthagati, Aarambh and Samhita not measured |
 | The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
-| A card's note whole on a phone (`nth-last-child(even) .metric-card .metric-tooltip-text`) | Nivesa | look for it at 390px in the others |
+| A card's note whole on a phone (`nth-last-child(even) .metric-card .metric-tooltip-text`) | Nivesa; Swing (2.8.0), at every width: above 760px the note is centred on its card, as the first card's ran under the sidebar | look for it at 390px and 1440px in the others. `sweep.js` does not open the notes |
 
 **Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places
 (`_POPOVER_GUARD_JS` in Nivesa, `_CALM` in Samhita), so `drift.py` shows their `_page_guards`, `_POPOVER_GUARD_JS` and FIDELITY block
@@ -870,4 +870,9 @@ The one exception is the line under a page's title, which is the answer (§14).
   positive" was really its 3-session average: untrue of the ratio on one in three. Replay the history in a test and hold each sentence to the
   figures (`test_the_reading_is_true_of_every_session`). Words at risk: is above, is positive, still, a turn would be.
 - "What would change it" must start from where things are: check it does not name something that has already happened.
+- **Nothing measured is not nil.** Swing (2.8.0) said that holdings with no price "did not move", headed Friday's move "Today" on a Sunday, printed the
+  average of no losses as 0.0%, and read "nan%" in a closed box. Ask of each figure what it shows with one row, with no price, on a holiday and on the
+  shortest window; a test that draws every page on such books (`test_every_page_is_drawn_to_its_last_box`) also finds a name used twice.
+- **One figure, one limit.** The same share was amber above 50% on one tab and green up to 60% on the next. Hold the limit in one constant.
+- **A figure under two names, or two under one, is a finding**: Win Rate was days on one page and holdings on another; Div Ratio was Effective N again.
 - **Walk every kind of market the app offers.** A list with no index of its own was told what "the index" usually did.
