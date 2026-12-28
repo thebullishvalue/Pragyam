@@ -882,3 +882,10 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **A figure judged against a limit shows the decimals that decide it.** p 0.049 printed as 0.05, the limit itself.
 - **A control moved into a panel needs `panel("form-…")` with `st.container(key="formbody-…")` inside**, or it touches the frame and its note lies over it.
 - **Sentences in a table are cut on a phone.** A list of rules is a card that wraps, not two columns of text.
+- **A named cause must lean the way of its effect.** Nishkarsh (2.11.0) named the largest pillar as the driver of a bearish read on days when that pillar
+  leaned up, and said pillars all on one side "cancel out". Pick the cause only among those on the read's side, and replay the sentence over every session.
+- **A page may only claim what the code wires.** A factor was said to temper the read; it entered another series. Follow each named setting to where it is used.
+- **"Full history" over a panel of the latest date is false.** The words in a panel's heading are claims too: pass no span when the units give one.
+- **A record keeps names and scales a reader has.** Columns NKO, zA and C, and log changes that print as 0.00 in every row, are the program's, not the page's.
+- **Nothing asked is not working.** A source served from a saved copy read "Working, 0 requests answered". With no evidence, show a dash and say so.
+- **The word, its colour and its card read one constant.** Three cut-offs for "no lean" let a neutral word stand in red.
