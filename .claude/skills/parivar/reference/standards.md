@@ -443,7 +443,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
-| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Pragyam, Sanket, Vaaydo, the Terminal | Tattva 9, Vyāpti 4, Swing 3; Nishkarsh, Arthagati, Aarambh and Samhita not measured |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Pragyam, Sanket, Vaaydo, the Terminal | Vyāpti 4, Swing 3; Nishkarsh, Arthagati, Aarambh and Samhita not measured |
 | The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
 | A card's note whole on a phone (`nth-last-child(even) .metric-card .metric-tooltip-text`) | Nivesa | look for it at 390px in the others |
 
@@ -859,3 +859,9 @@ The one exception is the line under a page's title, which is the answer (§14).
   `test_charts_4_13_7.py` read the code, and each is shown a planted fault first.
 - When a help text or a label changes, search the guide, the README and the tests for the old words. An edit of the stylesheet for one note lost the rules
   beside it: look at the whole diff.
+- **Look at the running page after it, too.** Tattva's pass (3.22.0, all in one release, `tests/test_wording.py`) found these only there: a new footer that
+  named a range of look-backs the target does not have; bars renamed from "+10d" to "10", which Plotly then drew on a scale of numbers (set
+  `type="category"`); σ in a hand-written table heading printed as Σ, a sum, by the capitals (`_own_case`); a table of every target headed with one
+  target's name by the shared panel; a card and a chart that shared a name and showed two figures.
+- **Draw what your server cannot reach** (a kept record, an empty state, a failure) on a scratch page from made-up data. Give it the app's theme keys.
+- A note that says what a colour means is a claim about code: test the colour at each side of the limit, and with nothing measured.
