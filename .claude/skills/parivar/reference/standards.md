@@ -889,3 +889,10 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **A record keeps names and scales a reader has.** Columns NKO, zA and C, and log changes that print as 0.00 in every row, are the program's, not the page's.
 - **Nothing asked is not working.** A source served from a saved copy read "Working, 0 requests answered". With no evidence, show a dash and say so.
 - **The word, its colour and its card read one constant.** Three cut-offs for "no lean" let a neutral word stand in red.
+- **A signal to sell is not "beaten" by a fall.** Aarambh (4.7.0) said a SELL that works had "reliably beaten" holding the index. Word a record for the side
+  it is about: better, worse, or the opposite of what the signal says.
+- **Near a line, print the decimals that show the side.** −19.7 (HOLD) and −20.3 (BUY) both read "−20". One helper takes the limits; every place that prints
+  the figure uses it: card, bar, table, hover.
+- **A clearer heading can push the last column off the table.** Measure the table again after renaming; the verdict was the column that went.
+- **A week that is still open has no end yet.** A weekly bin is labelled by its Friday: name the latest session instead.
+- **A replay starts where the reading does.** Warm-up rows have no reading, and fail a sentence no reader can see.
