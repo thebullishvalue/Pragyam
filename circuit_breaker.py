@@ -139,6 +139,7 @@ class CircuitBreaker:
     def _on_success(self):
         """Handle successful call."""
         with self._lock:
+            recovered = self.state == CircuitState.HALF_OPEN
             self.success_count += 1
             self.last_success_time = time.time()
 
@@ -160,7 +161,7 @@ class CircuitBreaker:
         # Log success (import here to avoid circular dependency)
         try:
             from logger_config import console
-            if self.state == CircuitState.CLOSED and self.success_count == 1:
+            if recovered:
                 console.success(f"Circuit '{self.name}' CLOSED - service recovered")
         except Exception:
             pass

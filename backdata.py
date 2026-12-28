@@ -444,16 +444,24 @@ def corporate_action_gaps(close: pd.DataFrame, open_: pd.DataFrame):
 
 def session_close_utc(symbol: str) -> float:
     """The LATEST UTC hour the symbol's daily bar can still be forming, all year round: NSE/BSE
-    10:00 (no DST), FX and CME futures 22:00, 24h markets never (24), everything else 21:00 (a US
-    equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this errs toward dropping)."""
+    10:30 (16:00 IST: a stock with futures gets its close from an auction that ends at 15:40, and
+    the feed runs some 15 minutes behind; no DST), FX and CME futures 22:00, 24h markets never (24),
+    everything else 21:00 (a US equity's 16:00 ET under EST; it closes at 20:00 under EDT, so this errs toward dropping)."""
     s = str(symbol).upper()
-    if s.endswith((".NS", ".BO")) or s in ("^NSEI", "^NSEBANK", "^BSESN", "^INDIAVIX"):
-        return 10.0
+    if s.endswith((".NS", ".BO")) or s.startswith(("^NSE", "^CNX", "^NSMIDCP", "^CRSLDX", "^BSE", "^INDIAVIX")):
+        return 10.5
     if s.endswith("-USD"):
         return 24.0
     if s.endswith(("=X", "=F")):
         return 22.0
     return 21.0
+
+
+def still_forming(symbol: str, day, now: Optional[datetime] = None) -> bool:
+    """Whether the symbol's daily bar dated ``day`` is one whose session has not closed yet."""
+    now = now or datetime.now(timezone.utc)
+    return (pd.Timestamp(day).date() == now.date()
+            and now.hour + now.minute / 60.0 < session_close_utc(symbol))
 
 
 def back_adjust(frame: pd.DataFrame, events, columns=None) -> pd.DataFrame:
@@ -806,8 +814,8 @@ def generate_historical_data(
     # never close, so their today is always forming); the calendar carry below fills that
     # date from the last completed session, so readings and price are as of that close.
     _now = datetime.now(timezone.utc)
-    _today, _hour = pd.Timestamp(_now.date()), _now.hour + _now.minute / 60.0
     _forming: List[str] = []
+    _last_bar: Dict[str, pd.Timestamp] = {}      # each name's last real close, before any carry
     _holiday_rows = 0
     # Exchange holidays: dates on which at least half the names that report volume printed
     # a flat (high == low), zero-volume row — yfinance emits such rows for NSE holidays. A
@@ -863,8 +871,7 @@ def generate_historical_data(
                     symbol_df = back_adjust(symbol_df, _ev,
                                             columns=lambda _s: ['open', 'high', 'low', 'close'])
                     _corp_events.extend(_ev)
-            if (len(symbol_df) and symbol_df.index[-1].normalize() == _today
-                    and _hour < session_close_utc(ticker)):
+            if len(symbol_df) and still_forming(ticker, symbol_df.index[-1], _now):
                 symbol_df = symbol_df.iloc[:-1]
                 _forming.append(ticker)
             symbol_df.name = ticker
@@ -878,6 +885,9 @@ def generate_historical_data(
                 # skip in this loop's except clause exists to prevent.
                 if indicators_df is not None:
                     ticker_indicator_cache[ticker] = indicators_df
+                    _own = symbol_df.index[symbol_df.index <= end_date]
+                    if len(_own):
+                        _last_bar[ticker.replace('.NS', '')] = _own[-1].normalize()
 
         except (pd.errors.DataError, KeyError, IndexError, ValueError) as e:
             # ValueError added: a malformed bar (e.g. NaN high/low reaching an
@@ -1006,6 +1016,11 @@ def generate_historical_data(
             snapshot_list.append((snapshot_date, final_df))
 
     if snapshot_list:
+        # The day most of the last snapshot's prices are from. Not its own date on a day whose bar is
+        # still forming, or on a holiday the feed printed: those prices are carried from the last close.
+        _days = [_last_bar[s] for s in snapshot_list[-1][1]["symbol"] if s in _last_bar]
+        if _days:
+            snapshot_list[-1][1].attrs["priced_on"] = pd.Series(_days).mode().max().date()
         console.detail(
             f"snapshots · {len(snapshot_list)} days "
             f"({snapshot_list[0][0]:%Y-%m-%d} → {snapshot_list[-1][0]:%Y-%m-%d}) · "

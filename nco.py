@@ -1237,9 +1237,10 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     # is the heaviest holding's risk share against its equal share — the header
     # card's "Risk Concentration".
     _rc_fin = rc[np.isfinite(rc)]
-    _rc_sel = _rc_fin[_rc_fin > 0] if (_rc_fin > 0).any() else _rc_fin
-    out.attrs["nco_rc_dispersion"] = (float(np.std(_rc_sel) / np.mean(_rc_sel))
-                                      if len(_rc_sel) and np.mean(_rc_sel) > 1e-18
+    # Over every estimated holding: a hedge's share is negative, and leaving it out read the
+    # book as more evenly balanced than it is.
+    out.attrs["nco_rc_dispersion"] = (float(np.std(_rc_fin) / np.mean(_rc_fin))
+                                      if len(_rc_fin) and np.mean(_rc_fin) > 1e-18
                                       else float("nan"))
     out.attrs["nco_rc_dispersion_solved"] = float(_rc_solved_disp)
     out.attrs["nco_rc_concentration"] = (float(np.nanmax(rc) * len(_rc_fin))

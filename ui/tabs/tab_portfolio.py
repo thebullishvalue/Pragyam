@@ -29,6 +29,7 @@ from ui.shared import money, style_spec
 # and readouts rather than take the whole app down on import.
 try:
     from charts import (
+        CHART_ROWS,
         create_cluster_correlation_heatmap,
         create_risk_allocation_heatmap,
         create_risk_contribution_chart,
@@ -115,8 +116,10 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
 
     render_note(
         f"**Risk Share** is each holding's contribution to portfolio variance; **Weight** is its "
-        f"share of capital. Equal capital does not mean equal risk — **Risk − Wt** is that gap, "
-        f"and controlling it is what this allocator does. It is the one column where lower is "
+        f"share of capital. Equal capital does not mean equal risk — **Risk − Wt** is that gap"
+        + (", and closing it to an equal share each is what this style does"
+           if portfolio.attrs.get("nco_rc_target") == "equal" else "")
+        + ". It is the one column where lower is "
         f"better, so green marks a holding carrying *less* variance than its capital share and "
         f"red marks one carrying more. **Indep** is 1 − |correlation to the "
         f"book|, so higher means the holding diversifies rather than duplicates. An equal share "
@@ -129,12 +132,13 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
     _at = portfolio.attrs if hasattr(portfolio, "attrs") else {}
     _rc_target = _at.get("nco_rc_target", "none")
     _mspec = style_spec(st.session_state.get("run_context") or {})
+    _drawn = f"{n} holdings" if n <= CHART_ROWS else f"the {CHART_ROWS} largest of {n} holdings"
     render_section_header(
         "Risk Profile",
         f"One row per holding, each column ranked · scored against what {_mspec['label']} aims for",
         icon="activity", accent="emerald")
     render_chart_panel(create_risk_allocation_heatmap(df), "risk-alloc",
-                       context=f"{len(df)} holdings · percentile within each column")
+                       context=f"{_drawn} · percentile within each column")
     # What "green" means is method-dependent, so the caption must be too. Telling
     # an HRP user that green means "risk share near 1/N" would be wrong: HRP
     # balances across clusters, not holdings.
@@ -153,7 +157,7 @@ def _render_portfolio_tab(portfolio: pd.DataFrame, build_file: Callable[[str], b
         "Risk Contribution", "Capital share vs variance share, on one scale",
         icon="bar-chart-2", accent="accent")
     render_chart_panel(create_risk_contribution_chart(df), "risk-contrib",
-                       context=f"capital vs variance · equal share {eq_share:.2f}%")
+                       context=f"{_drawn} · equal share {eq_share:.2f}%")
     render_note(
         {
             "equal": ("Grey is capital, coloured is variance: red where it is more than 15% over an equal share. This style solves for **flat** "

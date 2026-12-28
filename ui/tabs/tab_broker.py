@@ -9,6 +9,7 @@ Author: @thebullishvalue
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -31,6 +32,13 @@ from logger_config import get_console
 log = get_console()
 
 
+def _is_sell(item: dict) -> bool:
+    """A sell order. The book says what to hold, so its units belong in buy orders only."""
+    params = item.get("params") or {}
+    side = params.get("transactionType") or params.get("transaction_type") or ""
+    return str(side).strip().upper() in ("SELL", "S")
+
+
 def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, int, int]:
     """Map curated per-symbol units into a broker order-template JSON.
 
@@ -41,7 +49,7 @@ def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, in
     existing quantity — the method card promises non-matching instruments
     are "untouched", and a matched-but-zero-unit holding silently
     zeroing a possibly-intentional manual quantity was a third, undocumented
-    case (see AUDIT_DIRECTIVES.md B8). Returns (mutated JSON, instruments
+    case (see AUDIT_DIRECTIVES.md B8). A SELL order is left as it was. Returns (mutated JSON, instruments
     updated, instruments matched-but-skipped-for-zero-units).
     """
     if not isinstance(json_data, list):
@@ -52,7 +60,7 @@ def _sync_broker_json(json_data, quantity_map: Dict[str, int]) -> Tuple[list, in
     for item in json_data:
         try:
             symbol = item.get("instrument", {}).get("tradingsymbol")
-            if symbol and symbol in quantity_map and "params" in item:
+            if symbol and symbol in quantity_map and "params" in item and not _is_sell(item):
                 qty = quantity_map[symbol]
                 if qty > 0:
                     item["params"]["quantity"] = qty
@@ -75,15 +83,24 @@ def _sync_gaps(templates: List[list], quantity_map: Dict[str, int]) -> Tuple[Lis
         symbol = (item.get("instrument") or {}).get("tradingsymbol")
         if not symbol:
             continue
-        seen.add(str(symbol))
+        if not _is_sell(item):
+            seen.add(str(symbol))
         try:
             quantity = float((item.get("params") or {}).get("quantity") or 0)
         except (TypeError, ValueError):
             quantity = 0.0
-        if quantity > 0 and quantity_map.get(symbol, 0) <= 0:
+        if quantity > 0 and (quantity_map.get(symbol, 0) <= 0 or _is_sell(item)):
             kept.add(str(symbol))
     funded = {s for s, u in quantity_map.items() if u > 0}
     return sorted(kept), sorted(funded - seen)
+
+
+def _sync_repeats(templates: List[list], quantity_map: Dict[str, int]) -> Dict[str, int]:
+    """Funded holdings the templates order more than once: {symbol: orders}. Each order carries the
+    holding's full units, so importing them all buys it that many times over."""
+    orders = Counter(str((i.get("instrument") or {}).get("tradingsymbol"))
+                     for t in templates for i in t if isinstance(i, dict) and "params" in i and not _is_sell(i))
+    return {s: k for s, k in sorted(orders.items()) if k > 1 and quantity_map.get(s, 0) > 0}
 
 
 def _render_broker_sync_tab(portfolio: pd.DataFrame):
@@ -251,14 +268,22 @@ def _render_broker_sync_tab(portfolio: pd.DataFrame):
                 _errors = [f"**{fname}**: {err}" for fname, _p, _c, _s, err in results if err]
                 if _errors:
                     render_note("Not synced — " + "; ".join(_errors) + ".")
+                _repeats = _sync_repeats(synced, qty_map)
+                if _repeats:
+                    render_note(
+                        f"**{counted(len(_repeats), 'holding')} ordered more than once** in these files: "
+                        + ", ".join(f"{s} ({k} orders)" for s, k in _repeats.items())
+                        + ". Each order carries the holding's full units, so import only one of them "
+                        "into an account.")
                 if synced and _absent:
                     render_note(
                         f"**{counted(len(_absent), 'holding')} missing from the uploaded templates**, so no file "
                         f"orders them: {', '.join(_absent)}.")
                 if _kept:
                     render_note(
-                        f"**{counted(len(_kept), 'instrument')} outside this book will keep the "
-                        f"quantity in your file**, so importing it still orders them: "
+                        f"**{counted(len(_kept), 'instrument')} this book does not buy will keep the "
+                        f"quantity in your file** (a sell order, or a name outside the book), so importing "
+                        f"it still orders them: "
                         f"{', '.join(_kept)}. Remove them if you want only this book.")
                 _ready = [(_i, fname, payload) for _i, (fname, payload, _c, _s, err) in enumerate(results)
                           if payload is not None and err is None]

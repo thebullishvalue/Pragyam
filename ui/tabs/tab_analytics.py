@@ -29,7 +29,7 @@ from ui.components import (
 )
 from clock import today_ist
 from ui.session import render_past_date_buttons
-from ui.shared import counted, style_spec
+from ui.shared import counted, num, style_spec
 from nco import METHOD_ORDER, METHOD_SPECS
 import html as html_module
 from datetime import date, datetime
@@ -472,8 +472,8 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     table: each curated from this run's inputs at run time (run_context
     "peers"), valued off the same download and calendar as this book.
     """
-    from analytics import (CAGR_MIN_DAYS, resolve_benchmark, resolve_risk_free_rate,
-                           compute_metrics)
+    from analytics import (CAGR_MIN_DAYS, compute_metrics, is_price_index, resolve_benchmark,
+                           resolve_risk_free_rate)
     from charts import create_benchmark_comparison_chart
 
     # Scope comes from the FROZEN run_context — the universe this book was
@@ -530,10 +530,16 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         render_past_date_buttons("perf")
         return
 
+    # The book was sized at the close of the day it was PRICED on. That is earlier than its own date
+    # when the date is a weekend, a holiday, or a day whose close was not in yet; measured from the
+    # date, the first move after the purchase was left out.
+    _priced = _run_ctx.get("priced_on")
+    if isinstance(_priced, date):
+        anchor_date = min(anchor_date, _priced)
     _elapsed_days = (today - anchor_date).days
     # Fetch enough calendar days to cover the anchor window (+buffer for alignment);
     # build_return_series then clips precisely to anchor → today.
-    days_back = _elapsed_days + 5
+    days_back = _elapsed_days + 10
     anchor_dt = datetime.combine(anchor_date, datetime.min.time())
 
     # ── Fetch + compute (CACHED) ───────────────────────────────────────────────
@@ -667,6 +673,11 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         {"label": "Volatility", "value": f"{float(m.get('volatility', 0.0) or 0.0):.1f}%",
          "subtext": "Annualised", "color_class": "neutral"},
     ], max_cols=5, key="perf-headline")
+    if _bench_ret is not None and is_price_index(bench_ticker):
+        render_note(
+            f"**{bench_name}** is the index's price, without dividends; the book's prices include them. That "
+            "flatters every book here: from 2015 to 2026 dividends added about 1.1% a year to the Nifty 50 "
+            "and 1.9% to the S&P 500.")
 
     # ── Relative performance: header → anchor-window chip → normalized chart ────
     _has_alt = alt_value is not None and len(alt_value) > 1 and float(alt_value.iloc[0]) != 0
@@ -704,7 +715,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         # already saying the same thing in fewer words one row further down.
         render_chart_panel(
             fig, "benchmark",
-            context=f"Anchored {anchor_date.strftime('%d %b %Y')} → today · "
+            context=f"{anchor_date.strftime('%d %b %Y')} → {port_value.index[-1]:%d %b %Y} · "
                     f"rebased to 100 · vs {bench_name}",
             meta=f"{len(port_returns)} trading days · {_elapsed_days} calendar",
         )
@@ -896,8 +907,8 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     _a_paired = _a_days > 0
     _a_annual = _a_paired and _cagr_ok and _a_days >= CAGR_MIN_DAYS
     _a = m.get("alpha", 0) if _a_annual else m.get("alpha_period", 0)
-    _uc = m.get("up_capture", 100)
-    _dc = m.get("down_capture", 100)
+    # None when the window has no day the benchmark rose (or fell) on.
+    _uc, _dc = num(m.get("up_capture")), num(m.get("down_capture"))
     render_kpi_strip([
         {"label": "Beta", "value": f"{_b:.2f}", "subtext": "Market sensitivity",
          "color_class": "warning" if _b > 1.2 else "info" if _b < 0.8 else "neutral"},
@@ -913,10 +924,10 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
          "subtext": f"R² {m.get('r_squared', 0):.2f}", "color_class": "info"},
         {"label": "Tracking Error", "value": f"{m.get('tracking_error', 0):.1f}%",
          "subtext": "Annualized", "color_class": "info"},
-        {"label": "Up Capture", "value": f"{_uc:.0f}%", "subtext": "In rising markets",
-         "color_class": "success" if _uc > 100 else "warning"},
-        {"label": "Down Capture", "value": f"{_dc:.0f}%", "subtext": "In falling markets",
-         "color_class": "success" if _dc < 100 else "danger"},
+        {"label": "Up Capture", "value": f"{_uc:.0f}%" if _uc is not None else "—", "subtext": "In rising markets",
+         "color_class": "neutral" if _uc is None else "success" if _uc > 100 else "warning"},
+        {"label": "Down Capture", "value": f"{_dc:.0f}%" if _dc is not None else "—", "subtext": "In falling markets",
+         "color_class": "neutral" if _dc is None else "success" if _dc < 100 else "danger"},
     ], max_cols=6, key="benchmark-rel")
     render_note(
         f"**Beta** is the book's sensitivity to {bench_name}; **Alpha** is return beyond what that "
@@ -927,8 +938,8 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
            f"Extrapolating a window this short multiplies its noise by the same factor it "
            f"multiplies the return, so the rate is withheld while the excess it is built from "
            f"is not.")
-        + " **Up/Down Capture** are the share of the benchmark's rise and fall the book "
-        "participates in — the ideal pairing is above 100% up and below 100% down. **Tracking "
+        + " **Up/Down Capture** set the book's average return on the days the benchmark rose, or "
+        "fell, against the benchmark's own — the ideal pairing is above 100% up and below 100% down. **Tracking "
         "Error** is the volatility of the difference, so it measures how far the book is allowed "
         "to wander from the market, not whether it wandered profitably."
     )

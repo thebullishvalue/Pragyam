@@ -540,6 +540,44 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.5.0] - 2026-12-28
+An audit of the whole system: every module read, the maths checked against independent versions, each fault
+reproduced before it was fixed. **No weight or unit count changes** for the same prices (48 books compared with 14.4.0).
+
+### 🐛 Fixed — Performance
+- **Up and down capture were wrong.** They divided growth factors, not returns: a book that moved twice as much as the
+  market read about 125% up and 75% down instead of about 200% for both, so losing more than the market looked like
+  losing less. They now set the book's average return on the benchmark's rising (falling) days against the benchmark's
+  own. With no such day the tile shows a dash.
+- **A book dated on a weekend or a holiday is measured from the close it was priced at.** It started at the next
+  session and left the first move out: up to 0.9 points on three ETF books. The same holds for a book built before the
+  day's close was in.
+- **The last day is the last finished session.** Today's close was never counted, even after the market shut; and
+  between midnight and 02:30 IST a US session still trading was counted as closed.
+- The page now says that an index benchmark leaves dividends out while the book's prices include them.
+
+### 🐛 Fixed — Holdings and Configuration
+- **Books of more than 40 holdings:** the risk charts drew 40 bars but took the equal share as 1/40, so the line and the
+  red bars were wrong. They use the whole book's equal share, show the 40 largest and say so.
+- **Risk Balance** left out holdings with a negative risk share (hedges).
+- The table's caption said every style controls the gap between risk and weight; only ERC does.
+
+### 🐛 Fixed — prices
+- **NSE closes count from 16:00 IST, not 15:30.** Stocks with futures get their close from an auction that ends at
+  15:40, and the feed runs behind it.
+
+### 🐛 Fixed — Broker Sync
+- **A sell order is left as it was.** It received the book's units as if it were a buy.
+- **A holding ordered more than once** across the uploaded files is named: each order carries its full units.
+
+### 🔧 Smaller
+- The log names the style on each page line, and "service recovered" only after an outage.
+- A web table with an unnamed column no longer loses the list of an index's members.
+
+### ✅ Checked and correct
+Ledoit-Wolf against a term-by-term version (1e-13), ERC against an optimiser (1e-9), HRP and the trend tape against
+separate implementations (exact), 3,000 position caps, 224 books for cash, cap, whole units and risk shares.
+
 ## [14.4.0] - 2026-12-28
 ### Added
 - **The terminal says what was done with the app**, one line for each thing, always in the same columns: time, session, page,

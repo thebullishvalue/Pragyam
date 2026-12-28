@@ -160,6 +160,12 @@ def resolve_risk_free_rate(benchmark_ticker: str) -> float:
     return US_RISK_FREE_RATE if benchmark_ticker in _USD_BENCHMARK_TICKERS else RISK_FREE_RATE
 
 
+def is_price_index(benchmark_ticker: str) -> bool:
+    """Whether the benchmark is an index's PRICE, without its dividends. The book's adjusted closes include
+    them; so do the funds used as benchmarks (DBC, UUP), and Bitcoin pays none."""
+    return benchmark_ticker.startswith(("^", "NIFTY"))
+
+
 def _to_yf_ticker(symbol: str, is_us: bool = False) -> str:
     """Map a stored Pragyam symbol to its Yahoo Finance ticker.
 
@@ -202,9 +208,14 @@ def fetch_analysis_data(
     FORWARD (_carry_corporate_actions), the counterpart of the back-adjustment
     backdata makes in the estimation panel. ``tickers`` names the Yahoo ticker of a
     symbol outright, for the lists whose market a bare symbol does not say.
+
+    The last day is the last CLOSED session of each name's own market (backdata.still_forming),
+    the rule the book itself is priced by: today's close counts once it is in, and a bar still
+    forming never does.
     """
-    end_date = datetime.combine(today_ist(), datetime.min.time())
-    start_date = end_date - timedelta(days=days_back)
+    from backdata import still_forming
+    end_date = datetime.combine(today_ist(), datetime.min.time()) + timedelta(days=1)   # exclusive
+    start_date = end_date - timedelta(days=days_back + 1)
 
     try:
         benchmark_data = yf.download(
@@ -219,7 +230,9 @@ def fetch_analysis_data(
         benchmark_close = benchmark_data["Close"]
         if isinstance(benchmark_close, pd.DataFrame):
             benchmark_close = benchmark_close.iloc[:, 0]
-        benchmark_df = benchmark_close.to_frame(name=benchmark_name)
+        benchmark_df = benchmark_close.to_frame(name=benchmark_name).dropna()
+        if len(benchmark_df) and still_forming(benchmark_ticker, benchmark_df.index[-1]):
+            benchmark_df = benchmark_df.iloc[:-1]
         valid_dates = benchmark_df.index
 
         # US books (USD benchmark) store bare, already-valid Yahoo tickers;
@@ -244,6 +257,10 @@ def fetch_analysis_data(
         if isinstance(portfolio_close, pd.Series):
             portfolio_close = portfolio_close.to_frame(wanted[0])
             portfolio_open = portfolio_open.to_frame(wanted[0])
+        portfolio_close = portfolio_close.copy()
+        if len(portfolio_close):
+            _open = [c for c in portfolio_close.columns if still_forming(str(c), portfolio_close.index[-1])]
+            portfolio_close.loc[portfolio_close.index[-1], _open] = np.nan     # the last close is carried below
         portfolio_close = _carry_corporate_actions(portfolio_close, portfolio_open, anchor_date)
         portfolio_close.columns = [ticker_map.get(c, c) for c in portfolio_close.columns]
 
@@ -315,7 +332,7 @@ def compute_metrics(
             "beta": 1, "alpha": 0, "alpha_period": 0, "alpha_days": 0,
             "correlation": 0, "r_squared": 0,
             "tracking_error": 0, "info_ratio": 0, "treynor": 0,
-            "up_capture": 100, "down_capture": 100, "benchmark_return": 0,
+            "up_capture": float("nan"), "down_capture": float("nan"), "benchmark_return": 0,
         }
 
     total_ret = (1 + returns).prod() - 1
@@ -412,7 +429,7 @@ def compute_metrics(
         "beta": 1, "alpha": 0, "alpha_period": 0, "alpha_days": 0,
         "correlation": 0, "r_squared": 0,
         "tracking_error": 0, "info_ratio": 0, "treynor": 0,
-        "up_capture": 100, "down_capture": 100, "benchmark_return": 0,
+        "up_capture": float("nan"), "down_capture": float("nan"), "benchmark_return": 0,
     })
 
     if benchmark_returns is not None and len(benchmark_returns) > 5:
@@ -483,16 +500,15 @@ def compute_metrics(
             m["info_ratio"] = ((p_cagr - b_cagr) / tracking) if tracking > 1e-8 else 0
             m["treynor"] = ((p_cagr - rf_rate) / m["beta"]) if abs(m["beta"]) > 0.01 else 0
 
-            up_mask = b_ret > 0
-            down_mask = b_ret < 0
-            if up_mask.sum() > 0:
-                up_b = (1 + b_ret[up_mask]).prod()
-                if up_b > 0:
-                    m["up_capture"] = ((1 + p_ret[up_mask]).prod() / up_b) * 100
-            if down_mask.sum() > 0:
-                down_b = (1 + b_ret[down_mask]).prod()
-                if down_b > 0 and down_b != 1:
-                    m["down_capture"] = ((1 + p_ret[down_mask]).prod() / down_b) * 100
+            # Capture: the book's average (geometric) return on the days the benchmark rose or fell,
+            # over the benchmark's own on those days. It divided the two growth FACTORS until v14.5:
+            # a book that fell 30% while the market fell 20% read 0.7 / 0.8 = 88%, as if it had lost
+            # less, and twice the market's swings read about 125% up and 75% down.
+            for name, days in (("up_capture", b_ret > 0), ("down_capture", b_ret < 0)):
+                n = int(days.sum())
+                if n:
+                    p_avg, b_avg = ((1 + r[days]).prod() ** (1 / n) - 1 for r in (p_ret, b_ret))
+                    m[name] = p_avg / b_avg * 100
 
     return m
 
@@ -584,7 +600,11 @@ def build_return_series(
         return _empty, _empty, None, FETCH_FAILED, sorted(held), _empty, _empty, {}, _no_names
 
     if anchor_date is not None:
+        # The last session on or before the anchor: a book dated on a weekend or a holiday was priced
+        # at the close before it, and starting at the next session left that day's move out.
         cut = pd.Timestamp(anchor_date)
+        _before = port_prices.index[port_prices.index <= cut]
+        cut = _before[-1] if len(_before) else cut
         port_prices = port_prices[port_prices.index >= cut]
         bench_prices = bench_prices[bench_prices.index >= cut]
         if port_prices.empty:
@@ -733,6 +753,7 @@ __all__ = [
     "RISK_FREE_RATE",
     "US_RISK_FREE_RATE",
     "resolve_benchmark",
+    "is_price_index",
     "resolve_risk_free_rate",
     "fetch_analysis_data",
     "compute_metrics",

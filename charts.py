@@ -61,6 +61,9 @@ class _LivePalette:
 
 COLORS = _LivePalette()
 
+#: The most holdings a per-holding chart draws. A longer book shows its largest.
+CHART_ROWS = 40
+
 
 # ══════════════════════════════════════════════════════════════════════════════
 # REGIME INTELLIGENCE CHARTS
@@ -232,10 +235,12 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
             df[c] = default
     # Cluster first, then weight — so structurally similar holdings sit together
     # and the block pattern is legible.
-    df = df.sort_values(["cluster", "weightage_pct"], ascending=[True, False]).head(40)
-
+    # The largest CHART_ROWS when the book is longer (a head() on the cluster order kept whichever
+    # clusters came first), against the equal share of the WHOLE book.
+    eq_share = 1.0 / len(df)
+    df = df.sort_values("weightage_pct", ascending=False, kind="stable").head(CHART_ROWS)
+    df = df.sort_values(["cluster", "weightage_pct"], ascending=[True, False])
     n = len(df)
-    eq_share = 1.0 / n if n else 0.0
     w = pd.to_numeric(df["weightage_pct"], errors="coerce").fillna(0.0) / 100.0
     # NaN is left NaN on purpose: a holding with no covariance estimate (Equal
     # Weight can hold one) has no risk share, and filling it with the equal
@@ -335,9 +340,8 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
     df = portfolio.copy()
     if "risk_contribution" not in df.columns:
         df["risk_contribution"] = np.nan
-    df = df.sort_values("weightage_pct", ascending=False).head(40)
-    n = len(df)
-    eq = 100.0 / n if n else 0.0
+    eq = 100.0 / len(df)        # of the whole book, not of the bars drawn
+    df = df.sort_values("weightage_pct", ascending=False).head(CHART_ROWS)
     w = pd.to_numeric(df["weightage_pct"], errors="coerce").fillna(0.0)
     # Unestimated holdings draw NO risk bar rather than a zero one: zero risk is
     # a measurement, and this is the absence of one.
@@ -578,6 +582,7 @@ def create_benchmark_comparison_chart(
 
 
 __all__ = [
+    "CHART_ROWS",
     "COLORS",
     "create_regime_history_chart",
     "create_risk_allocation_heatmap",

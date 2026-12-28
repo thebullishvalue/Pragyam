@@ -608,7 +608,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
                          + "."),
             })
 
-    cov_req = num(at.get("nco_coverage_required")) or 0.8
+    cov_req = num(at.get("nco_coverage_required")) or MIN_COVERAGE
     uncovered = int(at.get("nco_positions_uncovered", 0) or 0)
     if uncovered:
         rc_cov = num(at.get("nco_rc_coverage"))
@@ -814,7 +814,7 @@ def _render_results(display_capital: float):
     _vol = num(_at.get("nco_port_vol_ann"))
 
     total_value = portfolio["value"].sum()
-    _priced_on = training_window[-1][0].date() if training_window else None
+    _priced_on = _ctx.get("priced_on")
 
     def _day(value) -> str:
         return value.strftime("%d %b %Y") if isinstance(value, (date, datetime)) else "—"
@@ -950,29 +950,29 @@ def _render_results(display_capital: float):
         strip in front of the only thing it described: five numbers about a
         book you then had to click through to see.
         """
-        with usage.drawing("Holdings", universe=_ctx.get("universe"), style=_ctx.get("style")):
+        with usage.drawing("Holdings", universe=_ctx.get("universe"), style=_ctx.get("investment_style")):
             _chrome(full=True)
             _safe_render("Holdings", lambda: render_portfolio_tab(
                 portfolio, _export_files))
 
     def _page_performance() -> None:
-        with usage.drawing("Performance", universe=_ctx.get("universe"), style=_ctx.get("style")):
+        with usage.drawing("Performance", universe=_ctx.get("universe"), style=_ctx.get("investment_style")):
             _chrome()
             _safe_render("Performance", lambda: render_analytics_tab(portfolio))
 
     def _page_regime() -> None:
-        with usage.drawing("Regime", universe=_ctx.get("universe"), style=_ctx.get("style")):
+        with usage.drawing("Regime", universe=_ctx.get("universe"), style=_ctx.get("investment_style")):
             _chrome()
             _safe_render("Regime", lambda: render_regime_tab(
                 regime_d, st.session_state.get("regime_history_series", []), training_window))
 
     def _page_broker() -> None:
-        with usage.drawing("Broker Sync", universe=_ctx.get("universe"), style=_ctx.get("style")):
+        with usage.drawing("Broker Sync", universe=_ctx.get("universe"), style=_ctx.get("investment_style")):
             _chrome(full=True)
             _safe_render("Broker Sync", lambda: render_broker_sync_tab(portfolio))
 
     def _page_system() -> None:
-        with usage.drawing("Configuration", universe=_ctx.get("universe"), style=_ctx.get("style")):
+        with usage.drawing("Configuration", universe=_ctx.get("universe"), style=_ctx.get("investment_style")):
             _chrome()
             _safe_render("Configuration", lambda: render_system_tab(training_window))
 
@@ -1349,6 +1349,9 @@ def _run_analysis(
                 "universe": universe, "selected_index": index,
                 "regime_name": regime_name,
                 "anchor_date": selected_date_display,
+                # The day the book's prices are from; before its date on a weekend, a holiday, or a
+                # day whose close was not in.
+                "priced_on": _panel[-1][1].attrs.get("priced_on") or _panel[-1][0].date(),
                 "investment_style": investment_style,
                 "capital": capital,
                 "curation": _method,
@@ -1390,7 +1393,7 @@ def _run_analysis(
                                     f"{_at.get('nco_estimation_universe', 0)} with a "
                                     "covariance estimate"
                         + (f" · {len(_excl)} below "
-                           f"{_at.get('nco_coverage_required', 0.8):.0%} history "
+                           f"{_at.get('nco_coverage_required', MIN_COVERAGE):.0%} history "
                            + ("(excluded from the book)" if _excl_from_book
                               else "(held, no risk diagnostics)") if _excl else ""))
                 for _sym, _d in sorted(_excl.items(), key=lambda kv: kv[1]["coverage"]):

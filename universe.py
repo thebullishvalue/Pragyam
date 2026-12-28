@@ -316,7 +316,7 @@ def _parse_wiki_table(url: str, min_count: int = 10) -> Optional[List[str]]:
         tables = pd.read_html(io.StringIO(response.text))
         for tbl in tables:
             # Flexible scanner: search for symbol/ticker/code columns
-            cols_lower = [c.lower() for c in tbl.columns]
+            cols_lower = [str(c).strip().lower() for c in tbl.columns]
             sym_col = None
             for candidate in ('symbol', 'ticker', 'nse code', 'code', 'ticker symbol'):
                 if candidate in cols_lower:
@@ -498,8 +498,8 @@ def _get_us_index_stock_list_cached(index: str) -> Tuple[Optional[List[str]], st
         # has shifted historically ('Symbol' vs 'Ticker symbol'), so don't trust tables[0]
         for tbl in tables:
             cols = list(tbl.columns)
-            sym_col = next((c for c in cols if c.strip().lower() in ('symbol', 'ticker', 'ticker symbol')), None)
-            if not sym_col:
+            sym_col = next((c for c in cols if str(c).strip().lower() in ('symbol', 'ticker', 'ticker symbol')), None)
+            if sym_col is None:
                 continue
             symbols = tbl[sym_col].dropna().astype(str).str.strip().tolist()
             # Yahoo uses '-' in place of '.' for class-share tickers (BRK.B → BRK-B)

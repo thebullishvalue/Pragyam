@@ -1,6 +1,6 @@
 """Regression tests for the defects found by the v13.4 audit. Offline: python -m pytest tests"""
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -12,10 +12,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import analytics as A                                                    # noqa: E402
 import app                                                               # noqa: E402
+import backdata                                                          # noqa: E402
+import charts                                                            # noqa: E402
 import nco                                                               # noqa: E402
 import regime as R                                                       # noqa: E402
 import universe as U                                                     # noqa: E402
-from ui.tabs.tab_broker import _sync_broker_json, _sync_gaps             # noqa: E402
+from ui.tabs.tab_broker import _sync_broker_json, _sync_gaps, _sync_repeats  # noqa: E402
 
 
 # ── allocator ────────────────────────────────────────────────────────────────
@@ -212,3 +214,95 @@ def test_ex_ante_volatility_uses_the_panel_calendar():
     week = book(px, "EQUAL").attrs["nco_port_vol_ann"]
     px.index = pd.date_range("2024-01-01", periods=len(px))
     assert book(px, "EQUAL").attrs["nco_port_vol_ann"] == pytest.approx(week * np.sqrt(365 / 252))
+
+
+def test_a_sell_order_is_left_alone_and_a_repeated_buy_is_named():
+    sell = {"instrument": {"tradingsymbol": "A"}, "params": {"quantity": 3, "transactionType": "SELL"}}
+    out, updated, _ = _sync_broker_json([order("A", 1), sell, order("B", 1), order("B", 1)], {"A": 10, "B": 5})
+    assert updated == 3 and out[1]["params"]["quantity"] == 3
+    assert _sync_gaps([[sell]], {"A": 10}) == (["A"], ["A"])
+    assert _sync_repeats([out[:3], out[3:]], {"A": 10, "B": 5}) == {"B": 2}
+
+
+# ── v14.5: capture, the first and the last day, long books ───────────────────
+@pytest.mark.parametrize("k", [0.0, 0.5, 1.0, 2.0])
+def test_capture_is_the_books_share_of_the_benchmarks_moves(k):
+    b = pd.Series(np.random.default_rng(1).normal(0, .01, 300), pd.bdate_range("2024-01-01", periods=300))
+    m = A.compute_metrics(k * b, b)
+    assert m["up_capture"] == pytest.approx(100 * k, abs=1.5) and m["down_capture"] == pytest.approx(100 * k, abs=1.5)
+    rising = A.compute_metrics(b.abs(), b.abs())
+    assert rising["up_capture"] == pytest.approx(100) and np.isnan(rising["down_capture"])
+
+
+def feed(monkeypatch, closes, now):
+    """yfinance answering with ``closes`` (a frame by ticker), read at the UTC time ``now``."""
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz) if tz else now.replace(tzinfo=None)
+
+    def download(tickers, start=None, end=None, **_):
+        names = [tickers] if isinstance(tickers, str) else list(tickers)
+        px = closes[names].loc[start:pd.Timestamp(end) - pd.Timedelta(days=1)]
+        return pd.concat({"Close": px, "Open": px}, axis=1)
+    monkeypatch.setattr(backdata, "datetime", Clock)
+    monkeypatch.setattr(A, "today_ist", lambda: (now + timedelta(hours=5, minutes=30)).date())
+    monkeypatch.setattr(A.yf, "download", download)
+
+
+def test_performance_starts_at_the_purchase_close_and_ends_at_the_last_finished_one(monkeypatch):
+    days = pd.bdate_range("2026-06-01", "2026-06-12")
+    closes = pd.DataFrame({"^NSEI": 100.0 + np.arange(10), "X.NS": 50.0 + np.arange(10)}, index=days)
+    held = pd.DataFrame({"symbol": ["X"], "units": [2.0]})
+
+    def value(anchor):
+        return A.build_return_series(held, 30, "^NSEI", "N", anchor_date=anchor)[0]
+    feed(monkeypatch, closes, datetime(2026, 6, 12, 10, 15, tzinfo=timezone.utc))       # 15:45 IST: not closed
+    v = value(datetime(2026, 6, 7))                                                     # a Sunday
+    assert (v.index[0], v.index[-1]) == (pd.Timestamp("2026-06-05"), pd.Timestamp("2026-06-11"))
+    feed(monkeypatch, closes, datetime(2026, 6, 12, 10, 45, tzinfo=timezone.utc))
+    assert value(datetime(2026, 6, 8)).index[[0, -1]].tolist() == [pd.Timestamp("2026-06-08"), days[-1]]
+
+
+def test_a_us_bar_still_forming_after_midnight_in_india_is_left_out(monkeypatch):
+    days = pd.bdate_range("2026-06-01", "2026-06-11")
+    closes = pd.DataFrame({"^GSPC": 100.0 + np.arange(9), "X": 50.0 + np.arange(9)}, index=days)
+    held = pd.DataFrame({"symbol": ["X"], "units": [2.0]})
+    feed(monkeypatch, closes, datetime(2026, 6, 11, 19, 0, tzinfo=timezone.utc))        # 00:30 IST on the 12th
+    v = A.build_return_series(held, 30, "^GSPC", "S", anchor_date=datetime(2026, 6, 2))[0]
+    assert v.index[-1] == pd.Timestamp("2026-06-10")
+
+
+def test_risk_dispersion_counts_a_hedge():
+    r = np.random.default_rng(4).normal(0, .01, (300, 4))
+    r[:, 3] = -0.6 * r[:, :3].mean(axis=1) + r[:, 3] * 0.1
+    px = pd.DataFrame(100 * np.exp(r.cumsum(axis=0)), pd.bdate_range("2024-01-01", periods=300), list("ABCD"))
+    b = book(px, "EQUAL", n=4)
+    assert (b["risk_contribution"] < 0).any()
+    assert b.attrs["nco_rc_dispersion"] == pytest.approx(
+        b["risk_contribution"].std(ddof=0) / b["risk_contribution"].mean())
+
+
+def test_a_long_books_risk_charts_use_the_whole_books_equal_share():
+    df = pd.DataFrame({"symbol": [f"S{i:02d}" for i in range(60)], "weightage_pct": 100 / 60, "volatility": .2,
+                       "risk_contribution": [2 / 60] * 20 + [.5 / 60] * 40, "corr_to_book": .5, "cluster": 1})
+    fig = charts.create_risk_contribution_chart(df)
+    assert fig.layout.shapes[0].y0 == pytest.approx(100 / 60) and len(fig.data[0].x) == charts.CHART_ROWS
+    assert list(fig.data[1].marker.color).count(charts.COLORS["rose"]) == 20
+
+
+def test_the_panel_says_which_day_its_prices_are_from(monkeypatch):
+    days = pd.bdate_range("2025-06-02", "2026-06-12")
+    walk = 100 * np.exp(np.random.default_rng(2).normal(0, .01, (len(days), 3)).cumsum(axis=0))
+    closes = pd.DataFrame(walk, index=days, columns=["A.NS", "B.NS", "C.NS"])
+
+    def download(tickers, start=None, end=None, **_):
+        px = closes.loc[start:]
+        return pd.concat({"Close": px, "Open": px, "High": px * 1.01, "Low": px * .99, "Volume": px * 0 + 1e5}, axis=1)
+    monkeypatch.setattr(backdata.yf, "download", download)
+    for minute, want in ((15, "2026-06-11"), (45, "2026-06-12")):
+        now = datetime(2026, 6, 12, 10, minute, tzinfo=timezone.utc)
+        feed(monkeypatch, closes, now)
+        monkeypatch.setattr(backdata.yf, "download", download)
+        snaps = backdata.generate_historical_data(list(closes), datetime(2025, 6, 2), datetime(2026, 6, 12))
+        assert snaps[-1][0] == days[-1] and str(snaps[-1][1].attrs["priced_on"]) == want

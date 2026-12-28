@@ -90,7 +90,7 @@ def _render_system_tab(training_window: List):
             + (f" of {_at['nco_universe_requested']} in universe"
                if _at.get("nco_universe_requested") else "")
             + (f" · {len(_at.get('nco_universe_excluded') or {})} excluded"
-               f" (<{num(_at.get('nco_coverage_required')) or 0.8:.0%} history)"
+               f" (<{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history)"
                if _at.get("nco_universe_excluded") else
                f" · {len(_at['nco_trend_excluded'])} without a trend reading"
                if _at.get("nco_trend_excluded") else
@@ -101,7 +101,7 @@ def _render_system_tab(training_window: List):
         "Risk Estimation": (
             f"{_n_est} of {_n_alloc} names"
             + (f" · {len(_diag_excl)} below "
-               f"{num(_at.get('nco_coverage_required')) or 0.8:.0%} history"
+               f"{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history"
                if _diag_excl else "")
             + (f" · covers {_rc_cov:.0%} of book weight"
                if _rc_cov is not None and _rc_cov < 0.999 else "")),
@@ -133,7 +133,7 @@ def _render_system_tab(training_window: List):
         # leaving a reader to infer it from blank cells in the holdings table.
         render_note(
             f"{counted(_uncovered, 'holding')} {'has' if _uncovered == 1 else 'have'} less than "
-            f"{num(_at.get('nco_coverage_required')) or 0.8:.0%} of the estimation window, "
+            f"{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} of the estimation window, "
             f"or a frozen or near-riskless return series, and so no covariance estimate. "
             f"{_spec['label']} does not read one — it "
             "sizes them by the same rule as everything else — but every risk figure above, and "
