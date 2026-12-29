@@ -4221,6 +4221,8 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 ::view-transition-old(*) { display: none; }
 html.held * { transition: none !important; }
+/* One mark in the menu: the page being left keeps Streamlit's own grey one until the new page is there. */
+html.held [data-testid="stSidebarNavLink"]:not([aria-current]) { background: transparent !important; font-weight: 500 !important; }
 /* Streamlit's own theme is Paper, so that an app opens light; what it paints itself is claimed for both appearances. */
 [data-testid="stSidebarNavLink"]:not([aria-current="page"]) span:not([data-testid="stIconMaterial"]) { color: var(--ink-secondary); }
 [data-baseweb="select"][data-baseweb] div:has(> input) + div { color: var(--ink-quaternary) !important; }

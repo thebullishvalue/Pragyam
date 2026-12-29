@@ -331,6 +331,7 @@ def test_a_page_is_changed_in_one_cut():
     assert "startViewTransition" in js and "hold(true,1000)" in js and "hold(false,2500)" in js   # it always lets go
     held = CSS[CSS.index("::view-transition"):]
     assert "animation: none" in held and "html.held * { transition: none !important; }" in CSS
+    assert 'html.held [data-testid="stSidebarNavLink"]:not([aria-current]) { background' in held   # one mark
 
 def test_the_appearance_is_changed_before_the_page_is_drawn():
     """Stored after the switch was read, near the page's end, it had the whole page drawn twice for one press."""
