@@ -839,6 +839,7 @@ def _render_results(display_capital: float):
                 ("Deployed", money(total_value, _ctx)),
                 ("Regime", str(regime_d.get("regime", "—")).replace("_", " ").title()),
             ],
+            band={"Deployed": "", "Regime": ""}, band_keep=True,
         )
         _notices = _book_notices(portfolio, _ctx)
         _first = [n for n in _notices if n.get("scope")]

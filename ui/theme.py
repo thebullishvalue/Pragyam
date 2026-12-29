@@ -34,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.7.0"
+VERSION = "v14.7.1"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -879,7 +879,7 @@ _TOUCH_GUARD_JS = (  # no double quotes: it is embedded in one below
 # ── The band over the page ───────────────────────────────────────────────────────
 # With the menu folded, its button has a band of its own, and the band was empty: scrolled down, nothing on the screen said which page
 # this was, at what price, or how fresh. The band names the page. Once the bar at the head of the page has gone under it, it shows that
-# bar's own figure (where it has none, its date) and status, and a way back up. It copies what is drawn, so it cannot say anything the page does not.
+# bar's own figure, the fact or two the app marked for it, its status, and a way back up. It copies what is drawn, so it cannot say anything the page does not.
 _BAND_JS = (  # no double quotes or backslashes: it is embedded in one below
     "(function(){if(window.__pageBand)return;window.__pageBand=true;var D=document,B=null,due=0;"
     "function q(s,e){return (e||D).querySelector(s);}"
@@ -895,12 +895,15 @@ _BAND_JS = (  # no double quotes or backslashes: it is embedded in one below
     "return s[i].textContent.trim();var m=q('.nav-brand .mark');return m&&q('[data-testid=stMain] .command-bar')?m.textContent.trim():'';}"
     "function draw(){due=0;if(!B||!B.isConnected)make();var on=!!q('[data-testid=stExpandSidebarButton]')&&!q('.st-key-head,.st-key-gate'),"
     "c=q('[data-testid=stMain] .command-bar'),h=q('[data-testid=stHeader]'),n=page(),t=q('.pb-page',B),w=q('.pb-now',B),x='',i,e;"
-    "B.classList.toggle('on',on&&!!n);if(!on)return;if(t.textContent!==n)t.textContent=n;"
+    "B.classList.toggle('alone',!q('[data-testid=stSidebarNavLink]'));B.classList.toggle('on',on&&!!n);if(!on)return;if(t.textContent!==n)t.textContent=n;"
     "var past=!!c&&c.getBoundingClientRect().bottom<=h.getBoundingClientRect().bottom+1,m=q('[data-testid=stMain]');"
-    "if(c){var P=['.cb-quote','.cb-status .chip'];for(i=0;i<2;i++){e=q(P[i],c);if(e)x+=e.outerHTML;}"
-    "if(!q('.cb-quote',c)){var K=c.querySelectorAll('.cb-meta');for(i=0;i<K.length;i++)if(/^(as of|date|to)$/i.test(q('.k',K[i]).textContent)){"
-    "x='<span class=pb-date>'+q('.v',K[i]).innerHTML+'</span>'+x;break;}}"
-    "e=q('.cb-instrument .sym',c);if(e)x='<span class=pb-sym>'+e.innerHTML+'</span>'+x;}"
+    "if(c){var K=c.querySelectorAll('.cb-meta'),Q=q('.cb-quote',c),F='';if(Q)x=Q.outerHTML;for(i=0;i<K.length;i++){"
+    "var k=q('.k',K[i]),v=q('.v',K[i]),z=q('.cb-short',K[i]),y=q('.cb-brief',K[i]);if(!k||!v)continue;"
+    "if(K[i].classList.contains('lead'))F+='<span class=pb-fact><span class=pb-k>'+(z||k).innerHTML+'</span>'+(y?'<span class=pb-full>'+v.innerHTML+'</span><span class=pb-brief>'+y.innerHTML+'</span>':v.innerHTML)+'</span>';"
+    "else if(!Q&&!x&&/^(as of|date)$/i.test(k.textContent))x='<span class=pb-date>'+v.innerHTML+'</span>';}"
+    "x+=F;e=q('.cb-status .chip',c);if(e)x+=e.outerHTML;"
+    "e=q('.cb-instrument .sym',c);if(e)x='<span class=pb-sym>'+e.innerHTML+'</span>'+x;"
+    "B.classList.toggle('keep',c.classList.contains('keep'));}"
     "if(w.__x!==x){w.__x=x;w.innerHTML=x;}"
     "B.classList.toggle('past',past);B.classList.toggle('down',past||(!c&&!!m&&m.scrollTop>400));}"
     "function soon(){if(!due)due=setTimeout(draw,60);}"

@@ -253,7 +253,28 @@ def test_the_band_over_the_page_copies_the_page():
     src = (ROOT / "ui" / "theme.py").read_text(encoding="utf-8")
     assert "_GUARD_JS + _BAND_JS + '" in src
     bar = (ROOT / "ui" / "components.py").read_text(encoding="utf-8")
-    for part in ("command-bar", "cb-quote", "cb-status", "cb-instrument", "cb-meta"):  # it must be drawn
+    for part in ("command-bar", "cb-quote", "cb-status", "cb-instrument", "cb-meta", "cb-short", "cb-brief",
+                 "lead", "keep"):  # it must be drawn
         assert part in js and part in bar, part
-    assert "\n.page-band { display: none; }" in CSS and "@media screen {\n    .page-band.on {" in CSS  # never on paper
+    assert "\n.page-band, .cb-short, .cb-brief, .page-band .pb-brief { display: none; }" in CSS
+    assert "@media screen {\n    .page-band.on {" in CSS  # never on paper
     assert not re.search(r',\n/\*[^*]*\*/\n(?=[^\n]*\{)', CSS), "a rule was put inside another's selector"
+
+
+def test_the_foot_of_a_short_page_rests_at_the_bottom():
+    """The footer stood wherever the content ended, so it moved from page to page. The page box must not shrink either:
+    it did when first given a least height, and a long page lost the space under its footer."""
+    foot = CSS[CSS.index("THE FOOT OF THE PAGE"):]
+    assert "flex-shrink: 0; min-height: 100%;" in foot and "margin-top: auto;" in foot
+
+
+def test_the_band_takes_the_facts_the_app_marks(monkeypatch):
+    from ui import components
+    drawn = []
+    monkeypatch.setattr(components.st, "markdown", lambda html, **_: drawn.append(html))
+    components.render_top_bar(target="X", meta_items=[("Long name", "A · B"), ("Other", "1"), ("Gone", "")],
+                              band={"Long name": ("Short", "<A>"), "Gone": ""}, band_keep=True)
+    components.render_top_bar(target="X", meta_items=[("Other", "1")])
+    assert drawn[0].count('cb-meta lead"') == 1 and "command-bar keep" in drawn[0]
+    assert '<span class="cb-short">Short</span><span class="cb-brief">&lt;A&gt;</span>' in drawn[0]
+    assert "lead" not in drawn[1] and "keep" not in drawn[1] and "cb-short" not in drawn[1]

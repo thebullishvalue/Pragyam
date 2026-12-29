@@ -944,9 +944,15 @@ The one exception is the line under a page's title, which is the answer (§14).
   whose glyph is centred. One rule, in `ui/theme.css`; no app overrides it. `rail.js` reports a break as `name-over-rail`. The small
   capitals stay for labels: a phrase in them is a third wider and did not fit. Keep a tagline under 30 characters.
 - **The band over the page is used.** It is there only while the menu is folded (`_BAND_JS` in `ui/theme.py`, one copy, the same in every app).
-  At the top of a page: the page's name alone. Once the summary bar has gone under it: that bar's own figure (with none, its date) and
-  status, and a 44px button back to the top. It copies what the bar draws and computes nothing. On a phone: name and figure; a warning
-  takes the figure's place. Before a run, on a sign-in page and in Samhita's ledger, which has a band of its own, it says nothing.
-  `band.js <port>` walks every page at four widths.
+  At the top of a page: the page's name alone. Once the summary bar has gone under it: that bar's figure, **a second fact**, the status, and
+  a 44px button back to the top. One figure alone was too little (the owner). The app names the fact in `render_top_bar(band={"Yield to cost": ""})`:
+  what the reader would scroll back up for (a book: its yield or return; a market read: the read; a run: its orders). One beside a
+  figure, two where the bar has none. A long label or value gets a shorter one there. It copies what the bar draws and computes nothing.
+  On a phone: the name, and two short lines, figure over fact. A status about the data's age (a warning) takes the fact's line;
+  `band_keep=True` where the status is about anything else. Before a run, on a sign-in page and in Samhita's ledger it says nothing.
+  `band.js <port>` walks every page at four widths; it does not open a mode picked from a list (Sanket's Ranked Book): open that by hand.
+- **The footer rests in one place:** the bottom of the screen on a short page, the end of a long one, 24px clear both ways. The page box
+  takes `min-height: 100%` **and** `flex-shrink: 0`; without the second a long page is squeezed and loses the space under its footer.
+  `band.js` prints that space as `ends`.
 - **A rule put between a selector and its comma-joined rest breaks both.** Pragyam's » was near-white on Paper for that. Never insert after a line
   that ends in a comma.

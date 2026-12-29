@@ -4166,7 +4166,7 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
 /* ── THE BAND OVER THE PAGE ───────────────────────────────────────────────
    With the menu folded: the page's name beside the menu's button, and, once the bar at the head of the page is out of sight, that bar's
    figure and status with a way back up (ui/theme.py, _BAND_JS). With the menu open there is no band: the menu marks the page. */
-.page-band { display: none; }
+.page-band, .cb-short, .cb-brief, .page-band .pb-brief { display: none; }
 @media screen {
     .page-band.on {
         position: fixed; top: 0; left: 56px; right: 0; height: 51px; z-index: 999990; box-sizing: border-box;
@@ -4178,6 +4178,9 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
     .page-band .pb-sym { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--ink-secondary); }
     .page-band .pb-now > :not(.pb-sym) { flex: none; }
     .page-band .pb-date { font-size: var(--fs-xs); font-weight: 600; }
+    .page-band .pb-fact { font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .page-band .pb-k { margin-right: 6px; font-weight: 400; color: var(--ink-tertiary); }
+    .page-band :is(.cb-quote, .pb-fact, .pb-date) + .pb-fact { padding-left: var(--s3); border-left: 1px solid var(--line-strong); }
     .page-band .cb-quote { display: flex; align-items: baseline; gap: var(--s2); font-family: var(--mono); font-variant-numeric: tabular-nums; }
     .page-band .px { font-size: var(--fs-sm); font-weight: 600; }
     .page-band .chg { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-tertiary); }
@@ -4193,12 +4196,32 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
     .page-band.down .pb-up { visibility: visible; pointer-events: auto; }
 }
 @media (hover: hover) { .page-band .pb-up:hover { color: var(--ink); background: var(--surface-2); } }
-/* On a phone the name, the figure and its move; a status only when it warns, and then in the figure's place. */
+@media (max-width: 1000px) { .page-band .pb-now:has(.pb-fact ~ .pb-fact) :is(.pb-date, .chip) { display: none; } .page-band .pb-sym + .pb-date + .pb-fact { padding: 0; border: 0; } }
+/* On a phone, two short lines: the figure and its move over the fact. A warning about the data takes the fact's line. */
 @media (max-width: 640px) {
     .page-band.on { gap: var(--s3); padding-right: 0; }
-    .page-band .pb-now { flex: none; }
-    .page-band .pb-sym, .page-band .chip:not(.chip-warning, .chip-danger), .page-band .pb-now:has(.chip-warning, .chip-danger) :is(.cb-quote, .pb-date) { display: none; }
-    .page-band .chip { font-family: var(--sans); letter-spacing: 0; text-transform: none; }
+    .page-band .pb-now { flex: none; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; }
+    .page-band .pb-sym, .page-band .pb-now:has(.pb-fact) .pb-date, .page-band .chip:not(.chip-warning, .chip-danger), .page-band.keep .chip,
+    .page-band:not(.keep) .pb-now:has(.chip-warning, .chip-danger) .pb-fact { display: none; }
+    .page-band .pb-full { display: none; } .page-band .pb-brief { display: inline; }
+    .page-band:not(.past) .pb-now { position: absolute; } .page-band:not(.past) .pb-up { margin-left: auto; }
+    .page-band .pb-now .cb-quote { line-height: 18px; }
+    .page-band .pb-now .chg { font-size: var(--fs-2xs); }
+    .page-band .pb-now .pb-fact { padding: 0; border: 0; font-size: var(--fs-2xs); line-height: 17px; }
+    .page-band .pb-now .chip { padding: 0; border: 0; background: none; font-family: var(--sans); font-size: var(--fs-2xs); line-height: 17px; letter-spacing: 0; text-transform: none; }
 }
-@media (max-width: 370px) { .page-band .chg { display: none; } }
+/* On the narrowest phones a long page name takes two lines too, and an app with no pages leaves its own name out. */
+@media (max-width: 370px) {
+    .page-band .pb-page { white-space: normal; font-size: var(--fs-xs); line-height: 17px; }
+    .page-band.alone.past .pb-page, .page-band .pb-now .chg { display: none; }
+    .page-band.alone.past .pb-now { margin-left: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .page-band .pb-now { transition: none; } }
+
+/* ── THE FOOT OF THE PAGE ─────────────────────────────────────────────────
+   It stood wherever the content ended, so it moved from page to page. On a page shorter than the screen it rests at the bottom. */
+@media screen {
+    [data-testid="stMainBlockContainer"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] .app-footer) { display: flex; flex-direction: column; flex-shrink: 0; min-height: 100%; }
+    [data-testid="stMainBlockContainer"]:has(.app-footer) > [data-testid="stVerticalBlock"] { flex: 1 0 auto; }
+    [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.app-footer) { margin-top: auto; }
+}
