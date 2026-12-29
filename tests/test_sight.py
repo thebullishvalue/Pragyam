@@ -241,6 +241,6 @@ def test_the_name_over_the_rail_is_two_lines_that_never_break():
     assert "white-space: nowrap" in line and "text-transform: none" in line
     assert "container-type: inline-size" in CSS and ".nav-brand .tagline .what { display: none; }" in CSS
     sheets = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "ui").glob("*.css"))
-    assert len(re.findall(r'\[data-testid="stSidebar"\] \.nav-brand \.tagline \{', sheets)) == 1      # one rule, in one place
+    assert len(re.findall(r'\[data-testid="stSidebar"\] \.nav-brand \.tagline \{', sheets)) == 1  # one rule
     made = (ROOT / "ui" / "components.py").read_text(encoding="utf-8")
     assert '<span class="what"> · {' in made                  # what the narrow rail leaves out, its dot with it
