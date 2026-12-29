@@ -443,7 +443,7 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
-| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal | Arthagati 5; Nishkarsh 1; Aarambh 1; Samhita not measured |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal, Samhita (5.6.0; its one line beside *Resolve* is its owner's rule) | Arthagati 5; Nishkarsh 1; Aarambh 1 |
 | The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
 | A card's `?` note stays on the page: `.metric-card.metric-card .metric-tooltip-text`, as wide as its card and 10px more each side (16px above a phone), so no counting of cards. `sweep.js` says `card-note-cut` | Tattva, Vyāpti, Arthagati, Nishkarsh, Pragyam, Aarambh, Sanket, the Terminal, Nivesa; Swing by a rule of its own | Vaaydo and Samhita have no such notes: add it with the first one |
 
@@ -930,3 +930,12 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **A ratio on negative equity means nothing.** Return on equity and debt to equity are a dash, with the reason.
 - **Boxes stacked in tabs and dialogs need their gap measured.** Streamlit pulls the block after a piece of markdown 16px up.
 - **A help icon takes room from the label.** Look again for labels that now wrap.
+- **A README that names a Python must run on it.** Samhita (5.6.0) named 3.11 and held five f-strings only 3.12 reads: the app would not have started.
+  Compile every file with the oldest named, or run `ruff check --target-version py310 --select E9`.
+- **Before the open there is no "today".** From 9:00 to 9:15 IST the exchange tries out prices, and Yahoo gives some as a trade or a daily bar of that day.
+  Two of thirty made the page "today · close" and hid the move of the rest. Drop a bar or quote of today until 9:15, in the quotes and in the history alike.
+- **Twins share their passes.** Swing's words were right and Samhita's workbook pages, the same code, still had the old. When one of a pair is done, merge it into the other
+  (`git merge-file` on the common base), then read what it left undefined.
+- **Read an app's own rules before moving a line.** Samhita asks for one quiet line where something changes the figures shown, with its cure beside it. That is not a loose line.
+- **Counting from a list: write 1.** "1 lines", "6 lost" of what, "3 differ". Read each count at 0, 1 and 2, and give it its noun.
+- **A clean sweep of the wrong address is no sweep.** Renamed tabs sent three pages to their first tab. Compare the address asked for with the one shown.
