@@ -301,7 +301,7 @@
 }
 @media (hover: hover) { .ticker:hover .tt-track { animation-play-state: paused; } }
 .tt-copy { display: contents; }
-.ticker:has(> .tt-hold[open]) .tt-track { animation-play-state: paused; }
+.tt-hold[open] ~ .tt-track { animation-play-state: paused; }
 .tt-hold { position: absolute; inset: 0 0 0 auto; z-index: 3; background: var(--surface-1); border-left: 1px solid var(--line); }
 .tt-hold summary {
     list-style: none; cursor: pointer; width: 44px; height: 100%; display: grid; place-items: center;
@@ -451,13 +451,13 @@
     .command-bar .cb-brand + * { border-left: 0 !important; }
 }
 /* Too narrow for one row of cells: two to a row, and of an odd number the first takes both. */
-@container cb (max-width: 440px) { .command-bar .cb-facts:has(> :nth-child(3)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .command-bar .cb-facts:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; } }
-@container cb (max-width: 500px) { .command-bar .cb-facts:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@container cb (max-width: 660px) { .command-bar .cb-facts:has(> :nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .command-bar .cb-facts:has(> :nth-child(5):last-child) > :first-child { grid-column: 1 / -1; } }
-@container cb (max-width: 800px) { .command-bar .cb-facts:has(> :nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container cb (max-width: 500px) { .command-bar .cb-facts:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container cb (max-width: 440px) { .command-bar .cb-facts:not(.of1, .of2) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .command-bar .cb-facts.of3.of3 > :first-child { grid-column: 1 / -1; } }
+@container cb (max-width: 500px) { .command-bar .cb-facts:not(.of1, .of2, .of3) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container cb (max-width: 660px) { .command-bar .cb-facts:not(.of1, .of2, .of3, .of4) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .command-bar .cb-facts.of5.of5 > :first-child { grid-column: 1 / -1; } }
+@container cb (max-width: 800px) { .command-bar .cb-facts:not(.of1, .of2, .of3, .of4, .of5) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container cb (max-width: 500px) { .command-bar .cb-facts:not(.of1, .of2, .of3, .of4, .of5) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* A phone: the name and its status, then the value under the name. A status too long to stand
    beside the name takes a line of its own. */
 @container cb (max-width: 520px) {
@@ -720,12 +720,6 @@
    whatever depth it currently is rather than naming a fixed number of
    ancestors. Then the ledger takes `margin-top: auto` and settles on the
    bottom edge, which is what puts the three ledgers on the same lines. */
-[data-testid="stColumn"] div:has([class*="st-key-panel-landing-"]) {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-}
 [data-testid="stColumn"] [class*="st-key-panel-landing-"] { flex: 1 1 auto; }
 [class*="st-key-panel-landing-"] .panel-specs { margin-top: auto; }
 
@@ -1507,7 +1501,7 @@
 }
 /* …and the element container Streamlit wraps it in, which is what was
    actually capping the width. */
-[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stButtonGroup"]),
+[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.stButtonGroup),
 [data-testid="stSidebar"] [data-testid="stButtonGroup"] > div {
     width: 100% !important;
 }
@@ -2262,7 +2256,7 @@
    16px indent, and the delete button; the name and its size were left 1px to 17px and never showed.
    The glyph repeats what the dropzone above says, so the rail drops it and the name takes the room. */
 [data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:first-child:has(> svg) { display: none !important; }
-[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:has(> [data-testid="stFileUploaderFileName"]) {
+[data-testid="stSidebar"] [data-testid="stFileUploaderFile"] > div:has(> .stFileUploaderFileName) {
     padding-left: 0 !important;
 }
 [data-testid="stSidebar"] [data-testid="stFileUploaderDeleteBtn"] button { padding: var(--s2) !important; }
@@ -2544,7 +2538,7 @@
    none removes the box entirely, which is what an element with nothing to
    show wants — what it cannot do is hide a child while the container around
    it keeps the slot. */
-[data-testid="stMain"] [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] style) {
+[data-testid="stMain"] [data-testid="stElementContainer"]:has(> .stMarkdown style) {
     display: none !important;
 }
 
@@ -2631,7 +2625,7 @@
 /* As padding on the iframe's element container, not a margin on the iframe:
    the container takes its height from the iframe, so a margin pushed the
    table 8px past its own box and the panel cut off its last 8px (measured). */
-[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> [data-testid="stIFrame"]),
+[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> .stIFrame),
 [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> iframe) { padding-top: var(--s2) !important; }
 
 /* The table iframe sits flush inside its panel — the frame, radius and
@@ -2684,20 +2678,24 @@
 [data-testid="stAlertContainer"] [data-testid="stMarkdownContainer"] :is(p, li) {
     font-family: var(--sans) !important; font-size: var(--fs-sm) !important; line-height: 1.6 !important;
 }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"])   { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"])    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1) !important; }
+/* The kind paints its own box from inside: looked up from the box, every chart label drawn made the
+   browser re-read the page (15ms a label). No :has() below takes an [attribute] or a *. */
+[data-testid="stAlertContainer"] { position: relative; isolation: isolate; }
+[data-testid="stAlertContainer"] [data-testid^="stAlertContent"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentError"]::before   { background: linear-gradient(var(--short-fill), var(--short-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentWarning"]::before { background: linear-gradient(var(--caution-fill), var(--caution-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentInfo"]::before    { background: linear-gradient(var(--system-fill), var(--system-fill)) var(--surface-1) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentSuccess"]::before { background: linear-gradient(var(--long-fill), var(--long-fill)) var(--surface-1) !important; }
 /* The icon is muted and inherits the severity colour, rather than arriving
    as a filled glyph two weights heavier than every other icon on screen. */
 [data-testid="stAlertDynamicIcon"] {
     font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20 !important;
     opacity: 0.8;
 }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentError"] [data-testid="stAlertDynamicIcon"] { color: var(--short) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentWarning"] [data-testid="stAlertDynamicIcon"] { color: var(--caution) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentInfo"] [data-testid="stAlertDynamicIcon"] { color: var(--system) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentSuccess"] [data-testid="stAlertDynamicIcon"] { color: var(--long) !important; }
 
 /* Spinners: Streamlit's is a rotating ring. It is used in exactly one place
    (resolving a free-form stock symbol, sub-second) and cannot be removed
@@ -2997,7 +2995,7 @@
 }
 /* The window control stays on one line on a phone: eight choices share the row. */
 @media (max-width: 480px) {
-    [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> [data-testid="stButtonGroup"]) { width: 100% !important; flex: 1 1 100% !important; }
+    [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> .stButtonGroup) { width: 100% !important; flex: 1 1 100% !important; }
     [class*="st-key-panel-"] [data-testid="stButtonGroup"], [class*="st-key-panel-"] [data-testid="stButtonGroup"] > div { width: 100% !important; max-width: none !important; flex-wrap: nowrap !important; }
     [class*="st-key-panel-"] [data-testid="stButtonGroup"] button { flex: 1 1 auto !important; min-width: 0 !important; padding-inline: 2px !important; letter-spacing: 0 !important; }
 }
@@ -3124,7 +3122,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
 .stTextInput input { border-color: var(--line-strong) !important; }
 .stSelectbox [data-baseweb="select"] svg { color: var(--ink-quaternary) !important; }
 /* An empty multiselect's "Choose options" is a bare div: it kept Streamlit's face and its near-white ink, 1.1:1 on Paper. */
-[data-testid="stMultiSelect"] [data-baseweb="select"] div:not(:has(*)):not([data-baseweb="tag"] *) {
+[data-testid="stMultiSelect"] [data-baseweb="select"] div:has(> input) ~ div {
     color: var(--ink-tertiary) !important; font-family: var(--mono) !important; font-size: var(--fs-xs) !important;
 }
 /* A menu may be wider than its field: in the rail "Valuation & Volatility · 5" lost its end. */
@@ -3351,9 +3349,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
    one-block panels give it 16px. When text follows a header, the header keeps
    its full height. Charts and tables carry their own top inset and are
    unchanged. */
-[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stElementContainer"] [data-testid="stMarkdownContainer"]) [data-testid="stMarkdownContainer"]:has(> .panel-hdr) {
-    margin-bottom: 0 !important;
-}
+[class*="st-key-panel-"] [data-testid="stMarkdownContainer"][data-testid]:has(> .panel-hdr) { margin-bottom: 0 !important; }
 
 /* ONE PRIMARY BUTTON. Measured across the eight apps, the run button had five
    faces: a grey rim on the accent fill (Paper's generic button rule outranked
@@ -3406,17 +3402,11 @@ html body [data-testid="stSidebar"] [data-testid="stButtonGroup"] button { lette
    of every chart: subplot titles, the labels of reference lines placed above
    the plot (VaR, mean, average weight). When a chart follows a header, the
    header keeps its full height and the chart's own 8px inset is its air. */
-[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stElementContainer"] .stPlotlyChart) [data-testid="stMarkdownContainer"]:has(> .panel-hdr) {
-    margin-bottom: 0 !important;
-}
 /* A table's heading row starts where the band above it ends, in every panel. It had been drawn 8px higher, under
    the band, so the headings sat against its rule with all their air below them. (render_data_table gives the frame
    exactly the table's height, so the inset goes from both.) */
-[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> [data-testid="stIFrame"]),
+[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> .stIFrame),
 [class*="st-key-panel-"] [data-testid="stElementContainer"]:has(> iframe) { padding-top: 0 !important; }
-[class*="st-key-panel-"] [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stElementContainer"] iframe) [data-testid="stMarkdownContainer"]:has(> .panel-hdr) {
-    margin-bottom: 0 !important;
-}
 
 /* ─── TYPOGRAPHY — every label in the system's own faces ───────────────
    Measured in all eight apps: every button, segmented control, tab and
@@ -3486,7 +3476,7 @@ html body [data-testid="stSidebar"] [data-testid^="stBaseButton"] { letter-spaci
    the column's 16px gap. The page footer is the same boundary. */
 .app-footer { margin-top: var(--s6) !important; }
 /* (4) A note captions the block above it: 8px under it, 16px before the next. */
-[data-testid="stMain"] [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .note) { margin-top: calc(-1 * var(--s2)) !important; }
+[data-testid="stMain"] [data-testid="stElementContainer"]:has(> .stMarkdown .note) { margin-top: calc(-1 * var(--s2)) !important; }
 /* (5) A sub-heading: 24px under the block above, 8px over the block it names. */
 [data-testid="stMain"] [data-testid="stMarkdownContainer"]:has(> .sub-head) { margin-bottom: 0 !important; }
 [data-testid="stMain"] .sub-head { margin: var(--s2) 0 calc(-1 * var(--s2)) !important; }
@@ -3495,7 +3485,7 @@ html body [data-testid="stSidebar"] [data-testid^="stBaseButton"] { letter-spaci
    column gap after it. It sat 21px under the block and 34px over a section. */
 [data-testid="stMain"] [data-testid="stMarkdownContainer"]:has(> .control-hint) { margin-bottom: 0 !important; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] > .control-hint { margin-top: 0 !important; margin-bottom: 0 !important; }
-[data-testid="stMain"] [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] .control-hint) { margin-top: calc(-1 * var(--s2)) !important; }
+[data-testid="stMain"] [data-testid="stElementContainer"]:has(> .stMarkdown .control-hint) { margin-top: calc(-1 * var(--s2)) !important; }
 /* (7) The landing's opening paragraph kept 32px of bottom padding — blank
    space that read as a 72px gap before the first section. */
 [data-testid="stMain"] .lede { padding-bottom: 0 !important; }
@@ -3511,21 +3501,21 @@ html body [data-testid="stSidebar"] [data-testid^="stBaseButton"] { letter-spaci
    cards; a row of three download buttons on a tablet with the rail open needed
    632px of 594 and dropped its third button onto a line of its own. Columns
    that hold only a button may shrink (their labels already wrap). */
-[data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has([data-testid="stDownloadButton"], [data-testid="stButton"]):not(:has([class*="st-key-panel-"], .metric-card, [data-testid="stTextInput"], [data-baseweb="select"])) {
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.stDownloadButton, .stButton):not(:has(.stVerticalBlock .stVerticalBlock, .metric-card, .stTextInput, .stSelectbox, .stMultiSelect, .stTimeInput)) {
     min-width: 0 !important;
 }
 /* …and its buttons share one height: when one label wraps, its neighbours
    stretch to match instead of sitting 16px shorter. */
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] :is([data-testid="stDownloadButton"], [data-testid="stButton"])):not(:has([class*="st-key-panel-"], .metric-card, [data-testid="stTextInput"], [data-baseweb="select"])) {
+[data-testid="stHorizontalBlock"]:has(> .stColumn :is(.stDownloadButton, .stButton)):not(:has(.stVerticalBlock .stVerticalBlock, .metric-card, .stTextInput, .stSelectbox, .stMultiSelect, .stTimeInput)) {
     align-items: stretch !important;
 }
-[data-testid="stHorizontalBlock"]:not(:has([class*="st-key-panel-"], .metric-card, [data-testid="stTextInput"], [data-baseweb="select"])) > [data-testid="stColumn"]:has(:is([data-testid="stDownloadButton"], [data-testid="stButton"])) :is([data-testid="stVerticalBlock"], [data-testid="stElementContainer"], [data-testid="stDownloadButton"], [data-testid="stDownloadButton"] > div, [data-testid="stButton"], [data-testid="stButton"] > div, [data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"], button) {
+[data-testid="stHorizontalBlock"]:not(:has(.stVerticalBlock .stVerticalBlock, .metric-card, .stTextInput, .stSelectbox, .stMultiSelect, .stTimeInput)) > [data-testid="stColumn"]:has(:is(.stDownloadButton, .stButton)) :is([data-testid="stVerticalBlock"], [data-testid="stElementContainer"], [data-testid="stDownloadButton"], [data-testid="stDownloadButton"] > div, [data-testid="stButton"], [data-testid="stButton"] > div, [data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"], button) {
     height: 100% !important;
 }
 /* (10) Cards in a row share one height. Each card sized to its own caption,
    so a row read 162/132/132/147/147px; the row's columns stretch and every
    card fills its column. */
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card) > [data-testid="stColumn"] { align-self: stretch !important; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"] { align-self: stretch !important; }
 [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has(.metric-card) :is([data-testid="stVerticalBlock"], [data-testid="stElementContainer"], [data-testid="stMarkdown"], [data-testid="stMarkdown"] > div, [data-testid="stMarkdownContainer"]):has(.metric-card) {
     flex: 1 1 auto !important; height: 100% !important;
 }
@@ -3536,7 +3526,8 @@ html body [data-testid="stSidebar"] [data-testid^="stBaseButton"] { letter-spaci
    job is to hand the page a listener (a calendar tap must not collapse the
    sidebar on a phone). It is not content: out of the column's flow, so it adds
    no flex gap and takes no part in the rhythm above. */
-[data-testid="stElementContainer"]:has(> iframe[srcdoc*="sidebar-popover-guard"]) {
+[data-testid="stElementContainer"]:has(.unseen),
+[data-testid="stElementContainer"]:has(.unseen) + [data-testid="stElementContainer"] {
     position: absolute !important; width: 0 !important; height: 0 !important;
     margin: 0 !important; padding: 0 !important; overflow: hidden !important;
     pointer-events: none !important;
@@ -3645,13 +3636,13 @@ input, textarea { caret-color: var(--ink) !important; }
     padding-top: var(--s3);
     padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px));
 }
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])),
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) > [data-testid="stSidebarUserContent"],
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) > [data-testid="stSidebarUserContent"] > div,
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) > [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance) { background-color: inherit; }
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance) { position: sticky; bottom: 0; z-index: 3; isolation: isolate; }
-[data-testid="stSidebarContent"]:not(:has([data-testid="stSidebarNav"])) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance)::before {
+[data-testid="stSidebarContent"]:not(:has(> div > ul)),
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) > [data-testid="stSidebarUserContent"],
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) > [data-testid="stSidebarUserContent"] > div,
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) > [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"],
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance) { background-color: inherit; }
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance) { position: sticky; bottom: 0; z-index: 3; isolation: isolate; }
+[data-testid="stSidebarContent"]:not(:has(> div > ul)) [data-testid="stLayoutWrapper"]:has(> .st-key-appearance)::before {
     content: ""; position: absolute; z-index: -1;
     top: 0; bottom: 0; left: -48px; right: -48px; background-color: inherit;
 }
@@ -3724,7 +3715,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 /* The status keeps the right corner of the first line; the words give way and wrap beside it. It had
    dropped to a line of its own at the right, between the words and the window control. Only where the
    words would be left with less than 9rem does it go under them, at the left. */
-.panel-hdr:has(> .ph-right:not(:empty)) .ph-left { flex: 1 1 9rem; }
+.panel-hdr:has(> .ph-right.on) .ph-left { flex: 1 1 9rem; }
 .panel-hdr .ph-left:empty { flex: 1 1 0 !important; }
 .panel-hdr .ph-right { flex: none; max-width: 100%; flex-wrap: wrap; row-gap: var(--s1); }
 .panel-hdr .ph-title { flex: 0 1 auto; min-width: 0; }
@@ -3742,10 +3733,10 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton) :is(button, a) :is(p, span, div) {
     overflow-wrap: normal !important; word-break: normal !important; hyphens: manual !important;
 }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)) {
+[data-testid="stHorizontalBlock"]:has(> .stColumn > .stVerticalBlock > .stElementContainer > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)) {
     flex-wrap: wrap !important; row-gap: var(--s4) !important;
 }
-[data-testid="stColumn"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)):not(:has(.stPlotlyChart, [data-testid="stDataFrame"], [data-testid="stTable"], table, pre, iframe, img, canvas)) {
+[data-testid="stColumn"]:has(> .stVerticalBlock > .stElementContainer > :is(.stButton, .stDownloadButton, .stFormSubmitButton, .stLinkButton)):not(:has(.stPlotlyChart, .stDataFrame, .stTable, table, pre, iframe, img, canvas)) {
     min-width: min-content !important;
 }
 
@@ -3823,7 +3814,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 :is([data-testid="stSelectbox"], [data-testid="stMultiSelect"], [data-testid="stDateInput"]) svg { color: var(--ink-quaternary) !important; }
 /* A choice of several looks like a choice of one: its arrow was half as large again, and its words began 2px further left. */
 [data-testid="stMultiSelect"] [data-baseweb="select"] > div > div:last-child svg { width: 16px !important; height: 16px !important; }
-[data-testid="stMultiSelect"] [data-baseweb="select"] > div > div:first-child:not(:has([data-baseweb="tag"])) { padding-left: 10px !important; }
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div > div:first-child:not(:has(> span)) { padding-left: 10px !important; }
 [data-testid="stSelectbox"] [data-baseweb="select"]:focus-within svg { color: var(--accent) !important; }
 
 /* A number's steppers sit inside its box, ruled off by a hairline, achromatic. */
@@ -3924,7 +3915,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 .notice.danger .n-title, .notice.error .n-title { color: var(--short); }
 .notice.success { background: color-mix(in srgb, var(--long) 7%, var(--surface-1)); }
 .notice.success .n-title { color: var(--long); }
-[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: color-mix(in srgb, var(--system) 7%, var(--surface-1)) !important; }
+[data-testid="stAlertContainer"] [data-testid="stAlertContentInfo"]::before { background: color-mix(in srgb, var(--system) 7%, var(--surface-1)) !important; }
 [data-testid="stSidebar"] .notice { grid-template-columns: 1fr; gap: var(--s1); }
 
 /* ── A row of figures fills its row ───────────────────────────────────────────────
@@ -3935,37 +3926,37 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
    full width, so none is left alone. The test is the row's own width, not the screen's, so it
    holds with the rail open or closed: (X - 100%) * 999 is huge below X and negative above it.
    Only rows of figures: a card first and last, and no chart, table or inner row between them. */
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card):not(:has(.stHorizontalBlock, iframe, .stPlotlyChart)) {
     --t2: calc((100% - 1rem) / 2 - 0.5px); --t3: calc((100% - 2rem) / 3 - 0.5px); --t4: calc((100% - 3rem) / 4 - 0.5px);
     --two: min(var(--t2), (540px - 100%) * 999);
     display: flex; flex-wrap: wrap; align-items: stretch;   /* a member may lay its rows out as a grid */
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(3):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(3), :nth-child(2):nth-last-child(2), :nth-child(3):nth-last-child(1)) {
     --track: max(var(--t3), var(--two)); --lead: min(100%, (540px - 100%) * 999);
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(4):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(4), :nth-child(2):nth-last-child(3), :nth-child(3):nth-last-child(2), :nth-child(4):nth-last-child(1)) {
     --track: max(var(--t4), min(var(--t2), (752px - 100%) * 999));
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(5):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(5), :nth-child(2):nth-last-child(4), :nth-child(3):nth-last-child(3), :nth-child(4):nth-last-child(2), :nth-child(5):nth-last-child(1)) {
     --track: max((100% - 4rem) / 5 - 0.5px, min(var(--t3), (974px - 100%) * 999), var(--two)); --lead: min(100%, (540px - 100%) * 999);
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(6):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(6), :nth-child(2):nth-last-child(5), :nth-child(3):nth-last-child(4), :nth-child(4):nth-last-child(3), :nth-child(5):nth-last-child(2), :nth-child(6):nth-last-child(1)) {
     --track: max((100% - 5rem) / 6 - 0.5px, min(var(--t3), (1130px - 100%) * 999), var(--two));
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(7):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(7), :nth-child(2):nth-last-child(6), :nth-child(3):nth-last-child(5), :nth-child(4):nth-last-child(4), :nth-child(5):nth-last-child(3), :nth-child(6):nth-last-child(2), :nth-child(7):nth-last-child(1)) {
     --track: max((100% - 6rem) / 7 - 0.5px, min(var(--t4), (1328px - 100%) * 999), min(var(--t2), (752px - 100%) * 999)); --lead: min(100%, (752px - 100%) * 999);
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card):has(> [data-testid="stColumn"]:nth-child(8):last-child) {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) > [data-testid="stColumn"]:is(:nth-child(1):nth-last-child(8), :nth-child(2):nth-last-child(7), :nth-child(3):nth-last-child(6), :nth-child(4):nth-last-child(5), :nth-child(5):nth-last-child(4), :nth-child(6):nth-last-child(3), :nth-child(7):nth-last-child(2), :nth-child(8):nth-last-child(1)) {
     --track: max((100% - 7rem) / 8 - 0.5px, min(var(--t4), (1520px - 100%) * 999), min(var(--t2), (752px - 100%) * 999));
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)):has(> [data-testid="stColumn"]:nth-child(2)):not(:has(> [data-testid="stColumn"]:nth-child(9))) > [data-testid="stColumn"] {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card):not(:has(.stHorizontalBlock, iframe, .stPlotlyChart)) > [data-testid="stColumn"]:not(:first-child:last-child) {
     flex: 1 1 var(--track, var(--t2)) !important; min-width: 0 !important; width: auto !important;
 }
-[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"]:first-child .metric-card):has(> [data-testid="stColumn"]:last-child .metric-card):not(:has([data-testid="stHorizontalBlock"], iframe, .stPlotlyChart)):has(> [data-testid="stColumn"]:nth-child(2)):not(:has(> [data-testid="stColumn"]:nth-child(9))) > [data-testid="stColumn"]:first-child {
+[data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card):not(:has(.stHorizontalBlock, iframe, .stPlotlyChart)) > [data-testid="stColumn"]:not(:first-child:last-child):first-child {
     flex-basis: max(var(--track, var(--t2)), var(--lead, 0px)) !important;
 }
 @media (max-width: 640px) {
-    [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card) { gap: var(--s3) !important; }
+    [data-testid="stMain"] [data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card) { gap: var(--s3) !important; }
     [data-testid="stColumn"] .metric-card { padding: var(--s3); }
     [data-testid="stColumn"] .metric-card .label { letter-spacing: 0.03em; margin-bottom: var(--s2); }
     [data-testid="stColumn"] .metric-card h2 { font-size: var(--fs-lg); }
@@ -3976,17 +3967,17 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
    the length of its longest word, and each of its values the size at which that word fits. */
 .metric-card h2[data-n] { container-type: inline-size; }
 .metric-card h2[data-n] > span { display: block; font-size: max(0.75rem, min(1em, 100cqi / (var(--n, 1) * 0.58))); }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="10"]) { --n: 10; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="11"]) { --n: 11; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="12"]) { --n: 12; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="13"]) { --n: 13; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="14"]) { --n: 14; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="15"]) { --n: 15; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="16"]) { --n: 16; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="17"]) { --n: 17; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="18"]) { --n: 18; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="19"]) { --n: 19; }
-[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .metric-card h2[data-n="20"]) { --n: 20; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n10) { --n: 10; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n11) { --n: 11; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n12) { --n: 12; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n13) { --n: 13; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n14) { --n: 14; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n15) { --n: 15; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n16) { --n: 16; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n17) { --n: 17; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n18) { --n: 18; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n19) { --n: 19; }
+[data-testid="stHorizontalBlock"]:has(> .stColumn .metric-card .n20) { --n: 20; }
 @media (max-width: 340px) { .metric-card .card-icon { display: none; } }  /* it stood alone above a long label */
 
 /* ── One foot ─────────────────────────────────────────────────────────────────────
@@ -4000,7 +3991,6 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 [class*="st-key-footband-"] [data-testid="stMarkdownContainer"]:has(> .foot-note) { margin-bottom: 0 !important; }
 [class*="st-key-footband-"] > [data-testid="stElementContainer"] { align-self: center !important; }
 /* A panel that is only its foot: Streamlit's −16px under the header's markdown drew the band over the header's rule. */
-[class*="st-key-panel-"] > [data-testid="stElementContainer"]:has(.panel-hdr):has(+ [data-testid="stLayoutWrapper"] > [class*="st-key-footband-"]) [data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
 .foot-note { font-family: var(--mono); font-size: var(--fs-2xs); line-height: 1.6; color: var(--ink-tertiary); text-wrap: pretty; max-width: 76ch; }
 
 /* A form in its panel: the panel is the frame, so the form draws none of its own. */
@@ -4011,7 +4001,7 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
     margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s4)) !important; width: calc(100% + 2 * var(--s4)) !important; max-width: none !important;
 }
 /* Always last, so a refusal said after the button is read above it, beside the fields it is about. */
-[class*="st-key-formbody-"] [data-testid="stForm"] :has(> [class*="st-key-footband-"]) { order: 9; overflow: visible !important; }
+[class*="st-key-formbody-"] [data-testid="stForm"] :has(> .stHorizontalBlock):not(:has(> .stHorizontalBlock > .stColumn)) { order: 9; overflow: visible !important; }
 
 /* A figure the form works out: a field's caption and height, with no well, as it is not typed. */
 .readout { padding-top: 2px; display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); }
@@ -4078,11 +4068,11 @@ html, body { max-width: 100%; overflow-x: clip; }
 html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role="tab"], [role="option"]) { touch-action: manipulation; }
 /* Folded, the menu's button has a bar of its own: it floated over the page and lay on whatever was scrolled under it. */
 @media screen {
-    .stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stHeader"] { height: 52px !important; min-height: 0 !important; background: var(--bg) !important; border-bottom: 1px solid var(--line); }
-    .stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stToolbar"] { height: 100%; min-height: 0; }
-    .stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stMain"] { scroll-padding-top: 60px; }
-    .stApp:has([data-testid="stExpandSidebarButton"]) [data-testid="stMain"] .block-container { padding-top: 64px !important; }
-    .stApp:has([data-testid="stExpandSidebarButton"]) .command-bar { top: 52px; }
+    [data-testid="stSidebar"][aria-expanded="false"] ~ * [data-testid="stHeader"] { height: 52px !important; min-height: 0 !important; background: var(--bg) !important; border-bottom: 1px solid var(--line); }
+    [data-testid="stSidebar"][aria-expanded="false"] ~ * [data-testid="stToolbar"] { height: 100%; min-height: 0; }
+    [data-testid="stSidebar"][aria-expanded="false"] ~ * [data-testid="stMain"] { scroll-padding-top: 60px; }
+    [data-testid="stSidebar"][aria-expanded="false"] ~ * [data-testid="stMain"] .block-container { padding-top: 64px !important; }
+    [data-testid="stSidebar"][aria-expanded="false"] ~ * .command-bar { top: 52px; }
 }
 /* The host's own buttons lay over the page's and took their presses; "Press Enter" lay over the eye that shows a password. */
 [data-testid="stToolbarActions"], [data-testid="stForm"] [data-testid="InputInstructions"] { display: none !important; }
@@ -4196,7 +4186,7 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
     .page-band.down .pb-up { visibility: visible; pointer-events: auto; }
 }
 @media (hover: hover) { .page-band .pb-up:hover { color: var(--ink); background: var(--surface-2); } }
-@media (max-width: 1000px) { .page-band .pb-now:has(.pb-fact ~ .pb-fact) :is(.pb-date, .chip) { display: none; } .page-band .pb-sym + .pb-date + .pb-fact { padding: 0; border: 0; } }
+@media (max-width: 1000px) { .page-band .pb-now.two :is(.pb-date, .chip) { display: none; } .page-band .pb-sym + .pb-date + .pb-fact { padding: 0; border: 0; } }
 /* On a phone, two short lines: the figure and its move over the fact. A warning about the data takes the fact's line. */
 @media (max-width: 640px) {
     .page-band.on { gap: var(--s3); padding-right: 0; }
@@ -4221,7 +4211,28 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
 /* ── THE FOOT OF THE PAGE ─────────────────────────────────────────────────
    It stood wherever the content ended, so it moved from page to page. On a page shorter than the screen it rests at the bottom. */
 @media screen {
-    [data-testid="stMainBlockContainer"]:has(> [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"] .app-footer) { display: flex; flex-direction: column; flex-shrink: 0; min-height: 100%; }
-    [data-testid="stMainBlockContainer"]:has(.app-footer) > [data-testid="stVerticalBlock"] { flex: 1 0 auto; }
+    [data-testid="stMainBlockContainer"] { display: flex; flex-direction: column; flex-shrink: 0; min-height: 100%; }
+    [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] { flex: 1 0 auto; }
     [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:has(.app-footer) { margin-top: auto; }
 }
+
+/* ── ONE CUT BETWEEN PAGES ────────────────────────────────────────────────
+   The old page stays whole until the new one is drawn, then it is replaced: no fade, no slide (ui/theme.py, _HOLD_JS). */
+::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+::view-transition-old(*) { display: none; }
+html.held * { transition: none !important; }
+/* Streamlit's own theme is Paper, so that an app opens light; what it paints itself is claimed for both appearances. */
+[data-testid="stSidebarNavLink"]:not([aria-current="page"]) span:not([data-testid="stIconMaterial"]) { color: var(--ink-secondary); }
+[data-baseweb="select"][data-baseweb] div:has(> input) + div { color: var(--ink-quaternary) !important; }
+[data-baseweb="calendar"] [role="gridcell"]::after { border-color: var(--accent) !important; }
+[data-testid="stNumberInput"] button:disabled { color: var(--ink-quaternary) !important; }
+/* "Press Enter to submit form" was drawn over the number being typed. */
+[data-testid="stNumberInput"] [data-testid="InputInstructions"] { display: none !important; }
+/* A slow press washed the page out to a third and back. What is on the page stays as it is until its successor is drawn;
+   work past half a second is said by one still line at the top edge. */
+.stApp [data-stale="true"], .stApp [data-stale="true"] * { transition-property: none; }
+.stApp [data-stale="true"] { opacity: 1 !important; }
+@media screen {
+    .stApp[data-test-script-state="running"]::after { content: ""; position: fixed; inset: 0 0 auto; height: 2px; z-index: 1000010; background: var(--accent); pointer-events: none; opacity: 0; animation: at-work 0s linear 600ms forwards; }
+}
+@keyframes at-work { to { opacity: 1; } }

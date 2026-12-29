@@ -19,6 +19,7 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 - `scripts/update.js`: keeps opening an app while its files change, then checks that the new version shows on the next load.
 - `scripts/signin.js`: signs in as a reader would, and checks what the browser keeps.
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
+- `scripts/smooth.js` + `smooth.py`, `presses.js`, `labels.js`: what the eye gets at each page change, quick presses, and the stylesheet rules that make charts slow (§26).
 - `scripts/turnguard.js`: plays Chrome's fault on an iPad (the window turns, the page does not) against an app's turn guard.
 - `scripts/touch.js`: swipes, taps and presses with real touch events, on a tablet and a phone: charts, fields, chosen segments, the rail.
 - `scripts/rail.js`: measures the page list in the menu at four sizes and in both appearances: width, open page, contrast, row height.

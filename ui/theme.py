@@ -29,12 +29,13 @@ from __future__ import annotations
 
 import re
 import html
+from functools import lru_cache
 from datetime import date as _date, datetime
 from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.7.1"
+VERSION = "v14.8.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -662,7 +663,7 @@ def apply_default_hover(fig, precision: int = 2) -> None:
 # Streamlit's document-level listener sees them. This makes every pop-up do the
 # same, and only below 768px, where that listener acts. The iframe only hands
 # the listener to the page (so it outlives the iframe) and takes no space; the
-# CSS rule for `sidebar-popover-guard` lifts it out of the layout.
+# CSS rule for `.unseen` lifts it out of the layout.
 _POPOVER_GUARD_JS = (  # no double quotes: it is embedded in one below
     "(function(){if(window.__sidebarPopoverGuard)return;window.__sidebarPopoverGuard=true;"
     "document.body.addEventListener('mousedown',function(e){var t=e.target;"
@@ -681,7 +682,7 @@ _POPOVER_GUARD_JS = (  # no double quotes: it is embedded in one below
     ".forEach(function(e){e.setAttribute('aria-label','Choose files to upload');});},1000);})();"
 )
 _POPOVER_GUARD_HTML = (
-    "<script>/* sidebar-popover-guard */(function(){try{var d=window.parent.document;"
+    "<script>(function(){try{var d=window.parent.document;"
     "if(d.getElementById('sidebar-popover-guard'))return;"
     "var s=d.createElement('script');s.id='sidebar-popover-guard';"
     's.textContent="' + _POPOVER_GUARD_JS + '";'
@@ -689,11 +690,17 @@ _POPOVER_GUARD_HTML = (
 )
 
 
-def _guard_sidebar_popovers() -> None:
-    """Keep the sidebar open while a pop-up drawn from it (a calendar) is used."""
+def unseen(script: str) -> None:
+    """Run ``script`` in the page without taking room: the mark before it lifts both out of the layout."""
     from streamlit.components.v1 import html as _html
 
-    _html(_POPOVER_GUARD_HTML, height=0)
+    st.markdown('<span class="unseen"></span>', unsafe_allow_html=True)
+    _html(script, height=0)
+
+
+def _guard_sidebar_popovers() -> None:
+    """Keep the sidebar open while a pop-up drawn from it (a calendar) is used."""
+    unseen(_POPOVER_GUARD_HTML)
 
 
 # ── Turn guard ───────────────────────────────────────────────────────────────
@@ -779,11 +786,9 @@ def kept_choice(name: str) -> str:
 
 def keep_choice(name: str, value: str) -> None:
     """Keep ``value`` under ``name`` in this browser for a year. Letters, digits, - and _ only."""
-    from streamlit.components.v1 import html as _html
-
     name, value = (re.sub(r"[^A-Za-z0-9_-]", "", str(x)) for x in (name, value))
-    _html("<script>/* sidebar-popover-guard: lifted out of the layout */try{window.parent.document.cookie="
-          f"'{name}={value}; path=/; max-age=31536000; SameSite=Lax';}}catch(e){{}}</script>", height=0)
+    unseen("<script>try{window.parent.document.cookie="
+          f"'{name}={value}; path=/; max-age=31536000; SameSite=Lax';}}catch(e){{}}</script>")
 
 
 def kept_appearance(options: "tuple[str, ...]") -> str:
@@ -904,13 +909,52 @@ _BAND_JS = (  # no double quotes or backslashes: it is embedded in one below
     "x+=F;e=q('.cb-status .chip',c);if(e)x+=e.outerHTML;"
     "e=q('.cb-instrument .sym',c);if(e)x='<span class=pb-sym>'+e.innerHTML+'</span>'+x;"
     "B.classList.toggle('keep',c.classList.contains('keep'));}"
-    "if(w.__x!==x){w.__x=x;w.innerHTML=x;}"
+    "w.classList.toggle('two',x.split('pb-fact').length>2);if(w.__x!==x){w.__x=x;w.innerHTML=x;}"
     "B.classList.toggle('past',past);B.classList.toggle('down',past||(!c&&!!m&&m.scrollTop>400));}"
     "function soon(){if(!due)due=setTimeout(draw,60);}"
     "D.addEventListener('scroll',soon,{capture:true,passive:true});window.addEventListener('resize',soon);"
     "new MutationObserver(function(l){for(var i=0;i<l.length;i++)if(!B||!B.contains(l[i].target)){soon();return;}})"
     ".observe(D.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-expanded']});"
     "draw();})();"
+)
+
+
+# A page is changed in one cut. Streamlit wipes the old page the moment the new one starts, so every change went through an empty screen,
+# with the footer thrown up it and the parts of the new page arriving one by one. The browser holds its last picture (a view
+# transition with no animation) until the new page fills the screen; the menu's mark moves at the press. The same for the appearance.
+# The typefaces are kept in the head: the stylesheet is sent again at each change, and they went with it for a moment.
+_HOLD_JS = (  # no double quotes or backslashes: it is embedded in one below
+    "(function(){if(window.__pageHold)return;window.__pageHold=true;var D=document,H=null;"
+    "function q(s,e){return (e||D).querySelector(s);}function all(s,e){return [].slice.call((e||D).querySelectorAll(s));}"
+    "function tape(){all('.tt-track').forEach(function(t){t.getAnimations().forEach(function(a){if(a.playState==='running')a.startTime=0;});});}"
+    "function fonts(){if(q('[data-kept]'))return;var f='',l;all('style').forEach(function(s){var c=s.textContent;"
+    "(c.match(/@import url[(]'[^']+'[)]/g)||[]).forEach(function(u){l=D.createElement('link');l.rel='stylesheet';l.setAttribute('data-kept','');l.href=u.slice(13,-2);D.head.appendChild(l);});"
+    "f+=(c.match(/@font-face *[{][^}]+[}]/g)||[]).join('');});if(f){l=D.createElement('style');l.setAttribute('data-kept','');l.textContent=f;D.head.appendChild(l);}}fonts();"
+    "D.addEventListener('animationstart',function(e){if(e.target.classList&&e.target.classList.contains('tt-track'))tape();},true);"
+    "function drawn(){var m=q('[data-testid=stMain]'),h=window.innerHeight,low=0,ok=true,old=false;if(!m)return false;"
+    "all('[data-testid=stElementContainer]',m).forEach(function(e){if(q('.app-footer',e))return;var r=e.getBoundingClientRect();"
+    "if(r.height>1&&r.bottom>low)low=r.bottom;if(r.top<h&&r.bottom>0){if(e.getAttribute('data-stale')==='true')old=true;"
+    "if(q('[data-testid=stPlotlyChart]',e)){var g=q('.main-svg',e);if(!g)ok=false;else if(H&&H.inks&&H.inks.get(g)&&H.inks.get(g)===g.style.background)old=true;}}});"
+    "if(q('[data-testid=stMain] [data-testid=stSkeleton]'))ok=false;return {ok:ok,full:low>=h,old:old};}"
+    # The appearance can take two runs, with a pause between them: it is changed when its colours are in and nothing in sight is of the old one.
+    "function paper(){return getComputedStyle(D.documentElement).getPropertyValue('--bg');}"
+    "function tick(){var h=H;if(!h)return;var t=performance.now()-h.t,a=q('[data-testid=stApp]'),s=a?a.getAttribute('data-test-script-state'):'';"
+    "if(s==='running')h.ran=true;if(h.bar&&h.bar!==q('[data-testid=stMain] .command-bar'))h.gone=true;"
+    "if(h.to)h.gone=h.ran&&!!q(h.to);if(s==='running')h.calm=0;else if(!h.calm)h.calm=t;"
+    "var over=h.ran&&s!=='running'&&(h.page?!h.to||h.gone:t-h.calm>400),d=(h.gone||over||(!h.page&&paper()!==h.bg))?drawn():null,go=t>2500||(t>h.max&&(!h.page||(h.gone&&q('[data-testid=stMain] .command-bar'+(h.to?','+h.to:'')))))||(d&&d.ok&&(over||(h.page?h.gone&&d.full&&!(h.to&&d.old):!d.old)));"
+    "if(go){H=null;tape();D.documentElement.classList.remove('held');h.done();}else setTimeout(tick,16);}"
+    "function note(h){h.calm=0;h.bg=paper();h.inks=new Map();if(!h.page)all('[data-testid=stMain] .main-svg').forEach(function(g){h.inks.set(g,g.style.background);});}"
+    "function hold(page,max,to){if(H){H.to=to;H.t=performance.now();H.page=page;H.ran=H.gone=false;H.bar=q('[data-testid=stMain] .command-bar');note(H);return;}"
+    "if(!D.startViewTransition||D.visibilityState!=='visible')return;D.documentElement.classList.add('held');"
+    "var h={page:page,max:max,to:to,t:performance.now(),bar:q('[data-testid=stMain] .command-bar'),done:function(){}};note(h);H=h;"
+    "var v=D.startViewTransition(function(){return new Promise(function(ok){h.done=ok;tick();});}),no=function(){};"
+    "v.ready.catch(no);v.finished.catch(no);v.updateCallbackDone.catch(no);}"
+    "D.addEventListener('click',function(e){if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||!e.target.closest)return;"
+    "var a=e.target.closest('[data-testid=stSidebarNavLink]'),b=e.target.closest('[class*=st-key-][class*=appearance] button,[class*=st-key-][class*=theme] button,.st-key-my_look button'),r=e.target.closest('[class*=st-key-rail_] button');"
+    "if(r){if(!r.closest('[class*=st-key-rail-][class*=-on]'))hold(true,1000,'.st-key-page-'+(r.closest('[class*=st-key-rail_]').className.match(/st-key-rail_([a-z]+)/)||[])[1]);return;}"
+    "if(a){if(a.getAttribute('aria-current')==='page')return;all('[data-testid=stSidebarNavLink][aria-current]').forEach(function(o){o.removeAttribute('aria-current');});"
+    "a.setAttribute('aria-current','page');hold(true,1000);}"
+    "else if(b&&!/Active$/.test(b.getAttribute('data-testid')||''))hold(false,2500);},true);})();"
 )
 
 
@@ -933,16 +977,18 @@ def one_stays(key: str, start, then=None):
 
 def _page_guards(theme: str) -> None:
     """What every page carries: the sidebar pop-up guard, the turn guard and the kept appearance."""
-    from streamlit.components.v1 import html as _html
-
     _guard_sidebar_popovers()
-    _html(
-        "<script>/* sidebar-popover-guard: lifted out of the layout */(function(){try{var d=window.parent.document;"
+    unseen(
+        "<script>(function(){try{var d=window.parent.document;"
         "if(d.getElementById('turn-guard'))return;var s=d.createElement('script');s.id='turn-guard';"
-        's.textContent="' + _TURN_GUARD_JS + _TOUCH_GUARD_JS + _BAND_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
-        height=0,
-    )
+        's.textContent="' + _TURN_GUARD_JS + _TOUCH_GUARD_JS + _BAND_JS + _HOLD_JS + '";d.head.appendChild(s);}catch(e){}})();</script>')
     keep_choice(_KEPT_APPEARANCE, "Paper" if theme == "light" else "Slate")
+
+
+@lru_cache(maxsize=4)
+def _lean(css: str) -> str:
+    """The stylesheet without its notes, which were near half of it: the browser reads it again at each page."""
+    return re.sub(r"\s*\n\s*", "\n", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
 
 
 def inject_css(theme: str = "dark") -> None:
@@ -970,7 +1016,7 @@ def inject_css(theme: str = "dark") -> None:
     if theme == "light":
         css += LIGHT_TOKENS
 
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{_lean(css)}</style>", unsafe_allow_html=True)
     _page_guards(theme)
 
 

@@ -1586,13 +1586,18 @@ def _render_footer() -> None:
 # AUDIT_DIRECTIVES.md C5.2); _render_results calls _render_footer() instead.
 
 
+def _choose_appearance() -> None:
+    """Runs before the page does, so the press draws it once. Stored after the control was read, it was drawn twice."""
+    st.session_state[_THEME_CHOICE] = st.session_state["theme_mode"]
+
+
 def _render_appearance_control() -> None:
     """The theme switch, pinned to the foot of the rail by CSS."""
     with st.container(key="appearance"):
         st.markdown('<div class="sidebar-title">Appearance</div>', unsafe_allow_html=True)
         _mode = st.segmented_control(
             "Appearance", list(APPEARANCES), key="theme_mode",
-            on_change=one_stays("theme_mode", theme_choice()), label_visibility="collapsed",
+            on_change=one_stays("theme_mode", theme_choice(), _choose_appearance), label_visibility="collapsed",
             help="Slate — dark, for working. Paper — light, for reading and print.",
         )
         # Mirror the widget into the DURABLE key and rerun, so the stylesheet

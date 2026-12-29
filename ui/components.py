@@ -270,7 +270,7 @@ def render_panel_header(
         right += render_chip(chip[0], chip[1], as_html=True) or ""
     st.markdown(
         f'<div class="panel-hdr"><div class="ph-left">{left}</div>'
-        f'<div class="ph-right">{right}</div></div>',
+        f'<div class="ph-right{" on" if right else ""}">{right}</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -453,7 +453,7 @@ def _figure(value) -> str:
     """A card's value, with its longest word's length: theme.css sets the row smaller when that would not fit."""
     text = str(value)
     longest = min(20, max((len(word) for word in text.split(" ")), default=0))
-    return f'<h2 data-n="{longest}"><span>{html_mod.escape(text)}</span></h2>'
+    return f'<h2 class="n{longest}" data-n="{longest}"><span>{html_mod.escape(text)}</span></h2>'
 
 
 def render_metric_card(
@@ -655,7 +655,7 @@ def render_top_bar(
     )
     chip_html = render_chip(status_label, status_tone, as_html=True) if status_label else ""
     status_html = f'<div class="cb-status">{chip_html}</div>' if chip_html else ""
-    facts_html = f'<div class="cb-facts">{meta_html}</div>' if meta_html else ""
+    facts_html = f'<div class="cb-facts of{meta_html.count("cb-meta")}">{meta_html}</div>' if meta_html else ""
     open_cls = " open" if open_strip else ""
     st.markdown(
         f'<div class="command-bar{open_cls}{" keep" * band_keep}"><div class="cb-in">'
@@ -1402,9 +1402,9 @@ def render_ticker(frame, max_items: int = 24, seconds_per_item: float = 3.6) -> 
     st.markdown(
         f'<div class="ticker" role="marquee" tabindex="0" aria-label="Closing prices and the day\'s change '
         f'for this universe. Focus or hover to pause.">'
+        f'<details class="tt-hold"><summary aria-label="Pause the tape" title="Pause the tape"></summary></details>'
         f'<div class="tt-track" style="--tt-duration:{duration:.0f}s">{run}'
         f'<span class="tt-copy" aria-hidden="true">{run}</span></div>'
-        f'<details class="tt-hold"><summary aria-label="Pause the tape" title="Pause the tape"></summary></details>'
         f'</div>',
         unsafe_allow_html=True,
     )

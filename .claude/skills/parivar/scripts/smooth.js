@@ -1,0 +1,13 @@
+// smooth.js <port> [name]: films every page change and an appearance change, as the browser paints them. Then: smooth.py <name>
+const {chromium}=require('playwright');const {execFileSync}=require('child_process');const fs=require('fs');const [,,port,app='app']=process.argv;(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1194,height:834}});const p=await c.newPage();const errs=new Set();p.on('pageerror',e=>errs.add(String(e).slice(0,140)));
+const idle=async(n=300)=>{for(let q=0,i=0;i<n&&q<4;i++){await p.waitForTimeout(120);q=await p.evaluate(()=>document.querySelector('[data-testid=stApp]').getAttribute('data-test-script-state')!=='notRunning'||!!document.querySelector('[data-testid=stSkeleton]'))?0:q+1}};
+await p.goto('http://localhost:'+port);await p.waitForSelector('.command-bar,[data-testid=stSidebar] [data-testid^="stBaseButton-primary"]',{state:'attached',timeout:60000});await idle();
+if(!await p.locator('.command-bar').count()){await p.locator('[data-testid=stSidebar] [data-testid^="stBaseButton-primary"]').first().evaluate(e=>e.click());await p.waitForSelector('.command-bar',{timeout:200000});await idle()}
+await p.evaluate(()=>{const s=document.createElement('style');s.textContent='.tt-track{visibility:hidden}';document.head.append(s)});
+const s=await c.newCDPSession(p);let F=[];s.on('Page.screencastFrame',async f=>{F.push([f.metadata.timestamp*1000,f.data]);await s.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{})});
+const dir=`film/${app}`;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+const film=async(n,act)=>{F=[];await s.send('Page.startScreencast',{format:'jpeg',quality:50,maxWidth:597,maxHeight:417,everyNthFrame:1});await p.waitForTimeout(150);const t0=Date.now();await act();await p.waitForTimeout(400);await idle(80);await p.waitForTimeout(500);await s.send('Page.stopScreencast');F.forEach(([t,d],i)=>fs.writeFileSync(`${dir}/${n}-${String(i).padStart(3,'0')}-${Math.round(t-t0)}.jpg`,Buffer.from(d,'base64')))};
+const n=await p.locator('[data-testid=stSidebarNavLink]').count();const max=+process.env.MAX||9;
+for(let i=1;i<=Math.min(n,max);i++){const k=i%n;await film('p'+k,()=>p.locator('[data-testid=stSidebarNavLink]').nth(k).evaluate(e=>e.click()));}
+await p.evaluate(()=>document.querySelector('[data-testid=stMain]').scrollTo(0,500));await p.waitForTimeout(300);await film('theme',()=>p.locator('[class*=st-key-appearance] button:has-text("SLATE")').first().evaluate(e=>e.click()));
+console.log(app,'errors',[...errs]);await b.close()})().catch(e=>{console.log(app,'FAIL',String(e).slice(0,200));process.exit(1)})

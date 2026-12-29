@@ -95,10 +95,9 @@ contrast until its carry; don't mix the two in one app.
 - **A notice wears its level**: a warning state never uses the calm info colour. Alerts are red, amber,
   blue and green by kind, in the family's type *(shared)*. Streamlit has no `kind` attribute to select on:
   the kind sits on an inner element.
-- **Streamlit's base theme is static dark** for every viewer. Anything the CSS does not name is drawn for
-  a dark page and vanishes, or goes black, on Paper. Any widget new to an app gets checked on Paper first:
-  the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders,
-  uploader text, tooltips and carets have all failed this way.
+- **Streamlit's base theme is static, and light** (Paper's colours, since 29 Dec 2026): Paper leads, and a dark base flashed black before the
+  first page. Anything the CSS does not name is drawn for a light page, and is wrong on **Slate**. Any widget new to an app gets checked on both:
+  the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders, uploader text, tooltips and carets have all failed.
 - `config.toml` has one `[theme]` section only. Adding `[theme.light]` or `[theme.dark]` makes native
   widgets follow the viewer's operating system.
 
@@ -956,3 +955,36 @@ The one exception is the line under a page's title, which is the answer (§14).
   `band.js` prints that space as `ends`.
 - **A rule put between a selector and its comma-joined rest breaks both.** Pragyam's » was near-white on Paper for that. Never insert after a line
   that ends in a comma.
+
+## 26. Smooth
+
+The owner, 29 Dec 2026: smooth, "no funny or gimmicky transitions but professional institutional feel". So nothing fades, slides or grows. One whole
+picture gives way to the next. Shared code: `_HOLD_JS`, `unseen()` and `_lean()` in `ui/theme.py`, and "ONE CUT BETWEEN PAGES" in `ui/theme.css`.
+
+- **A page changes in one cut.** Streamlit wipes the old page before the new one comes: an empty screen, the footer thrown up it, then the parts one by
+  one. `_HOLD_JS` keeps the old picture (a view transition with no animation) until the new page fills the screen. After one second it shows what there is,
+  but never an empty page; after 2.5 it always lets go. Pressing the open page holds nothing.
+- **The menu's mark moves at the press.** That is the answer to the finger; the page follows.
+- **It knows a link by its element.** Links that are buttons (Samhita's ledger) are named in it, with the key of the page to wait for. An app or a mode with
+  guards of its own must be given the script: the ledger was found without it only by filming it signed in.
+- **An appearance press draws the page once.** The choice is stored in the switch's callback, before the run. Stored where the switch is read, near
+  the end, it drew the page twice, first in the old colours. The same goes for any control that changes what stands above it.
+- **Nothing is washed out while it works.** Streamlit fades what is stale to a third and back. It stays as it is. Work past 600ms is said by one still
+  line at the top edge; work of seconds has its progress card.
+- **A script's frame is not a part of the page.** `unseen()` lifts it out of the column, or it leaves a gap that comes and goes.
+- **Fonts stay in the head** and the tape keeps its place, or both start again at each page.
+- **The stylesheet goes without its notes** (`_lean`; near half of it), and `enableWebsocketCompression = true`. Keep the notes in the file: tests and Swing read them.
+
+**`:has()` can make every chart slow.** Plotly measures each label, and the browser re-reads the page for each if a rule makes it. Dear, 15 to 32ms a label:
+inside `:has(…)` an `[attribute]`, `*`, `:nth-`, `:first-`, `:last-`, `:only-`, `:empty`, `+` or `~`; and any `:has()` on `stMainBlockContainer`. Free: classes, tags,
+`>`, `:not(.class)`, `:checked`. Streamlit's elements carry their names as classes too (`.stColumn`, `.stButton`, `.stTextInput`), but not
+`stLayoutWrapper`, `stMarkdownContainer`, `stSidebarContent` or `stWidgetLabel`. Better still, let Python write the class (`of3`, `n12`, `on`). A test holds this.
+
+**A test reads the page, not the stylesheet.** `"deleted" in page_text` passed for months on a word in a CSS note, and `"hero-card" in …` on the rule for
+one. Look for `class="hero-card`, or a sentence only the page says.
+
+**Measure it**
+- `node scripts/smooth.js <port> <name>`, then `python scripts/smooth.py <name>`: films every page change and the appearance. Right: one picture, 0ms blank.
+- `node scripts/presses.js <port>`: five quick presses, the open page, Back, two things at once, a phone. `node scripts/labels.js <port>`: what a label costs and which rule is guilty.
+- **One app at a time.** An appearance change read 3.7 seconds with other apps running, and 0.7 alone. Film main the same way, the same hour, before claiming a gain.
+- **One cut has a price:** the page is complete when it comes, and up to 0.4 seconds after its first parts used to. Look at both times.
