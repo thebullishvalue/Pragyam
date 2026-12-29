@@ -3304,13 +3304,13 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
     .metric-tooltip-text { min-width: min(220px, calc(100vw - 48px)); max-width: calc(100vw - 48px); }
 }
 
+/* The family's square: a button's own 16px sides made it 58px wide, over the end of the name. */
+[data-testid="stSidebarCollapseButton"] button { padding: 8px !important; min-height: 44px !important; }
 /* Streamlit's icons are a FONT now, not an SVG, so the chevron rules that
    coloured `svg` never reached them: the » that opens a collapsed rail (the
    only way to the navigation on a phone or tablet) and a help mark's ⓘ were
    the native near-white — invisible on Paper. */
 [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
-/* The family's square: a button's own 16px sides made it 58px wide, over the end of the name. */
-[data-testid="stSidebarCollapseButton"] button { padding: 8px !important; min-height: 44px !important; }
 [data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
 [data-testid="stSidebarHeader"] [data-testid="stIconMaterial"] { color: var(--ink-tertiary) !important; }
 [data-testid="stExpandSidebarButton"]:hover [data-testid="stIconMaterial"],
@@ -4162,3 +4162,43 @@ html, body, .stApp :is(button, a, label, input, summary, [role="button"], [role=
 }
 @media print {
     [class*="st-key-actions-"], }
+
+/* ── THE BAND OVER THE PAGE ───────────────────────────────────────────────
+   With the menu folded: the page's name beside the menu's button, and, once the bar at the head of the page is out of sight, that bar's
+   figure and status with a way back up (ui/theme.py, _BAND_JS). With the menu open there is no band: the menu marks the page. */
+.page-band { display: none; }
+@media screen {
+    .page-band.on {
+        position: fixed; top: 0; left: 56px; right: 0; height: 51px; z-index: 999990; box-sizing: border-box;
+        display: flex; align-items: center; gap: var(--s4); padding: 0 var(--s2) 0 0; pointer-events: none;
+        font-family: var(--sans); color: var(--ink);
+    }
+    .page-band .pb-page { flex: 0 1 auto; min-width: 0; font-size: var(--fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .page-band .pb-now { flex: 0 1000 auto; min-width: 0; display: flex; align-items: center; gap: var(--s3); margin-left: auto; white-space: nowrap; visibility: hidden; opacity: 0; transition: opacity 140ms ease; }
+    .page-band .pb-sym { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--ink-secondary); }
+    .page-band .pb-now > :not(.pb-sym) { flex: none; }
+    .page-band .pb-date { font-size: var(--fs-xs); font-weight: 600; }
+    .page-band .cb-quote { display: flex; align-items: baseline; gap: var(--s2); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .page-band .px { font-size: var(--fs-sm); font-weight: 600; }
+    .page-band .chg { font-size: var(--fs-xs); font-weight: 700; color: var(--ink-tertiary); }
+    .page-band .chg.up { color: var(--long); }
+    .page-band .chg.down { color: var(--short); }
+    .page-band .pb-up {
+        flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border: 0;
+        border-radius: var(--r-md); color: var(--ink-tertiary); cursor: pointer; visibility: hidden; touch-action: manipulation;
+    }
+    .page-band .pb-up svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .page-band .pb-up:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+    .page-band.past .pb-now { visibility: visible; opacity: 1; }
+    .page-band.down .pb-up { visibility: visible; pointer-events: auto; }
+}
+@media (hover: hover) { .page-band .pb-up:hover { color: var(--ink); background: var(--surface-2); } }
+/* On a phone the name, the figure and its move; a status only when it warns, and then in the figure's place. */
+@media (max-width: 640px) {
+    .page-band.on { gap: var(--s3); padding-right: 0; }
+    .page-band .pb-now { flex: none; }
+    .page-band .pb-sym, .page-band .chip:not(.chip-warning, .chip-danger), .page-band .pb-now:has(.chip-warning, .chip-danger) :is(.cb-quote, .pb-date) { display: none; }
+    .page-band .chip { font-family: var(--sans); letter-spacing: 0; text-transform: none; }
+}
+@media (max-width: 370px) { .page-band .chg { display: none; } }
+@media (prefers-reduced-motion: reduce) { .page-band .pb-now { transition: none; } }

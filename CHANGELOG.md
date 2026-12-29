@@ -540,6 +540,14 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.7.0] - 2026-12-29
+### Added
+- **The band at the top says where you are.** With the sidebar folded it was empty. It gives the page's name, and once the
+  summary bar has scrolled away it shows the universe, the date and the style,
+  with a button back to the top. On a phone it keeps to what fits; a warning goes first.
+### Fixed
+- **The » that opens the sidebar can be seen on Paper.** It was drawn nearly white.
+
 ## [14.6.1] - 2026-12-29
 ### Fixed
 - **The name at the top of the sidebar has one shape in every app of the family:** the name, then one line under it. That

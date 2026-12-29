@@ -34,7 +34,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.6.1"
+VERSION = "v14.7.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -876,6 +876,41 @@ _TOUCH_GUARD_JS = (  # no double quotes: it is embedded in one below
 )
 
 
+# ── The band over the page ───────────────────────────────────────────────────────
+# With the menu folded, its button has a band of its own, and the band was empty: scrolled down, nothing on the screen said which page
+# this was, at what price, or how fresh. The band names the page. Once the bar at the head of the page has gone under it, it shows that
+# bar's own figure (where it has none, its date) and status, and a way back up. It copies what is drawn, so it cannot say anything the page does not.
+_BAND_JS = (  # no double quotes or backslashes: it is embedded in one below
+    "(function(){if(window.__pageBand)return;window.__pageBand=true;var D=document,B=null,due=0;"
+    "function q(s,e){return (e||D).querySelector(s);}"
+    "function make(){B=D.createElement('div');B.className='page-band';"
+    "B.innerHTML=`<span class='pb-page'></span><span class='pb-now'></span><button type='button' class='pb-up'>"
+    "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/></svg></button>`;"
+    "q('.pb-up',B).setAttribute('aria-label','Back to the top');"
+    "q('.pb-up',B).addEventListener('click',function(){var m=q('[data-testid=stMain]'),"
+    "s=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(m)m.scrollTo({top:0,behavior:s?'auto':'smooth'});});"
+    "D.body.appendChild(B);}"
+    "function page(){var a=q('[data-testid=stSidebarNavLink][aria-current=page]'),s=a&&a.querySelectorAll('span,p'),i;"
+    "for(i=s?s.length-1:-1;i>=0;i--)if(!s[i].closest('[data-testid=stIconMaterial]')&&s[i].textContent.trim())"
+    "return s[i].textContent.trim();var m=q('.nav-brand .mark');return m&&q('[data-testid=stMain] .command-bar')?m.textContent.trim():'';}"
+    "function draw(){due=0;if(!B||!B.isConnected)make();var on=!!q('[data-testid=stExpandSidebarButton]')&&!q('.st-key-head,.st-key-gate'),"
+    "c=q('[data-testid=stMain] .command-bar'),h=q('[data-testid=stHeader]'),n=page(),t=q('.pb-page',B),w=q('.pb-now',B),x='',i,e;"
+    "B.classList.toggle('on',on&&!!n);if(!on)return;if(t.textContent!==n)t.textContent=n;"
+    "var past=!!c&&c.getBoundingClientRect().bottom<=h.getBoundingClientRect().bottom+1,m=q('[data-testid=stMain]');"
+    "if(c){var P=['.cb-quote','.cb-status .chip'];for(i=0;i<2;i++){e=q(P[i],c);if(e)x+=e.outerHTML;}"
+    "if(!q('.cb-quote',c)){var K=c.querySelectorAll('.cb-meta');for(i=0;i<K.length;i++)if(/^(as of|date|to)$/i.test(q('.k',K[i]).textContent)){"
+    "x='<span class=pb-date>'+q('.v',K[i]).innerHTML+'</span>'+x;break;}}"
+    "e=q('.cb-instrument .sym',c);if(e)x='<span class=pb-sym>'+e.innerHTML+'</span>'+x;}"
+    "if(w.__x!==x){w.__x=x;w.innerHTML=x;}"
+    "B.classList.toggle('past',past);B.classList.toggle('down',past||(!c&&!!m&&m.scrollTop>400));}"
+    "function soon(){if(!due)due=setTimeout(draw,60);}"
+    "D.addEventListener('scroll',soon,{capture:true,passive:true});window.addEventListener('resize',soon);"
+    "new MutationObserver(function(l){for(var i=0;i<l.length;i++)if(!B||!B.contains(l[i].target)){soon();return;}})"
+    ".observe(D.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-current','aria-expanded']});"
+    "draw();})();"
+)
+
+
 def one_stays(key: str, start, then=None):
     """For a segmented control, as its ``on_change`` and in place of its ``default``: the lit segment pressed again stays lit.
     Streamlit gives None for that press, so none was marked and the page fell back to the first choice. With a ``default``
@@ -901,7 +936,7 @@ def _page_guards(theme: str) -> None:
     _html(
         "<script>/* sidebar-popover-guard: lifted out of the layout */(function(){try{var d=window.parent.document;"
         "if(d.getElementById('turn-guard'))return;var s=d.createElement('script');s.id='turn-guard';"
-        's.textContent="' + _TURN_GUARD_JS + _TOUCH_GUARD_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
+        's.textContent="' + _TURN_GUARD_JS + _TOUCH_GUARD_JS + _BAND_JS + '";d.head.appendChild(s);}catch(e){}})();</script>',
         height=0,
     )
     keep_choice(_KEPT_APPEARANCE, "Paper" if theme == "light" else "Slate")

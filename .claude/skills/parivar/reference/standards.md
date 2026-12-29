@@ -943,3 +943,10 @@ The one exception is the line under a page's title, which is the answer (§14).
   breaks: the name's own script, then what the app is. Where the rail is 200px, the script alone. At least 12px clear of the « button,
   whose glyph is centred. One rule, in `ui/theme.css`; no app overrides it. `rail.js` reports a break as `name-over-rail`. The small
   capitals stay for labels: a phrase in them is a third wider and did not fit. Keep a tagline under 30 characters.
+- **The band over the page is used.** It is there only while the menu is folded (`_BAND_JS` in `ui/theme.py`, one copy, the same in every app).
+  At the top of a page: the page's name alone. Once the summary bar has gone under it: that bar's own figure (with none, its date) and
+  status, and a 44px button back to the top. It copies what the bar draws and computes nothing. On a phone: name and figure; a warning
+  takes the figure's place. Before a run, on a sign-in page and in Samhita's ledger, which has a band of its own, it says nothing.
+  `band.js <port>` walks every page at four widths.
+- **A rule put between a selector and its comma-joined rest breaks both.** Pragyam's » was near-white on Paper for that. Never insert after a line
+  that ends in a comma.
