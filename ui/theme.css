@@ -1185,9 +1185,6 @@
     border-bottom: 1px solid var(--line);
     overflow: hidden;
 }
-[data-testid="stSidebar"] .nav-brand .tagline {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 /* The collapse/expand chevrons are Streamlit's, drawn from its static theme —
    near-invisible against Paper. Both the in-rail « and the page-level » that
    appears once the rail is closed. */
@@ -3235,15 +3232,17 @@ input::placeholder, textarea::placeholder { color: var(--ink-quaternary) !import
 
 /* The rail kept 10px at each side for a scrollbar, and its head stopped short of both edges. */
 [data-testid="stSidebarContent"] { scrollbar-gutter: auto !important; }
-/* The rail's tagline was one line with an ellipsis and lost its last word at
-   every width ("… PORTFOLIO LE…"). The 64px brand band holds two lines. */
+/* The rail's tagline is one line, in plain words: the name's own script, then what the app is. In spaced capitals it broke in two in
+   most of the family and ran up to the « button. On the narrow rail no app's words fit, so the name's own script stands alone there. */
+[data-testid="stSidebar"] .nav-brand { padding-right: 62px; container-type: inline-size; }
+[data-testid="stSidebar"] .nav-brand .mark { font-size: var(--fs-md); line-height: 20px; letter-spacing: 0.1em; white-space: nowrap; }
 [data-testid="stSidebar"] .nav-brand .tagline {
-    white-space: normal !important; overflow: visible !important;
-    text-overflow: clip !important; line-height: 1.25;
-    letter-spacing: 0.04em; margin-top: 1px;
+    margin-top: 2px; font-family: var(--sans); font-size: var(--fs-3xs); line-height: 18px; letter-spacing: 0;
+    text-transform: none; white-space: nowrap; color: var(--ink-tertiary);
 }
-[data-testid="stSidebar"] .nav-brand .mark { line-height: 1.2; }
-[data-testid="stSidebar"] .nav-brand .tagline span { display: inline; }   /* it wraps at any word: whole phrases took a third line, and the name was cut */
+@container (max-width: 160px) { [data-testid="stSidebar"] .nav-brand .tagline .what { display: none; } }
+/* The « is an 18px glyph in a 24px box, and stood at its left: off the middle of its button. */
+[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"] { justify-content: center; }
 /* Page names in the rail were cut with an ellipsis on the 200px iPad rail
    ("Record Transac…", "Configurat…"). They wrap instead. */
 [data-testid="stSidebarNavLink"] { height: auto !important; }
@@ -4073,8 +4072,6 @@ html, body { max-width: 100%; overflow-x: clip; }
     }
     /* Streamlit hides the rail's close button until a mouse passes over the rail: the first tap on it did nothing. */
     [data-testid="stSidebar"][aria-expanded="true"] [data-testid="stSidebarCollapseButton"] { visibility: visible !important; }
-    [data-testid="stSidebar"] .nav-brand { padding-right: 58px; }
-    [data-testid="stSidebar"] .nav-brand .tagline { letter-spacing: 0; }
     [data-testid="stExpandSidebarButton"] { width: 44px !important; height: 44px !important; min-width: 44px !important; }
 }
 /* Two quick taps are two taps, not the browser's double-tap, which could withhold the second. A pinch still enlarges. */

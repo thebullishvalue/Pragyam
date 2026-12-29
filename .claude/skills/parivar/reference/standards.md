@@ -939,3 +939,7 @@ The one exception is the line under a page's title, which is the answer (§14).
 - **Read an app's own rules before moving a line.** Samhita asks for one quiet line where something changes the figures shown, with its cure beside it. That is not a loose line.
 - **Counting from a list: write 1.** "1 lines", "6 lost" of what, "3 differ". Read each count at 0, 1 and 2, and give it its noun.
 - **A clean sweep of the wrong address is no sweep.** Renamed tabs sent three pages to their first tab. Compare the address asked for with the one shown.
+- **The name over the sidebar is two lines in every app.** The name (16px, 700, 0.1em), then one line of 12px Inter in plain case that never
+  breaks: the name's own script, then what the app is. Where the rail is 200px, the script alone. At least 12px clear of the « button,
+  whose glyph is centred. One rule, in `ui/theme.css`; no app overrides it. `rail.js` reports a break as `name-over-rail`. The small
+  capitals stay for labels: a phrase in them is a third wider and did not fit. Keep a tagline under 30 characters.
