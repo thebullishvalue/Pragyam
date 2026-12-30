@@ -71,7 +71,7 @@ AFTER THE RUN (decides nothing)
       with Indian funds alone 17.8 against 17.0.
     · Bought once and held 12 months: ahead of every live style from 58 % of exam starts and 54 % of ETF starts, but in
       the study behind HRP by 0.6. Held 24 or 36 months it is level with Trend Reversal: 47 v 47, 81 v 83 in the exam.
-READING. A steady small lead of 1-1.5 points a year with a smaller fall, not proven: a lead this size needs far more than
+READING. A steady small lead of 1-1.5 points a year with a smaller fall, not proven: a lead this size needs far over
     20 years to be told from chance. It is a style to re-form monthly (turnover 1.25 a year against ERC's 0.32).
 
 Run:   python research/twin_engine.py fetch · build · study · exam
