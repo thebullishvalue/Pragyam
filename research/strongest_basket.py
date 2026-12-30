@@ -79,11 +79,14 @@ def frontier(bars: np.ndarray, n: int, cap: float) -> np.ndarray:
     return np.array([TS.keep_n(w, n, cap) for w in GF.frontier(m / np.abs(m).mean(), S, cap)])
 
 
-def polish(bars: np.ndarray, start: np.ndarray, cap: float) -> np.ndarray:
-    """T raised with the crossing held as two linear constraints (SLSQP), which moves between pairs cannot follow."""
+def polish(bars: np.ndarray, start: np.ndarray, cap: float, up: bool = False) -> np.ndarray:
+    """T raised with the crossing (down, or up) held as two linear constraints (SLSQP), which moves between pairs
+    cannot follow."""
     last, n, H = bars[3][-1], bars.shape[2], TS.H
     c = bars[3] / last
     now, was = (c[-1] - c[-1 - H]) * 100, (c[-2] - c[-2 - H]) * 100
+    if up:
+        now, was = -now, -was
 
     def T(W):
         return PB.read(TS.candles(bars, np.atleast_2d(W) / last))["T"]
