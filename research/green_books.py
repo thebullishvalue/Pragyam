@@ -45,6 +45,29 @@ SYNTHETIC CHECK (2026-12-30, before the run; three sets of four invented univers
 pragyam_engine.run on 30 books to 1e-15. Noise: no rule passed in any set, green minus the rest −0.01 % at 63 sessions.
 Planted year-long drifts: every rule passed in every set, green ahead in 12 universes of 12.
 
+RESULT (run once 2026-12-30) — NO RULE PASSES (bar t 2.39)
+    %/yr over the best live style     ETF     NSE   NIFTY     DOW      t   t against EW   t against ALL
+        AVG                         -1.32   -1.77   -2.27   -0.88  -1.06          -0.78           -1.37
+        STRONG                      -1.87   -1.56   -0.87   -0.36  -0.60          +0.49           +0.26
+        CALM                        -1.68   -3.94   -3.81   -2.49  -1.35          -1.22           -1.43
+        SHARPE                      -1.87   -0.36   -2.47   -0.83  -0.64          +0.07           -0.10
+        NEAR                        -1.58   -3.43   -2.84   -0.71  -1.19          -1.06           -1.56
+        NAMES                       -1.87   -0.30   -8.22   -3.60  -1.53          -1.63           -1.85
+    All 24 cells are below the best live style. On the ETF book all six are below Equal Weight too (13.47 %; the six
+    12.42-12.97), at 1 to 6 times the book a year in turnover against 0.24.
+    TEST A, green minus the rest of the same date: ETF +0.06 / +0.07 / +0.10 % over 21 / 63 / 252 sessions (t 0.74,
+    0.35, 0.34); NSE +0.22 / +0.55 / +0.86 (2.29, 1.96, 1.71); NIFTY +0.05 / +0.09 / +0.57 (0.71, 0.68, 1.66); DOW
+    -0.01 / -0.12 / +0.50 (-0.20, -1.23, 1.61). Nothing before costs but a little on NSE stocks, where turnover of 4.5
+    to 10 times the book a year costs more than it gives.
+    HOW OFTEN THERE IS ONE. No green book among 3,000 on 31 % of ETF dates (NSE 19, NIFTY 15, DOW 21), and every book
+    green on 19 % (0, 9, 8). Books of one universe share its trend: the colour is mostly the market's, not the choice.
+    ON 1 DEC 2026, ETF: 5 of 3,000. Cash until green, instead of Equal Weight: the ETF book's five search rules fall
+    to 6.9-7.2 % a year, drawdowns -16 to -21 against -28.
+
+READING. The search works and finds green books when the market is up; they do not go on to earn more than the books it
+turned down. Do not ship it as a style expected to earn more. EW's 5.41 % on NSE is this window (from 2018-03, the
+small-cap fall); the monthly series equals regime_select2.py's to the last digit.
+
 Run:   python research/green_books.py check | synthetic | run
 """
 from __future__ import annotations

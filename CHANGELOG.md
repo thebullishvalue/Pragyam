@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — searching the combinations for a book whose own trend and ladder tapes are green: no gain
+No change to the app. `research/green_books.py`, pre-registered and run once.
+- **Test:** 3,000 combinations of the universe on each month's first session, each read as one instrument on Anumaan's
+  two tapes; green is trend above +0.5σ and ladder at or above zero. Five ways to pick among the green books, and a
+  sixth that holds only names green on both. Four universes: the ETF index book, 200 NSE stocks, Nifty 50, Dow 30.
+- **Result:** none passes. All six are behind the best live style on all four universes. On the ETF book they earned
+  12.4-13.0% a year against Equal Weight's 13.5 and ERC's 14.3, with at least four times Equal Weight's trading.
+- **Green against not green, same day:** next to no difference (ETF +0.06% over the next month). NSE stocks showed a
+  little (+0.22%, t 2.3), less than the extra trading costs.
+- **Often there is no such book:** none on 31% of ETF dates. Combinations of one universe rise and fall together, so
+  the colour mostly says how the market has been.
+- **Cash until green:** the ETF drawdown fell from −28% to between −16 and −21%, and the return to about 7% a year.
+
 ### 🔬 Research — picking the style from the composite score's history, Trend Reversal included: no
 No change to the app. `research/regime_select2.py`, pre-registered and run once. It closes the two gaps left by the
 6 December study: Trend Reversal in the pool, and the score's history rather than one reading.
