@@ -40,6 +40,20 @@ CHECKS (before the run). `read` and the signal equal Sanket's own ledger.compute
 dates of the ETF and Dow histories the separate optimiser found a P basket on 18; the solver found 17 of them, and the
 one missed has a highest T of 1.005.
 
+RESULTS (2026-12-30, run once)
+══════════════════════════════════════════════════════════════════════════════════
+A P basket exists in 26 % of ETF months, 84 % NSE, 80 % Nifty, 64 % Dow. NOTHING PASSED.
+SIGNAL, over the equally weighted universe before costs, 10 / 21 / 63 sessions: P −0.05 / −0.09 / −0.23 % (t −0.6,
+    −0.7, −1.0); GREEN DIP −0.09 / −0.15 / −0.19 % (t −1.2, −1.3, −0.9).
+STYLE, CAGR against the best live style: P: ETF −1.6, NSE −13.5, Nifty −4.4, Dow +0.8 points a year, t −1.3;
+    GREEN DIP −1.5, −14.5, −5.5, +0.1, t −2.1.
+CONTROL. The same strong trend without the dip (READY) was no worse at any horizon: P minus READY −0.11 / −0.02 /
+    −0.31 % (t −1.4, −0.2, −1.4). The crossing adds nothing to a basket.
+The expectation (small and positive) was wrong in sign. Sanket's P edge is a stock's; a solver that must place a sum of
+holdings just under zero today picks weights for the arithmetic of that day, and the holdings need not be P stocks.
+LIVE ETFs. Strict P on 62 of 370 sessions from July 2025, the last on 9 September 2026 and none from October; GREEN DIP
+on 13 of 60 from October. All 77 baskets agree with Sanket's own ledger.
+
 Run:   python research/pullback_basket.py scan ETF NSE NIFTY DOW · report
 """
 from __future__ import annotations

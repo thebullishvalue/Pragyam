@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — baskets solved to fire Sanket's P (strong trend, short dip): no edge
+No change to the app. `research/pullback_basket.py`, pre-registered and run once; it uses the solver in
+`research/tape_solver.py`, which finds the quantities and builds the sum's candles as the Anumaan terminal does.
+- **The state:** the basket as one instrument has its trend tape at 1 or more while the surprise column crosses below
+  zero. All 77 baskets solved for the live ETFs agree with Sanket's own ledger.
+- **Result:** over 10, 21 and 63 sessions P baskets were 0.05%, 0.09% and 0.23% behind the equally weighted universe.
+  As a style P trailed the best live style on ETF, NSE and Nifty and led by 0.8 points a year on Dow.
+- **The dip adds nothing:** the same strong trend without it did no worse.
+
 ### 🔬 Research — a quiet book starting to move (six tape states together): no edge
 No change to the app. `research/quiet_start.py`, pre-registered and run once.
 - **The state:** ladder inside, trend flat, above the 50-day average, histogram above zero, risk momentum rising, risk
