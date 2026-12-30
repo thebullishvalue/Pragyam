@@ -30,6 +30,26 @@ Anumaan's header records that daily closes BELOW the session VWAP had the higher
 ORDER. unfiltered reproduces green_frontier.py's months exactly, VWAP against a plain loop → commit → run once → record.
 EXPECTATION, stated now: SMA_50 changes little, since a book with both tapes green is nearly always above it. No pass.
 
+CHECKS (before the run). Unfiltered books equal green_frontier.py's on the last 25 dates of each universe; VWAP equals
+a plain loop. The return test is green_frontier.py's, whose synthetic check stands; it was not repeated here.
+
+RESULT (run once 2026-12-30) — NO FILTER PASSES, AND NONE HELPS
+    CAGR            ETF     NSE   NIFTY     DOW   minus SYSTEM, pooled t (bar 2.33)
+      SYSTEM      14.01   16.31   18.31   18.04
+      VWAP_W      13.92   16.39   17.70   17.17   -1.63
+      VWAP_50     14.09   15.80   18.34   18.04   -0.52
+      SMA_50      14.02   15.80   18.31   18.04   -1.04
+      VWAP_W+SMA  13.97   16.39   17.70   17.17   -1.61
+      VWAP_50+SMA 14.11   15.80   18.34   18.04   -0.47
+      best live   15.10   16.32   20.15   18.18
+    THE 50-SESSION LINES ARE ALREADY IN THE TAPES. Of green books, 97 / 98 / 99 / 100 % are above the 50-day mean and
+    97 / 98 / 99 / 100 % above the 50-session VWAP. The filters alter 0-3 % of dates.
+    THE WEEK'S VWAP does bind: 84-87 % of green books are above it. It leaves no book on 2-11 % of the dates that had
+    one and changes the choice on 2-12 %. Green books above it did no better than green books below it on the same date
+    (21 sessions: NSE -0.02 %, NIFTY -0.24 %, DOW +0.20 %; |t| <= 1.2).
+READING. Do not add either. Both tapes green already says "above the 50-day line"; the week's VWAP is a few days of
+    noise at a monthly rebalance.
+
 Run:   python research/green_vwap.py check | run
 """
 from __future__ import annotations

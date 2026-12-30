@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — green-tape books only above VWAP, above the 50-day average, or both: no help
+No change to the app. `research/green_vwap.py`, pre-registered and run once on the two-layer system below.
+- **50-day average, and a 50-session VWAP:** 97-100% of green books are above them already, so the filters alter at most
+  3% of dates and the results barely move.
+- **The script's weekly VWAP:** drops 13-16% of green books. Returns moved −0.09 (ETF), +0.07 (NSE stocks), −0.61
+  (Nifty 50) and −0.86 (Dow 30) points a year.
+- **Both together:** the same as VWAP alone. No version beats the best live style on all four universes.
+
 ### 🔬 Research — a two-layer green-tape system, frontier then risk tapes and histogram flip: no pass
 No change to the app. `research/green_frontier.py`, pre-registered and run once. No random draws.
 - **Layer 1:** a book's trend tape is its trend over its risk, so the books worth reading are Markowitz's efficient
