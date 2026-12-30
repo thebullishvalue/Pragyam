@@ -252,8 +252,8 @@ def report() -> None:
                 ex = X[k] - X[b]
                 lifts[u, k, use] = (val[k] - val[b], GB.nw_t(ex, 3 if use == "MONTHLY" else 11))
                 print(f"   {k} {use:8s} over {b}: {val[k] - val[b]:+.1f} points · t {lifts[u, k, use][1]:+.2f} · "
-                      f"halves {ex[:half].mean() * 100:+.2f} {ex[half:].mean() * 100:+.2f} each time · ahead of all live "
-                      f"{(X[k] > X[live].max(axis=1)).mean() * 100:.0f}%")
+                      f"halves {ex[:half].mean() * 100:+.2f} {ex[half:].mean() * 100:+.2f} each time · ahead of all "
+                      f"live {(X[k] > X[live].max(axis=1)).mean() * 100:.0f}%")
         last = D["order"][ms[-1]]
         print(f"\n{u} ranking {ms[-1]:%Y-%m-%d}: " + " ".join(f"{s} {v:.2f}" for s, v in last.items()) + "\n")
     print(f"PASS (both books, t on INDICES ≥ {BAR})")
