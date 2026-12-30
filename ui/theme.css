@@ -3826,6 +3826,10 @@ html, body { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !
 }
 [data-testid="stNumberInputContainer"] button:hover:not(:disabled) { background: var(--surface-2) !important; color: var(--ink) !important; }
 [data-testid="stNumberInputContainer"] button:disabled { color: var(--ink-quaternary) !important; opacity: 0.5 !important; }
+/* Streamlit colours these itself, for the one look config.toml names: on the other they were lost, or too strong. */
+[data-testid="stNumberInputContainer"] button:disabled :is(svg, path) { color: inherit !important; fill: currentColor !important; }
+.js-plotly-plot :is(path.xtick, path.ytick) { stroke: var(--line) !important; }
+[data-testid="stSpinnerIcon"] { border-color: var(--accent) var(--line) var(--line) !important; }
 
 /* A multi-select's chosen values: quiet chips, the value face. */
 [data-testid="stMultiSelect"] [data-baseweb="tag"] {

@@ -46,18 +46,18 @@ folderWatchBlacklist = ["**"]
 # from the appearance menu, so a viewer cannot select a mismatching native
 # theme either. The native layer is now a known, fixed state.
 #
-# That fixed state is PAPER, the first-run appearance (APPEARANCES[0] in app.py),
-# so that the app opens light: the dark ground that stood here was painted
-# before a light page. What Streamlit paints from its own theme is claimed in
+# That fixed state is SLATE, the first-run appearance (APPEARANCES[0] in app.py),
+# so that the app opens dark: a light ground here would be painted before a
+# dark page. What Streamlit paints from its own theme is claimed in
 # ui/theme.css for both appearances. If you add a widget that paints itself
 # from Streamlit's theme rather than from a class, claim it there and look at
-# it on Slate; do not add a section back here.
+# it on Paper; do not add a section back here.
 [theme]
-base = "light"
+base = "dark"
 primaryColor = "#4A7DBE"
-backgroundColor = "#EBEEF1"
-secondaryBackgroundColor = "#F3F5F8"
-textColor = "#141920"
+backgroundColor = "#0D1015"
+secondaryBackgroundColor = "#1C2025"
+textColor = "#E1E7F0"
 
 [client]
 # Streamlit's own toolbar (Deploy, the ⋮ menu) is not part of the product: "minimal" keeps

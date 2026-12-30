@@ -628,6 +628,18 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.9.0] - 2026-12-30
+### Changed
+- **The app opens in Slate.** It is the default in every app of the family, first on the switch, and what the browser draws before the page.
+  Paper is one press away and stays chosen in the browser that chose it.
+- **The look an earlier version kept is not used.** The old default was written down for everyone, chosen or not, and
+  would have hidden the new one. Whoever wants Paper chooses it once more.
+
+### Fixed
+- **A number box's − and + are seen in both looks when they are off,** at the end of the box's range. They took their
+  colour from the browser's own theme and were lost on the look that theme is not. A heatmap's ticks and
+  the loading ring took theirs there too.
+
 ## [14.8.0] - 2026-12-29
 ### Changed
 - **A page changes in one cut.** Each change went through an empty screen, with the footer thrown up it and the parts of the new page

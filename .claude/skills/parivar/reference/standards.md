@@ -95,9 +95,15 @@ contrast until its carry; don't mix the two in one app.
 - **A notice wears its level**: a warning state never uses the calm info colour. Alerts are red, amber,
   blue and green by kind, in the family's type *(shared)*. Streamlit has no `kind` attribute to select on:
   the kind sits on an inner element.
-- **Streamlit's base theme is static, and light** (Paper's colours, since 29 Dec 2026): Paper leads, and a dark base flashed black before the
-  first page. Anything the CSS does not name is drawn for a light page, and is wrong on **Slate**. Any widget new to an app gets checked on both:
-  the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders, uploader text, tooltips and carets have all failed.
+- **Slate is the default in every app** (the owner's decision, 30 Dec 2026; Paper led before). One fact, in four places that must agree:
+  `APPEARANCES = ("Slate", "Paper")` (the order is the default, and the switch's order), `config.toml`'s base and grounds (Slate's: the other look
+  there flashes before the first page), and what an address or a cookie leaves out (only `theme=paper` is written). In the Terminal it is `last_look`,
+  `DEFAULT_PREFS` and the switch. `primaryColor` stays Paper's blue `#4A7DBE`: a slider's fill takes it on both looks, and Slate's is too pale on Paper.
+- **A remembered default hides a new one.** The browser had "Paper" written for everyone, chosen or not. When a default changes, change the name it is
+  kept under (`parivar_look` now), and say so in the changelog: whoever chose the old one chooses it once more.
+- **Streamlit's base theme is static, and dark.** Anything the CSS does not name is drawn for a dark page, and is wrong on **Paper**. Any widget
+  new to an app gets checked on both: the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders, uploader
+  text, tooltips and carets have all failed, and so have a number box's − and + when they are off, a heatmap's ticks and the loading ring (`stSpinnerIcon`).
 - `config.toml` has one `[theme]` section only. Adding `[theme.light]` or `[theme.dark]` makes native
   widgets follow the viewer's operating system.
 
