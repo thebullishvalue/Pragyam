@@ -86,6 +86,7 @@ both.
 | [Release notes](docs/RELEASE_NOTES.md) | What changed in v11 through v14, and why |
 | [Vision](docs/VISION.md) | How the app should work, what simulated sessions measured before and after v14 |
 | [Research](research/) | The offline evidence harness behind the ERC and HRP figures (not imported by the app) |
+| [Basket builder](research/basket_builder.py) | `python research/basket_builder.py six`: quantities for a basket that, charted as one symbol, has a chosen tape condition. It builds the chart, not a better return |
 | [Changelog](CHANGELOG.md) | Every release, newest first |
 
 ## The Pragyam Family

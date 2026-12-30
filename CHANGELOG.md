@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### Added — the basket builder, in `research/` only
+- **`python research/basket_builder.py six`** (or `p`, `dip`, `trend`, `trend-p`) gives the quantities for a basket that,
+  charted as one instrument, has that tape condition, as a `3605*NSE:AUTOIETF + ...` line. Date, amount, positions and
+  the limit per holding are options. It fetches its own prices.
+- The app does not use it: none of these baskets beat the live styles in the studies below.
+
 ### 🔬 Research — the basket solver without the 10% limit: none of twelve styles beats the live ones
 No change to the app. `research/open_basket.py`, pre-registered and run once: six goals (strongest trend, strongest P,
 six states, five states, lowest risk, rebound), each with no limit and with 25%; chosen on the first half, judged on the
