@@ -35,6 +35,18 @@ EXPECTATION, stated now: close to Equal Weight before costs, behind it after the
 CHECKS (before the run). Live ETFs, 60 sessions from October 2026: a basket on 25 with the 10 % limit and 44 without;
 all 70 solved read the same in the Anumaan terminal's own engine.
 
+RESULTS (2026-12-30, run once) — NO PASS for either
+══════════════════════════════════════════════════════════════════════════════════
+A basket exists in 10 % of ETF months, 88 % NSE, 69 % Nifty, 46 % Dow with the 10 % limit; 59, 92, 91, 81 % without.
+The median T is 0.49 everywhere: the choice of the highest trend sits at the edge of "flat".
+STYLE, CAGR against the best live style, points a year: TURN 10 ETF −0.4, NSE −7.4, Nifty −2.4, Dow +0.7 (t −1.6;
+    against Equal Weight −1.2); TURN −4.1, −14.0, −7.0, −4.4 (t −3.2; against Equal Weight −2.9).
+SIGNAL, over the equally weighted universe before costs, 10 / 21 / 63 sessions: TURN 10 0.00 / +0.01 / +0.08 % (t at
+    most 0.3); TURN −0.22 / −0.35 / −0.74 % (t −1.9, −2.2, −2.5).
+DESCRIBED. The highest T against the first basket found: TURN 10 −0.05 / −0.08 / −0.03 % (t −2.3, −2.3, −0.6), TURN
+    +0.02 / +0.05 / +0.13 % (t at most 1.0): choosing by trend does not help inside this condition. In the second half
+    TURN 10 led on no universe.
+
 Run:   python research/turn_basket.py scan ETF DOW NIFTY NSE · report
 """
 from __future__ import annotations

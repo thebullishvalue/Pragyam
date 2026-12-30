@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — baskets whose histogram has just turned up in a flat, green trend: no edge
+No change to the app. `research/turn_basket.py`, pre-registered and run once. The solver finds quantities whose basket
+has the ladder inside and green, the trend flat and green, risk momentum steady and the histogram above zero today and
+below it yesterday, and takes the one with the most trend. All 70 live baskets agree with the Anumaan terminal's engine.
+- **With the 10% limit:** level with the universe before costs; as a style 0.4 points a year behind the best live style
+  on ETF, 7.4 on NSE and 2.4 on Nifty, 0.7 ahead on Dow.
+- **With no limit:** behind on all four, by 4.1 to 14.0 points a year, and 0.74% behind the universe over 63 sessions.
+- Taking the highest trend was no better than taking the first basket found.
+
 ### Added — the basket builder, in `research/` only
 - **`python research/basket_builder.py six`** (or `p`, `dip`, `trend`, `trend-p`) gives the quantities for a basket that,
   charted as one instrument, has that tape condition, as a `3605*NSE:AUTOIETF + ...` line. Date, amount, positions and
