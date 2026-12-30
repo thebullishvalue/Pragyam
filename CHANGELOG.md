@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — a quiet book starting to move (six tape states together): no edge
+No change to the app. `research/quiet_start.py`, pre-registered and run once.
+- **The state:** ladder inside, trend flat, above the 50-day average, histogram above zero, risk momentum rising, risk
+  normal, all at anumaan.pine's own thresholds.
+- **Rare:** a listed combination met all six on 0.2-2.0% of dates, so it cannot run as a monthly style. It was tested
+  as a signal, on combinations and on every single name of four universes.
+- **What came next, against Equal Weight:** combinations −0.26% over a month and −0.50% over three; single names −0.20%
+  and −0.61%. None is statistically separable from zero.
+- **Leaving out any one of the six** does not turn it into a signal.
+
 ### 🔬 Research — green-tape books only above VWAP, above the 50-day average, or both: no help
 No change to the app. `research/green_vwap.py`, pre-registered and run once on the two-layer system below.
 - **50-day average, and a 50-session VWAP:** 97-100% of green books are above them already, so the filters alter at most

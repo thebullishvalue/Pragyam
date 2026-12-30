@@ -29,6 +29,17 @@ EXPECTATION, stated now: no pass. Rising risk with a flat trend is a breakout as
 CHECKS (before the run). The six states equal pragyam_engine.run's on 147 readings. Four worlds of noise pass nothing
 (NAMES +0.55 %, t 1.33); a drift planted after every match is found on NAMES at both horizons.
 
+RESULT (run once 2026-12-30) — NO PASS; every pooled figure is below zero
+    Mean forward return over the equally weighted universe, before costs (t over universe-quarters, bar 2.24):
+                 21 sessions                     63 sessions                       ETF / NSE / NIFTY / DOW, 21 sessions
+        BOOKS    -0.26 % (t -0.95, 51)           -0.50 % (t -0.96, 51)             -0.59 / -3.18 / +0.04 / +0.02
+        NAMES    -0.20 % (t -0.74, 191)          -0.61 % (t -1.41, 188)            -0.40 / +0.27 / -0.88 / -0.80
+    HOW OFTEN. A listed book met all six on 1.7 % of ETF, 0.2 % of NSE, 1.7 % of NIFTY and 2.0 % of DOW dates (NSE: 2
+    books in 745,408 readings); some single name on 4 / 46 / 15 / 8 %.
+    ONE LEFT OUT. Eleven of the twelve five-condition versions are at or below zero at both horizons; the exception is
+    BOOKS without FLAT, +0.41 % at 63 sessions (t 1.2), itself below zero at 21. Dropping any one does not rescue it.
+READING. The six states together mark a rare moment, not a good one. Not a style and not a signal.
+
 Run:   python research/quiet_start.py check | run
 """
 from __future__ import annotations
