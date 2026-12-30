@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the basket with the highest trend strength: level with Equal Weight, behind the best live style
+No change to the app. `research/strongest_basket.py`, pre-registered and run once; its search agrees with a separate
+optimiser on 38 dates (trend within 0.012).
+- **The strongest of all baskets** trailed the best live style by 0.6 points a year on ETF, 9.8 on NSE, 1.2 on Nifty
+  and 0.1 on Dow.
+- **The strongest that fires Sanket's P** trailed by 1.9, 10.5 and 0.8 and led on Dow by 1.2.
+- Choosing P baskets by strength beat taking the first one found, by 0.46% over 63 sessions, which only brought them
+  back level with the universe.
+
 ### 🔬 Research — baskets solved to meet the six tape states, or five of them: behind the live styles
 No change to the app. `research/tape_solver.py` finds the quantities; `research/tape_solver_test.py`, pre-registered
 and run once, scores them.

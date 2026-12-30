@@ -18,8 +18,8 @@ four fixed starts first. 10 % cap, 30 names at most.
 PRE-REGISTRATION (committed before any of these baskets is set against a return)
 ══════════════════════════════════════════════════════════════════════════════════
 KNOWN BEFORE, on the same data: green_frontier's LAYER1 (green, highest T PLUS ladder) trailed the best live style on
-three of four universes and tied on Dow; P baskets, any that fired, trailed on three of four. This is a further look at the
-same months, and choosing the strongest is the last obvious variant, so a pass would need confirming elsewhere.
+three of four universes and tied on Dow; P baskets, any that fired, trailed on three of four. This is a further look
+at the same months, and choosing the strongest is the last obvious variant, so a pass would need confirming elsewhere.
 1 · Dates, universes, live books, costs and 760 sessions of closes as in pullback_basket.py (NSE: the 60 most traded).
 2 · STYLES. PASS = CAGR above the best live style on all four universes and t of the average monthly excess ≥ 1.96
     (one-sided 5 %, Bonferroni over 2).
@@ -30,6 +30,19 @@ EXPECTATION, stated now: TOP is momentum with a risk brake; best on NSE, near th
 
 CHECKS (before the run), on 38 dates of the live ETFs, the ETF and the Dow histories: TOP's T is within 0.001 of SLSQP
 from six starts; TOP P is found wherever one exists and its T is within 0.012.
+
+RESULTS (2026-12-30, run once)
+══════════════════════════════════════════════════════════════════════════════════
+NOTHING PASSED. TOP exists every month (median T 1.5 ETF, 2.3 NSE, 2.7 Nifty, 2.1 Dow); TOP P as often as P.
+STYLE, CAGR against the best live style, points a year: TOP ETF −0.6, NSE −9.8, Nifty −1.2, Dow −0.1 (t −0.4);
+    TOP P −1.9, −10.5, −0.8, +1.2 (t −0.2). Against Equal Weight t −0.1 and +0.2.
+SIGNAL, over the equally weighted universe before costs, 10 / 21 / 63 sessions: TOP +0.05 / −0.04 / +0.07 %, TOP P
+    +0.03 / +0.04 / +0.23 % (t at most 0.9).
+DESCRIBED. The strongest P basket beat the first one found by 0.46 % over 63 sessions (t 2.7; +0.08 and +0.12 % over
+    10 and 21, t 1.5): choosing by strength beats not choosing, and only brings P back level with the universe. TOP
+    with T of 1 or more did no better than chance (+0.14 % over 63, t 0.7). On ETF and Dow TOP had smaller falls than
+    Equal Weight (−24 against −28 %, −20 against −23 %), not smaller than ERC on ETF.
+The expectation was wrong on NSE, where TOP was weakest against the live styles.
 
 Run:   python research/strongest_basket.py scan ETF DOW NIFTY NSE · report
 """
@@ -172,7 +185,7 @@ def report() -> None:
             "CAGR": (nav.iloc[-1] ** (12 / len(R)) - 1) * 100, "vol": R.std() * 12 ** 0.5 * 100,
             "Sharpe": R.mean() / R.std() * 12 ** 0.5,
             "maxDD": (nav / nav.cummax().clip(lower=1) - 1).min() * 100, "turn/yr": pd.Series(TO)}))
-        print(f"\n{u} · {len(ms)} months · TOP's T median {np.median([r['TOP']['T'] for r in S.values()]):.2f}, holdings "
+        print(f"\n{u} · {len(ms)} months · TOP's T median {np.median([r['TOP']['T'] for r in S.values()]):.2f}, held "
               f"{np.median([len(r['TOP']['book']) for r in S.values()]):.0f} · TOP P in "
               f"{np.mean(['TOP P' in r for r in S.values()]):.0%}")
         print(res[u][1].round(2).to_string())
@@ -196,7 +209,8 @@ def report() -> None:
     for h in HORIZONS:
         A["d"] = A[f"TOP P{h}"] - A[f"P0{h}"]
         for name, g, c in (("TOP", A, f"TOP{h}"), ("TOP P", A, f"TOP P{h}"),
-                           ("  TOP with T >= 1", A[A["T"] >= 1], f"TOP{h}"), ("  TOP with T < 1", A[A["T"] < 1], f"TOP{h}"),
+                           ("  TOP with T >= 1", A[A["T"] >= 1], f"TOP{h}"),
+                           ("  TOP with T < 1", A[A["T"] < 1], f"TOP{h}"),
                            ("  TOP P minus the first P found", A, "d")):
             m, t, n, by = QS.quarter_t(g.dropna(subset=[c]), c)
             print(f"   {h}s {name}: {m:+.2f}% t {t:+.2f} on {n} universe-quarters · "
