@@ -17,7 +17,8 @@ No change to the app. `research/green_books.py`, pre-registered and run once.
   12.4-13.0% a year against Equal Weight's 13.5 and ERC's 14.3, with at least four times Equal Weight's trading.
 - **Green against not green, same day:** next to no difference (ETF +0.06% over the next month). NSE stocks showed a
   little (+0.22%, t 2.3), less than the extra trading costs.
-- **Often there is no such book:** none on 31% of ETF dates. Combinations of one universe rise and fall together, so
+- **Usually hundreds or thousands, sometimes none:** no random draw was green on 31% of ETF dates; a directed search
+  still found none on 21%. Combinations of one universe rise and fall together, so
   the colour mostly says how the market has been.
 - **Cash until green:** the ETF drawdown fell from −28% to between −16 and −21%, and the return to about 7% a year.
 

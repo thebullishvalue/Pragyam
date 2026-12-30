@@ -64,6 +64,12 @@ RESULT (run once 2026-12-30) — NO RULE PASSES (bar t 2.39)
     ON 1 DEC 2026, ETF: 5 of 3,000. Cash until green, instead of Equal Weight: the ETF book's five search rules fall
     to 6.9-7.2 % a year, drawdowns -16 to -21 against -28.
 
+AFTER THE RUN (owner's question; description, decides nothing). "None among 3,000 random draws" is not "none". On the
+    ETF book's 55 such dates a directed search (climbing on the weaker of the two tapes, same 10-name and 10 % limits)
+    found a green book on 17; on 38 of 177 dates (21 %) it found none either, with a median of 1 sleeve in 21 green on
+    its own. The 17 found books made +0.07 % over the average of all sleeves in the next 21 sessions (t 0.17). Where
+    any random draw was green, the median count was 2,690 of 3,000.
+
 READING. The search works and finds green books when the market is up; they do not go on to earn more than the books it
 turned down. Do not ship it as a style expected to earn more. EW's 5.41 % on NSE is this window (from 2018-03, the
 small-cap fall); the monthly series equals regime_select2.py's to the last digit.
