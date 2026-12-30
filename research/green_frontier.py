@@ -321,7 +321,8 @@ def check() -> None:
                                       dict(type="eq", fun=lambda x: 100 * (x @ m - t))])
             short = max(short, (mine @ S @ mine) / (o.x @ S @ o.x) - 1)
             gap = max(gap, np.abs(o.x - mine).max())
-    print(f"tapes against pragyam_engine.run, 20 books: largest gap {worst:.1e}\ncritical line against SLSQP, 28 points:"
+    print(f"tapes against pragyam_engine.run, 20 books: largest gap {worst:.1e}\n"
+          f"critical line against SLSQP, 28 points:"
           f" variance above the solver's by at most {short:.1e}, weights apart by {gap:.1e}; limits broken by "
           f"{viol:.1e}\nexact trend tape against m'w/sqrt(w'Sw): correlation {min(lin):.4f} at worst")
 
@@ -361,8 +362,9 @@ def run() -> None:
             has = [s for s in S.values() if s["green"]]
             M = np.array([s["met"] for s in has])
             nm = [s["names"] for s in S.values()]
-            print(f"\n{u} · {len(S)} months {min(S):%Y-%m} → {max(S):%Y-%m} · names {min(nm)}-{max(nm)} · books listed a "
-                  f"date, median {np.median([s['n'] for s in S.values()]):.0f} · a green one on {len(has) / len(S):.0%} of dates · "
+            print(f"\n{u} · {len(S)} months {min(S):%Y-%m} → {max(S):%Y-%m} · names {min(nm)}-{max(nm)} · "
+                  f"books a date, median {np.median([s['n'] for s in S.values()]):.0f} · "
+                  f"a green one on {len(has) / len(S):.0%} of dates · "
                   f"the chosen book met " + " ".join(f"{k} {x:.0%}" for k, x in zip(CHECKS, M.mean(0)))
                   + f", all three {M.all(1).mean():.0%}")
             print("   green books with a confirmation minus those without, same date: " + " · ".join(
