@@ -47,6 +47,29 @@ points (variance within 1e-12); the exact trend tape and m'w/sqrt(w'Sw) correlat
 universes: noise passes nothing (SYSTEM −2.4 %/yr against Equal Weight, its trading cost); planted year-long drifts
 pass both hurdles in all three sets.
 
+RESULT (run once 2026-12-30) — NO PASS on either hurdle (bar t 1.96)
+                    CAGR: EW    ERC    HRP  REVERSAL  SYSTEM  LAYER1 | Sharpe: best live  SYSTEM | turnover a year
+        ETF         14.88  15.06  14.40  15.10     14.01   14.04 |         1.15 (ERC)  1.01  |  3.9
+        NSE         11.89   9.29  12.26  16.32     16.31   15.32 |         0.81 (HRP)  0.87  |  8.0
+        NIFTY       20.15  19.84  19.78  19.76     18.31   18.14 |         1.29 (HRP)  1.08  |  6.2
+        DOW         18.18  16.96  15.79  18.00     18.04   18.14 |         1.20 (EW)   1.20  |  5.3
+    Over the best live style: RETURN −1.09 / −0.00 / −1.84 / −0.15, t +0.16; SHARPE −0.15 / +0.06 / −0.21 / −0.00,
+    t −0.22.
+    LAYER 1 does its job: a green book on 79 / 100 / 97 / 93 % of dates from 234-797 listed books. On 1 Dec 2026 the
+    ETF list held 114 green of 298, where 3,000 random draws held 5.
+    LAYER 2 adds nothing measurable: SYSTEM minus LAYER1 −0.03 / +0.99 / +0.17 / −0.10 %/yr (t −0.09 to +0.32). Among
+    green books of one date none of the three confirmations led on all four universes; the flip's 21-session gaps are
+    −0.14 / +0.20 / +0.01 / +0.14 % (|t| ≤ 1.1), and on NSE the calmer green books did worse (−0.99 %, t −2.5).
+
+AFTER THE RUN (description). NSE is the one encouraging universe, and it is not proven: over EW t 0.57, over Trend
+    Reversal −0.22; the lead over EW is −0.8 %/yr in the first half and +9.8 in the second, and 2024 alone is 33.7 %
+    against 6.1. At 20 bp instead of 10 it earns 14.5 % (Trend Reversal 15.2), at 30 bp 12.7. ETF and NIFTY led EW in
+    the first half (+0.5, +4.6) and trailed it in the second (−2.4, −7.9).
+    THE APP. The risk percentile needs 753 sessions; 11 of the 30 live ETFs have 760, 27 have 400. A live version
+    would have to read the percentile on the bars there are.
+
+READING. A sound way to build a green-tape book, not one that beats the live styles.
+
 Run:   python research/green_frontier.py check | synthetic | run
 """
 from __future__ import annotations

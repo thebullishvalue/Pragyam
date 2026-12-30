@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — a two-layer green-tape system, frontier then risk tapes and histogram flip: no pass
+No change to the app. `research/green_frontier.py`, pre-registered and run once. No random draws.
+- **Layer 1:** a book's trend tape is its trend over its risk, so the books worth reading are Markowitz's efficient
+  frontier. The critical line lists it exactly, at five blends of trend and ladder; each book is then read on the
+  script's own tapes. It found a green ETF book on 79% of dates, and 114 of 298 on 1 December 2026.
+- **Layer 2:** among the green books, the one with the most of: risk not stressed, risk not rising, histogram flipped
+  from negative to positive within ten sessions.
+- **Result, %/yr against the best live style:** ETF 14.0 against 15.1, Nifty 50 18.3 against 20.2, Dow 30 18.0 against
+  18.2, NSE stocks 16.3 against 16.3. It passes neither on return nor on Sharpe.
+- **The second layer added nothing measurable** over simply taking the greenest book.
+- **NSE stocks are the one encouraging case,** with the best Sharpe (0.87 against 0.81), but 2024 carries it, it trades
+  the book eight times a year, and it is not statistically separable from Equal Weight (t 0.6).
+
 ### 🔬 Research — searching the combinations for a book whose own trend and ladder tapes are green: no gain
 No change to the app. `research/green_books.py`, pre-registered and run once.
 - **Test:** 3,000 combinations of the universe on each month's first session, each read as one instrument on Anumaan's
