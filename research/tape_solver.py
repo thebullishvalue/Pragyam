@@ -141,14 +141,15 @@ def starts(bars: np.ndarray, n: int, cap: float, lp: list) -> list:
     return [keep_n(np.asarray(w, dtype=float), n, cap) for w in out]
 
 
-def climb(bars, w, n, cap, need=6, stop=0.5, steps=(0.04, 0.02, 0.01, 0.005), most=40, wide=7):
+def climb(bars, w, n, cap, need=6, stop=0.5, steps=(0.04, 0.02, 0.01, 0.005), most=40, wide=7, rate=None):
     """Move money between pairs until nothing helps. Each round first tries a little more of every name, to see which
     are worth taking from and giving to; then the `wide` best of each against each other; then, at the last step size,
     every pair there is before giving up."""
     last = bars[3][-1]
 
-    def rate(W):
+    def tapes(W):
         return merit(margins(read(candles(bars, np.atleast_2d(W) / last))), need)
+    rate = rate or tapes                                      # pullback_basket.py climbs on another condition
     best, full = rate(w)[0], len(w) ** 2
     for d in steps:
         for _ in range(most):
