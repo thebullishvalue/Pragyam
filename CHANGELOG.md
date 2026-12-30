@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — the basket solver without the 10% limit: none of twelve styles beats the live ones
+No change to the app. `research/open_basket.py`, pre-registered and run once: six goals (strongest trend, strongest P,
+six states, five states, lowest risk, rebound), each with no limit and with 25%; chosen on the first half, judged on the
+second.
+- **The chosen style** (strongest P, 25%) trailed the best live style in the second half by 5.6 points a year on ETF,
+  17.3 on NSE and 10.5 on Nifty, and led by 1.3 on Dow.
+- **Over all months** none led on more than one universe. The best single number, 23.4% on Dow, is NVIDIA: without it
+  the lead over Equal Weight is 0.2 points.
+- **The lowest-risk basket** halved the worst fall on ETF (10% against 24% for ERC) for 4 points a year less return.
+
 ### 🔬 Research — the basket with the highest trend strength: level with Equal Weight, behind the best live style
 No change to the app. `research/strongest_basket.py`, pre-registered and run once; its search agrees with a separate
 optimiser on 38 dates (trend within 0.012).

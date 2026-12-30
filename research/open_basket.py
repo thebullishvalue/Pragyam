@@ -27,6 +27,24 @@ by luck, so one is CHOSEN on the first half of the months and JUDGED on the seco
 EXPECTATION, stated now: no limit means three to ten names (seen while timing the solver); wider swings, no
 pass.
 
+CHECKS (before the run). On 24 dates of the ETF and Dow histories, no limit: TOP's T is within 0.001 of SLSQP's; TOP P's
+within 0.012, with 2 of 18 dates missed (Equal Weight is held there).
+
+RESULTS (2026-12-30, run once)
+══════════════════════════════════════════════════════════════════════════════════
+NO PASS. CHOSEN on the first half: TOP P 25 % (t +0.13). SECOND HALF against the best live style, points a year:
+    ETF −5.6, NSE −17.3, Nifty −10.5, Dow +1.3 (t −1.2); Sharpe −0.35, −0.89, −0.45, 0.00.
+ALL MONTHS. None of the twelve beat the best live style on more than one universe, always Dow. Averaged over universes
+    every one trailed; the largest t is −0.27 (98 % of no-edge worlds do as well). SIX, FIVE and REBOUND trailed at
+    both limits, t −2.5 to −3.2.
+    CALM had the smallest falls on ETF (−10 % against −24 % for ERC, Sharpe 1.18 against 1.15) for 4 points a year less
+    return; its Sharpe trailed on the other three.
+DOW, TOP with no limit: 23.4 % a year against 18.2, from one share. Without NVDA 17.2 against Equal Weight's 16.9;
+    without NVDA and AMZN 14.8 against 16.5. The excess has t 1.4, and the list is today's Dow, which NVDA joined in
+    2024: a real holder in 2009-2023 would not have had it in the universe.
+The 10 % limit was not what held these baskets back: without it TOP, TOP P, SIX and FIVE
+earned less on ETF, NSE and Nifty, except TOP P on ETF (13.7 % against 13.3).
+
 Run:   python research/open_basket.py scan ETF DOW NIFTY NSE · report
 """
 from __future__ import annotations
@@ -181,7 +199,8 @@ def report() -> None:
     block = np.arange(len(X)) // 6
     null = [max(GB.nw_t(pd.Series(c), 3) for c in (X * rng.choice([-1, 1], block[-1] + 1)[block][:, None]).T)
             for _ in range(5000)]
-    print(f"   largest t of twelve {top:+.2f}; chance of one that large with no edge {np.mean(np.array(null) >= top):.0%}")
+    print(f"   largest t of twelve {top:+.2f}; chance of one that large with no edge "
+          f"{np.mean(np.array(null) >= top):.0%}")
 
 
 if __name__ == "__main__":
