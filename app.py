@@ -225,7 +225,7 @@ def _init_session_state():
 # Every session key _run_analysis writes. A run that does not complete puts
 # these back as they were (see main()), so the pages never mix two runs.
 _RUN_STATE_KEYS = (
-    "portfolio", "run_context", "current_df", "regime_result_dict", "suggested_mix",
+    "portfolio", "run_context", "current_df", "regime_result_dict",
     "training_data_window", "regime_history_series", "min_pos_pct_eff",
     "max_pos_pct_eff", "debug_info",
 )
@@ -385,7 +385,6 @@ def _detect_regime(hist: list, end_date: datetime) -> Dict:
     except Exception as e:
         return {
             "regime": "UNKNOWN",
-            "mix_name": "Chop/Consolidate Mix",
             "confidence": 0.30,
             "composite_score": 0.0,
             "explanation": f"No regime reading: {e}",
@@ -422,39 +421,39 @@ def _render_header() -> None:
 #: The landing page's three segments, as data: Engines, Inputs & Scope, Run Outputs, in the
 #: order Arthagati reads them. Plain words first; a method's name only where it helps.
 _ENGINES = (
-    ("Portfolio", "The allocator · four styles",
+    ("Portfolio", "The money · four styles",
      "Builds the book in one of four ways: equal weights, an equal share of the risk for "
-     "every holding, risk balanced across groups of holdings that move together, or the "
-     "holdings trending least. The first three predict nothing and spread risk; Trend "
-     "Reversal ranks names, on the long-run rebound of the weakest trends.",
-     (("Weighting", "Equal · equal risk · grouped · reversal"),
-      ("Groups", "Holdings that move together"),
+     "every holding, more money to the calmer half each time a list is split in two, or the "
+     "holdings trending least. The first three predict nothing; Trend Reversal ranks names, "
+     "expecting the weakest trends to recover over years.",
+     (("Weighting", "Equal · equal risk · split in halves · reversal"),
+      ("Limit", "10% in one holding"),
       ("Aim", "Spread risk · one style ranks"))),
     ("Regime", "The market · context",
-     "Scores the market on eight measured factors, from momentum and trend to breadth and "
-     "volatility, and tracks how that reading has shifted over recent weeks. It is context "
+     "Scores the market on seven weighted factors, from momentum and trend to breadth and "
+     "volatility, and tracks how that reading has shifted over six months. It is context "
      "for reading the book: it never changes a weight.",
-     (("Factors", "Eight, fixed weights"),
-      ("Reads", "Market regime and confidence"),
-      ("History", "How it has shifted"))),
+     (("Factors", "Seven, fixed weights"),
+      ("Gives", "A score, a name and a confidence"),
+      ("History", "Every close of the last six months"))),
     ("Risk Structure", "The book · from the inside",
      "Shows the book from the inside: the groups of holdings that move together, and each "
      "holding's share of the risk set against its share of the money, so a holding that "
      "carries far more risk than capital stands out.",
      (("Groups", "Found from how prices move"),
       ("Per holding", "Risk share against capital"),
-      ("Compared with", "The equal-weight book"))),
+      ("Compared with", "An equal share"))),
 )
 
 _OUTPUTS = (
     ("A curated book", "Holdings, units and value, with the rule that set each weight and the "
                        "cap that limited it."),
     ("Its risk structure", "Each holding's share of the risk beside its share of the money, and "
-                           "the groups the allocator worked with."),
+                           "the groups that move together."),
     ("A fair comparison", "The same holdings at equal weights, so the effect of the weighting "
                           "choice can be seen on its own."),
-    ("Every constraint named", "What was left out, what could not be estimated, and which limit "
-                               "actually bound the book, on the page rather than in a log."),
+    ("Every limit named", "What was left out, what could not be estimated, and which limit "
+                               "held the book back."),
 )
 
 
@@ -467,9 +466,8 @@ def _render_landing_page() -> None:
     """
     st.markdown(
         """<div class="lede">
-  <div class="lede-claim">The system curates a book by measuring how its holdings move
-    together, then shows what each one contributes to risk against what it costs
-    in capital.</div>
+  <div class="lede-claim">Pragyam splits your money across a list of names, then shows how
+    much of the risk each one carries beside its share of the money.</div>
   <div class="lede-cta">Pick a date, a universe and a style in the rail, then
     <strong>Run Analysis</strong>.</div>
 </div>""",
@@ -477,8 +475,7 @@ def _render_landing_page() -> None:
     )
     render_section_header(
         "Engines",
-        "How a book is built, the market it is built in, and what the allocation looks like "
-        "from the inside.",
+        "How a book is built, the market it is built in, and what it looks like from the inside.",
         icon="cpu",
     )
     render_system_grid(_ENGINES)
@@ -492,19 +489,19 @@ def _render_landing_page() -> None:
             {"label": "Portfolio Styles", "value": str(len(STYLE_LABELS)),
              "subtext": "Equal weight, equal risk contribution, hierarchical risk parity and "
                         "trend reversal, each built through the same steps"},
-            {"label": "History Used", "value": f"{_PANEL_LOOKBACK}d",
-             "subtext": "Days of prices behind the risk estimates; a holding needs "
-                        f"{MIN_COVERAGE:.0%} of them to be estimated"},
+            {"label": "History Used", "value": "252 sessions",
+             "subtext": "Behind each risk estimate, about a year. A name needs "
+                        f"{MIN_COVERAGE:.0%} of them to have one"},
             {"label": "Position Cap", "value": "10%",
-             "subtext": "The most any one holding may take, relaxed only when the book could "
-                        "not otherwise be fully invested"},
+             "subtext": "The most one holding may take, raised only when too few names "
+                        "are left to put all the money to work"},
         ],
         max_cols=3,
         key="landing-coverage",   # key is CSS-visible (st-key-kpi-*); name is not
     )
     render_section_header(
         "Run Outputs",
-        "Four things land on screen when a run finishes, each with what bounded it.",
+        "What you see when a run finishes.",
         icon="target",
     )
     render_outcome_grid(_OUTPUTS)
@@ -600,7 +597,7 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             out.append({
                 "kind": "warning",
                 "scope": "rail",
-                "title": "The rail has changed since this book was curated",
+                "title": "The rail has changed since this book was built",
                 "body": (f"This book is {_book_label}. The rail now differs in "
                          + "; ".join(f"{k.lower()} ({html_module.escape(_show(k, _rail[k][0]))} → "
                                      f"{html_module.escape(_show(k, _rail[k][1]))})"
@@ -614,26 +611,26 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         rc_cov = num(at.get("nco_rc_coverage"))
         out.append({
             "kind": "info",
-            "title": f"{counted(uncovered, 'holding')} without a covariance estimate",
-            "body": f"Held at their full weight — {spec['label']} needs no estimate to size "
-                    f"them — but every risk figure on this page is computed without them"
-                    + (f", over {rc_cov:.0%} of book weight." if rc_cov is not None else "."),
+            "title": f"{counted(uncovered, 'holding')} without a risk estimate",
+            "body": f"Too little history, or a price that hardly moves. {spec['label']} holds them all the same, at "
+                    "their full weight, but the risk figures leave them out"
+                    + (f" and cover {rc_cov:.0%} of the book by weight." if rc_cov is not None else "."),
         })
     excluded = at.get("nco_universe_excluded") or {}
     if excluded:
         out.append({
             "kind": "info",
-            "title": f"{counted(len(excluded), 'symbol')} excluded from the book",
-            "body": f"Below {cov_req:.0%} of the estimation window, so this style has no "
-                    f"weight to give them: {', '.join(sorted(excluded))}.",
+            "title": f"{counted(len(excluded), 'name')} left out of the book",
+            "body": f"Prices for less than {cov_req:.0%} of the sessions this style estimates risk from: "
+                    f"{', '.join(sorted(excluded))}.",
         })
     no_trend = at.get("nco_trend_excluded") or {}
     if no_trend:
         _names = sorted(no_trend)
         out.append({
             "kind": "info",
-            "title": f"{counted(len(no_trend), 'symbol')} without a trend reading",
-            "body": (f"Fewer than {at.get('nco_trend_warm', TREND_WARM + 1)} usable closes, or a quote "
+            "title": f"{counted(len(no_trend), 'name')} without a trend reading",
+            "body": (f"Fewer than {at.get('nco_trend_warm', TREND_WARM + 1)} closes, or a price "
                      "that has stopped moving, so Trend Reversal cannot rank them: "
                      + ", ".join(_names[:20])
                      + (f" … (+{len(_names) - 20})" if len(_names) > 20 else "") + "."),
@@ -645,20 +642,17 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     if degenerate:
         out.append({
             "kind": "info",
-            "title": f"{counted(len(degenerate), 'symbol')} with a frozen or near-riskless return series",
-            "body": ("At least half their returns are exactly zero, or their variance is under 1% of "
-                     "the universe's median (frozen data, or a cash-like asset an inverse-variance "
-                     "allocator would pile into), so no covariance is estimated for them"
-                     + (" and this style has no weight to give "
-                     "them" if at.get("nco_needs_covariance", True) else "; they are held, without risk "
-                     "figures") + f": {', '.join(sorted(degenerate))}."),
+            "title": f"{counted(len(degenerate), 'name')} with a price that hardly moves",
+            "body": ("The price stood still on at least half the days, or moves far less than the rest, as cash "
+                     "does. No risk is estimated for them"
+                     + (", so this style does not hold them" if at.get("nco_needs_covariance", True) else "; they are held, without risk figures") + f": {', '.join(sorted(degenerate))}."),
         })
     if not at.get("nco_cov_estimable", True):
         out.append({
             "kind": "warning",
-            "title": "No covariance was estimable for this window",
-            "body": "The book is unaffected — this style reads no covariance — but the "
-                    "cluster, risk and correlation diagnostics are unavailable.",
+            "title": "No risk figures for this book",
+            "body": "There is too little shared history to estimate risk. The weights do not depend on it, but the "
+                    "risk figures, groups and charts are missing.",
         })
     # Rows whose weight buys less than one share at this capital: held at 0 units.
     # Any style can produce them, and the book reads complete until you look at
@@ -670,15 +664,15 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             "kind": "warning",
             "title": f"{counted(len(_unf), 'holding')} below one share at this capital",
             "body": (", ".join(_unf)
-                     + (" — its weight buys" if len(_unf) == 1 else " — each weight buys")
+                     + (": its weight buys" if len(_unf) == 1 else ": each weight buys")
                      + " less than one share"
                      + (f" at {money(_cap, ctx)}" if _cap is not None else "")
                      + (", so it holds 0 units: Broker Sync writes no quantity for it, and "
-                        "any quantity already in the template is left as it was."
+                        "any quantity already in your file stays."
                         if len(_unf) == 1 else
                         ", so they hold 0 units: Broker Sync writes no quantity for them, and "
-                        "any quantity already in the template is left as it was.")
-                     + " Raise capital or lower positions."),
+                        "any quantity already in your file stays.")
+                     + " Raise the capital or ask for fewer positions."),
         })
     # ONE EVENT, ONE NOTICE.
     #
@@ -704,22 +698,21 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             # Say "matches exactly" only when it does. A universe short by five
             # with one failed fetch is a contribution, not the whole story, and
             # claiming otherwise would be a worse error than the split notice.
-            _lead = ("The eligible universe ran out, and the shortfall is exactly the "
-                     "symbols the data source could not deliver"
+            _lead = ("The universe has no more names to hold. The missing ones had no price on this date"
                      if len(failed) == short else
-                     "The eligible universe ran out, and the data source contributed to it")
-            _body = (f"{_lead}: {_failed_names} — dropped before allocation (not listed yet, "
-                     "suspended, or the download failed twice).")
+                     "The universe has no more names to hold. Some had no price on this date")
+            _body = (f"{_lead} (not listed yet, suspended, or the download failed twice): "
+                     f"{_failed_names}.")
         elif short_from_universe:
-            _body = "The eligible universe ran out."
+            _body = "The universe has no more names this style can hold."
         elif at.get("nco_short_cause") == "trend_side":
             _body = ("Trend Reversal holds only the names trending below the universe's average, "
                      "and fewer than the positions asked for are below it.")
         else:
-            _body = "The allocator zeroed the remaining names."
+            _body = "The style gave the other names no weight."
         out.append({
             "kind": "warning",
-            "title": f"{counted(short, 'position')} short of the request",
+            "title": f"{counted(short, 'position')} fewer than you asked for",
             "body": _body,
         })
     cap_eff = num(at.get("max_pos_pct_eff"))
@@ -727,9 +720,8 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
     if cap_eff is not None and cap_nom is not None and abs(cap_eff - cap_nom) > 1e-9:
         out.append({
             "kind": "info",
-            "title": f"Position cap relaxed to {cap_eff:.0%}",
-            "body": f"A {cap_nom:.0%} cap and full allocation are not simultaneously "
-                    f"satisfiable at this position count.",
+            "title": f"Position limit raised to {cap_eff:.0%}",
+            "body": f"With this few holdings, a {cap_nom:.0%} limit on each would leave money unused.",
         })
     if failed and not caused_by_fetch:
         # Reached when the drop did not cause the shortfall — either the book is
@@ -740,13 +732,10 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         # while this fires.
         out.append({
             "kind": "info" if not short else "warning",
-            "title": f"{counted(len(failed), 'symbol')} without a price on this date",
-            "body": f"Dropped from the universe (not listed yet, suspended, or the download "
-                    f"failed twice): {_failed_names}."
-                    + (" The book still reached its full position count, so nothing "
-                       "was lost but the choice." if not short else
-                       " The universe was that much smaller before the allocator "
-                       "ran, though it is not what the book came up short on."),
+            "title": f"{counted(len(failed), 'name')} without a price on this date",
+            "body": f"Not listed yet, suspended, or the download failed twice: {_failed_names}."
+                    + (" The book still has every position you asked for." if not short else
+                       " That is not why the book has fewer positions than you asked for."),
         })
     return out
 
@@ -850,6 +839,7 @@ def _render_results(display_capital: float):
                 ("Deployed", money(total_value, _ctx)),
                 ("Regime", str(regime_d.get("regime", "—")).replace("_", " ").title()),
             ],
+            band={"Deployed": "", "Regime": ""}, band_keep=True,
         )
         _notices = _book_notices(portfolio, _ctx)
         _first = [n for n in _notices if n.get("scope")]
@@ -898,19 +888,20 @@ def _render_results(display_capital: float):
         {"label": "Cash", "value": money(cash_remaining, _ctx),
          "subtext": f"{cash_pct:.1f}% remaining", "color_class": cash_color},
         {"label": "Positions", "value": str(len(portfolio)),
-         "subtext": f"of {_at.get('nco_positions_requested', len(portfolio))} requested",
+         "subtext": f"of {_at.get('nco_positions_requested', len(portfolio))} asked for",
          "color_class": "warning" if _at.get("nco_positions_short") else "neutral"},
-        {"label": "Ex-ante Volatility",
+        {"label": "Expected Volatility",
          "value": f"{_vol:.2%}" if _vol is not None else "—",
-         "subtext": "Annualised, from the covariance",
+         "subtext": "A year, from recent prices",
          "color_class": "neutral",
-         "tooltip": "The volatility the covariance implies for this book. "
-                    "It is what the allocator targets — not a return forecast."},
-        {"label": "Risk Concentration",
-         "value": f"{_rc_ratio:.2f}x" if np.isfinite(_rc_ratio) else "—",
-         "subtext": "Top holding vs equal risk share", "color_class": _rc_color,
-         "tooltip": "1.00x is perfect balance. Above 3x, one holding carries "
-                    "the book's variance whatever the capital says."},
+         "tooltip": f"How much the book may swing in a year, if its names keep moving as they did over the last "
+                    f"{_at.get('nco_obs', 0)} sessions. It is not a forecast of return."},
+        {"label": "Largest Risk Share",
+         "value": f"{_rc_ratio:.2f}×" if np.isfinite(_rc_ratio) else "—",
+         "subtext": "Against an equal share", "color_class": _rc_color,
+         "tooltip": "The holding that carries the most risk, against an equal share of it. At 1.00× every "
+                    "holding carries the same. Green is under 1.5×, red is 3× or more. Holdings without a "
+                    "risk estimate are left out."},
     ]
 
     _visit = st.session_state.get("_usage_id", "")
@@ -934,8 +925,8 @@ def _render_results(display_capital: float):
         except Exception as e:                              # noqa: BLE001
             usage.broken(name, e)
             render_warning_box(
-                title=f"Error in {name}",
-                content=f"{type(e).__name__}: {e}",
+                title=f"{name} could not be drawn",
+                content="Something in this page failed. The other pages still work; run the analysis again to retry.",
             )
 
     # ── App shell — one real page per analytical surface ──────────────────
@@ -1062,7 +1053,7 @@ def _run_analysis(
             _t.ok(f"{len(symbols_list)} symbols")
     if not symbols_list:
         raise RunFailed(f"The list of names in {_universe_label} did not load.",
-                        f"{status_msg or _resolve_err or 'Nothing came back.'} Its publisher may be busy: "
+                        "Its publisher may be busy: "
                         "run it again in a minute, or pick another universe.")
 
     try:
@@ -1076,7 +1067,7 @@ def _run_analysis(
         # into it with a STRICTLY NON-DECREASING percentage: Phase 1 (Data &
         # Regime) 0-20, Phase 2 (Curation) 20-100. Labels are Title Case;
         # subs carry the load-bearing datum for that milestone.
-        progress_bar(progress_container, 2, "Fetching Market Data", f"yfinance · {len(symbols_list)} symbols · daily")
+        progress_bar(progress_container, 2, "Loading Prices", f"Yahoo Finance · {len(symbols_list)} names")
         metrics.start_phase("total_execution")
         _unavailable: List[str] = []
 
@@ -1131,9 +1122,9 @@ def _run_analysis(
         metrics.end_phase("data_fetching", success=True, items=len(all_hist))
         metrics.days_count = len(all_hist)
 
-        progress_bar(progress_container, 14, "Data Loaded", f"{len(all_hist)} days · {len(symbols_list)} symbols")
+        progress_bar(progress_container, 14, "Prices Loaded", f"{len(all_hist)} sessions · {len(symbols_list)} names")
 
-        progress_bar(progress_container, 16, "Detecting Market Regime", "8-factor composite scoring")
+        progress_bar(progress_container, 16, "Reading the Market", "Seven weighted factors")
         # Every factor is printed with the weight it carries into the composite,
         # so the headline regime can be checked against its own inputs instead of
         # being taken on trust.
@@ -1148,14 +1139,12 @@ def _run_analysis(
                         f"{float(_fd.get('score', 0.0)):+.2f}  "
                         f"{str(_fd.get(_fdesc_key, '—')).replace('_', ' ').lower()}")
             _t.item("Composite", f"{float(regime_result.get('composite_score', 0.0)):+.3f}")
-            _t.item("Suggested mix", regime_result.get("mix_name", "—"))
             if regime_name == "UNKNOWN":
                 _t.warn(f"UNKNOWN — {regime_result.get('explanation', 'no explanation given')}")
             else:
                 _t.ok(f"{regime_name.replace('_', ' ')} · {confidence:.0%} confidence")
 
         st.session_state.regime_result_dict = regime_result
-        st.session_state.suggested_mix = regime_result.get("mix_name", "Chop/Consolidate Mix")
         st.session_state.training_data_window = all_hist
 
         if len(all_hist) < 10:
@@ -1170,7 +1159,7 @@ def _run_analysis(
         st.session_state.current_df = all_hist[-1][1] if all_hist else pd.DataFrame()
 
         progress_bar(
-            progress_container, 20, "Phase 1 Complete",
+            progress_container, 20, "Market Read",
             f"{regime_name.replace('_', ' ')} regime · {confidence:.0%} confidence",
         )
 
@@ -1218,13 +1207,13 @@ def _run_analysis(
             # cluster tree. Clustering still RUNS for all of them (the correlation
             # diagnostic is shown regardless), it just isn't the allocation step.
             _stage40 = {
-                "EQUAL":  ("Measuring Risk Structure", "1/N · clustering for diagnostics only"),
-                "ERC":    ("Solving Equal Risk Contribution", "cyclical coordinate descent"),
-                "HRP":    ("Clustering Risk Structure", "correlation-distance hierarchy"),
-                "REVERSAL": ("Reading Trend Tapes", "Anumaan T · 63/126/252 sessions in σ"),
-            }.get(_method, ("Measuring Risk Structure", _spec["formula"]))
+                "EQUAL":  ("Measuring Risk", "The same money in every name"),
+                "ERC":    ("Solving the Weights", "An equal share of the risk for each"),
+                "HRP":    ("Ordering the Names", "Those that move together, side by side"),
+                "REVERSAL": ("Reading Trends", "Over 63, 126 and 252 sessions"),
+            }.get(_method, ("Measuring Risk", _spec["formula"]))
             progress_bar(progress_container, 40, _stage40[0],
-                         f"{_spec['short']} · {_stage40[1]}")
+                         _stage40[1])
 
             log.section("Curation", phase="Phase 2/2")
 
@@ -1249,13 +1238,13 @@ def _run_analysis(
             _book = pd.DataFrame()
             _curation_error = None
             try:
-                _stage60 = ("Bisecting by Cluster Variance" if _method == "HRP"
+                _stage60 = ("Splitting the List in Halves" if _method == "HRP"
                             else "Weighting the Weakest Trends" if _method == "REVERSAL"
-                            else "Allocating Across Clusters" if _spec["uses_clusters"]
-                            else "Balancing Risk Contributions" if _spec["rc_target"] == "equal"
+                            else "Weighing the Groups" if _spec["uses_clusters"]
+                            else "Evening Out the Risk" if _spec["rc_target"] == "equal"
                             else "Sizing Positions")
                 progress_bar(progress_container, 60, _stage60,
-                             f"{len(_prices)} symbols · {_spec['short']}")
+                             f"{len(_prices)} names · {_spec['label']}")
 
                 with log.task("Allocate", f"{_spec['label']} · {_spec['formula']}") as _t:
                     _t.item("Eligibility", f"names with a trend reading (≥{TREND_WARM + 1} closes)"
@@ -1290,8 +1279,8 @@ def _run_analysis(
                         _t.ok(f"{len(_book)} positions from "
                               f"{_book.attrs.get('nco_universe', 0)} eligible names")
 
-                progress_bar(progress_container, 80, "Applying Position Cap",
-                             f"max {st.session_state.max_pos_pct*100:.0f}% · "
+                progress_bar(progress_container, 80, "Applying the Position Limit",
+                             f"At most {st.session_state.max_pos_pct*100:.0f}% each · "
                              f"{len(_book)} positions")
             except Exception as _e:
                 _curation_error = _e
@@ -1314,18 +1303,17 @@ def _run_analysis(
                        "no symbol returned a usable price")
                 )
                 _fail = (
-                    (f"{type(_curation_error).__name__}: {_curation_error}",
-                     "This is a fault in the app, not in your inputs; the run log names the step. "
-                     "Another style may still build.")
+                    ("The app failed while weighing the names.",
+                     "Your inputs are fine. Another style may still build.")
                     if _curation_error is not None else
-                    (f"Fewer than two names have {MIN_COVERAGE:.0%} of the estimation window, and this "
+                    (f"Fewer than two names have {MIN_COVERAGE:.0%} of the last year's prices, and this "
                      "style reads how names move together.",
                      "Choose a longer-listed universe, a later date, or Equal Weight, which needs no history.")
                     if _needs_cov and int(_book.attrs.get('nco_n_est', 0) or 0) < 2 else
                     (f"There are {_book.attrs.get('nco_obs', 0)} days of shared history for "
                      f"{_book.attrs.get('nco_n_est', 0)} names; the risk estimate needs at least {MIN_OBS} "
                      "days and one per name.",
-                     "Choose a smaller universe, or Equal Weight, which needs no history.")
+                     "Choose a later date, a smaller universe, or Equal Weight, which needs no history.")
                     if _needs_cov else
                     (f"Only {counted(_book.attrs.get('nco_trend_names', 0), 'name')} have the "
                      f"{_book.attrs.get('nco_trend_warm', TREND_WARM + 1)} closes a trend reading needs, and a "
@@ -1489,8 +1477,8 @@ def _run_analysis(
             # cannot build a book here (ERC and HRP with no estimable
             # covariance) is recorded and left out; it never fails the run.
             _peer_codes = [k for k in METHOD_ORDER if k != _method]
-            progress_bar(progress_container, 90, "Building Comparison Books",
-                         " · ".join(METHOD_SPECS[k]["short"] for k in _peer_codes))
+            progress_bar(progress_container, 90, "Building the Other Styles",
+                         " · ".join(METHOD_SPECS[k]["label"] for k in _peer_codes))
             _peers: Dict[str, pd.DataFrame] = {}
             _peer_notes: Dict[str, str] = {}
             with log.task("Comparison books",
@@ -1502,13 +1490,14 @@ def _run_analysis(
                             _panel, _prices, capital, num_positions,
                             method=_pm, max_pos_pct=st.session_state.max_pos_pct,
                         )
-                        _why = ("no estimable covariance for this universe and date"
+                        _why = ("too little shared history to estimate risk"
                                 if _pspec.get("needs_covariance", True)
                                 else "fewer than two names have a trend reading"
                                 if _pb.attrs.get("nco_trend_names") is not None
-                                else "no symbol had a usable price")
+                                else "no name had a price")
                     except Exception as _e:
-                        _pb, _why = pd.DataFrame(), f"{type(_e).__name__}: {_e}"
+                        log.error(f"{_pspec['label']} comparison book failed: {type(_e).__name__}: {_e}")
+                        _pb, _why = pd.DataFrame(), "the app failed while weighing the names"
                     if _pb.empty:
                         _peer_notes[_pm] = _why
                         _t.note(f"{_pspec['label']}: {_why}")
@@ -1534,8 +1523,8 @@ def _run_analysis(
             metrics.strategies_count = 0
             metrics.portfolios_generated = len(_book)
             metrics.end_phase("total_execution", success=True)
-            progress_bar(progress_container, 100, "Analysis Complete",
-                         f"{len(_book)} positions · {_spec['short']}")
+            progress_bar(progress_container, 100, "Book Ready",
+                         f"{len(_book)} positions · {_spec['label']}")
             log.summary("Execution summary", {
                 "Curation": f"{_spec['label']} ({_spec['family']})",
                 "Weight Formula": _spec["formula"],
@@ -1557,7 +1546,7 @@ def _run_analysis(
             log.error(f"Unknown portfolio style: {investment_style!r} — "
                       f"expected one of {', '.join(STYLE_LABELS)}")
             metrics.end_phase("curation", success=False, error_msg="Unknown style")
-            raise RunFailed(f"{investment_style!r} is not a style this version has.", "Pick one in the rail.")
+            raise RunFailed(f"There is no style called {investment_style}.", "Pick one in the rail.")
 
     except RunFailed as e:
         log.end_run("FAILED")
@@ -1572,7 +1561,7 @@ def _run_analysis(
             log.text(_line)
         log.end_run("FAILED")
         metrics.add_error(type(e).__name__, str(e), "_run_analysis")
-        raise RunFailed(f"The run stopped on an unexpected error: {type(e).__name__}: {e}",
+        raise RunFailed("The app stopped before the book was finished.",
                         "This is a fault in the app, not in your inputs; the run log names the step. Run it "
                         "again, or change the date or universe.") from e
 
@@ -1597,13 +1586,18 @@ def _render_footer() -> None:
 # AUDIT_DIRECTIVES.md C5.2); _render_results calls _render_footer() instead.
 
 
+def _choose_appearance() -> None:
+    """Runs before the page does, so the press draws it once. Stored after the control was read, it was drawn twice."""
+    st.session_state[_THEME_CHOICE] = st.session_state["theme_mode"]
+
+
 def _render_appearance_control() -> None:
     """The theme switch, pinned to the foot of the rail by CSS."""
     with st.container(key="appearance"):
         st.markdown('<div class="sidebar-title">Appearance</div>', unsafe_allow_html=True)
         _mode = st.segmented_control(
             "Appearance", list(APPEARANCES), key="theme_mode",
-            on_change=one_stays("theme_mode", theme_choice()), label_visibility="collapsed",
+            on_change=one_stays("theme_mode", theme_choice(), _choose_appearance), label_visibility="collapsed",
             help="Slate — dark, for working. Paper — light, for reading and print.",
         )
         # Mirror the widget into the DURABLE key and rerun, so the stylesheet
@@ -1654,9 +1648,8 @@ def main():
             # run was curated today and Performance had nothing to measure.
             min_value=EARLIEST_DATE,
             max_value=today_ist(),
-            help=("The snapshot the book is curated as of — any day from "
-                  f"{EARLIEST_DATE:%d %b %Y} to today. A date before a "
-                  "universe's history begins builds no book, and the run says so."),
+            help=("The book is built as of this day's close: any day from "
+                  f"{EARLIEST_DATE:%d %b %Y} to today. Pick a past date to see how the book has done since."),
             label_visibility="collapsed",
         )
         st.session_state.selected_date = selected_date
@@ -1675,38 +1668,15 @@ def main():
             options=STYLE_LABELS,
             key=RAIL["style"],            # set by keep_pick at the top of the run; Equal Weight at first
             help=(
-                "Equal Weight, ERC and HRP forecast nothing: ERC and HRP weight from the "
-                "return covariance, and Equal Weight reads nothing at all. Trend Reversal "
-                "is the one style that ranks names.\n\n"
-                "**Equal Weight** (default) — 1/N. Across 36 candidate allocators on "
-                "three universes, nothing produced a reproducible return improvement "
-                "over it. Lowest turnover of any style.\n\n"
-                "**Equal Risk Contribution** — every holding contributes the same share "
-                "of portfolio variance. The preferred risk-reduction style on return: it "
-                "beats HRP on the any-date hit rate in 6 of 6 cells across two stock "
-                "universes at about 0.6x its turnover. It gives up ~0.5%/yr (Nifty "
-                "50) to ~1.3%/yr (Dow 30) against Equal Weight for lower volatility.\n\n"
-                "**Risk Parity (HRP)** — clusters by correlation, splits capital by "
-                "recursive bisection. The deepest volatility and drawdown cut of the "
-                "styles, at a larger return cost than ERC (~0.5%/yr Nifty 50, ~2.5%/yr "
-                "Dow 30 against Equal Weight) and about 1.7x its turnover. Every "
-                "figure holds every name; at 30 of 50 positions the book is the 30 "
-                "lowest-variance names.\n\n"
-                "**Trend Reversal** — holds the names whose Anumaan trend tape is furthest "
-                "below the universe's average, weighted by how far: the long-run rebound of "
-                "the weakest trends after market-wide selloffs. On NSE stocks (the 200 most "
-                "liquid, 2017-26, bought on Vyapti breadth washouts and held) it beat Equal "
-                "Weight, ERC and HRP: XIRR 15.3% against 10.3%, ahead on 69% of purchases, "
-                "and 11.9% against 10.2% without its five largest winners. It did NOT beat "
-                "the best style on the ETF universe, and over one year it was not ahead: a "
-                "rule for stock universes, held for years. Only names trending below the "
-                "average are held, so the book can be shorter than the positions asked for.\n\n"
-                "Every other style returns exactly the number of positions you select. "
-                "Max Diversification was evaluated and withdrawn: it is a corner-solution "
-                "optimiser that zeroes names out, so it returned 10 holdings when 15 were "
-                "requested.\n\n"
-                "If you are maximising absolute return without leverage, Equal Weight "
-                "remains the default: nothing tested beat it reproducibly."
+                "How the money is split across the names.\n\n"
+                "**Equal Weight** (default): the same money in every name.\n\n"
+                "**Equal Risk Contribution**: every holding carries the same share of the risk.\n\n"
+                "**Risk Parity (HRP)**: splits the names into halves, again and again, with more money to the "
+                "calmer half each time.\n\n"
+                "**Trend Reversal**: only names trending below the average, more to the weakest. Meant for a wide "
+                "list of stocks, bought after market-wide falls and held for years. It can hold fewer names than "
+                "you ask for.\n\n"
+                "The Configuration page says how each has done."
             ),
             label_visibility="collapsed",
         )
@@ -1757,7 +1727,7 @@ def main():
             "Capital",
             min_value=CAPITAL_MIN, max_value=CAPITAL_MAX, step=1000,
             key=RAIL["capital"],
-            help="The amount to allocate, in the currency the universe is priced in. It is never converted.",
+            help="The money to put to work, in the currency the universe is priced in. It is never converted.",
         )
         _cap_ctx = {"universe": universe, "custom_market": st.session_state.get("custom_universe_market")}
         render_control_hint(" · ".join(filter(None, (
@@ -1768,7 +1738,7 @@ def main():
             "Positions",
             min_value=POSITIONS_MIN, max_value=POSITIONS_MAX, step=POSITIONS_STEP,
             key=RAIL["positions"],
-            help="The most holdings the book may have. It has fewer when the universe runs out of eligible names.",
+            help="The most holdings the book may have. It has fewer when the universe has too few names the style can hold.",
         )
         st.session_state.selected_positions = num_positions
         st.session_state.min_pos_pct = 1.0 / 100

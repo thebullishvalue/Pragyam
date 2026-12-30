@@ -74,7 +74,7 @@ def test_the_tape_has_a_pause(monkeypatch):
     components.render_ticker(pd.DataFrame({"symbol": ["TCS"], "price": [101.0], "% change": [1.0]}))
     assert '<details class="tt-hold"><summary aria-label="Pause the tape"' in said[0]
     assert said[0].count('aria-hidden="true"') == 1          # the second run is a copy: heard once
-    assert ".ticker:has(> .tt-hold[open]) .tt-track { animation-play-state: paused; }" in CSS
+    assert ".tt-hold[open] ~ .tt-track { animation-play-state: paused; }" in CSS
 
 
 def test_a_long_table_ends_half_way_down_a_row(monkeypatch):
@@ -94,7 +94,7 @@ def test_the_header_is_two_bands_with_a_place_for_each_part(monkeypatch):
     monkeypatch.setattr(components.st, "markdown", lambda html, **_: said.append(html))
     components.render_top_bar(target="A · B", price=1234.5, change_pct=-0.5, status_label="T-2",
                               meta_items=[("Mood", "+1"), ("Prices", ""), ("As of", "24 Dec 2026")])
-    head, facts = said[0].split('<div class="cb-facts">')
+    head, facts = re.split(r'<div class="cb-facts of\d+">', said[0])
     order = [head.index(f'class="{c}"') for c in ("cb-brand", "cb-instrument", "cb-quote", "cb-status")]
     assert order == sorted(order) and '<span class="phrase">A\u00a0·</span> <span class="phrase">B</span>' in head
     assert facts.count('class="cb-meta"') == 2                     # a fact with nothing to say takes no cell
@@ -134,8 +134,8 @@ def test_a_greek_letter_keeps_its_case_in_a_heading():
 
 def test_a_figure_is_never_cut_in_two():
     """At 1280px the last digit of a portfolio's value stood on a line of its own."""
-    assert components._figure("₹25,93,005.97") == '<h2 data-n="13"><span>₹25,93,005.97</span></h2>'
-    assert components._figure("NIFTY TOTAL MARKET").startswith('<h2 data-n="6">') and 'data-n="0"' in components._figure("")
+    assert components._figure("₹25,93,005.97") == '<h2 class="n13" data-n="13"><span>₹25,93,005.97</span></h2>'
+    assert components._figure("NIFTY TOTAL MARKET").startswith('<h2 class="n6" data-n="6">') and 'data-n="0"' in components._figure("")
     assert ".metric-card h2[data-n] { container-type: inline-size; }" in CSS
 
 
@@ -154,7 +154,7 @@ def test_a_cell_is_never_blank_and_a_row_over_is_shown():
 
 def test_a_panel_is_the_only_frame():
     assert '[class*="st-key-panel-"] .empty-state { border: none;' in CSS
-    assert ':has(+ [data-testid="stLayoutWrapper"] > [class*="st-key-footband-"])' in CSS
+    assert '[class*="st-key-panel-"] [data-testid="stMarkdownContainer"][data-testid]:has(> .panel-hdr) { margin-bottom: 0 !important; }' in CSS
 
 
 def test_a_separator_never_starts_a_line_nor_a_sign_ends_one():
@@ -234,3 +234,106 @@ def test_the_open_page_is_blue_with_no_bar_and_a_row_is_as_wide_as_the_fields():
     text = css
     paper = re.search(r'aria-current="page"\] :is\(span, p\) \{ color: ([^;]*)', text)
     assert paper and "--accent" in paper[1]
+
+def test_the_name_over_the_rail_is_two_lines_that_never_break():
+    """The name, then one line under it. In spaced capitals that line broke in two and ran up to the « button."""
+    line = re.search(r'\n\[data-testid="stSidebar"\] \.nav-brand \.tagline \{([^}]*)\}', CSS)[1]
+    assert "white-space: nowrap" in line and "text-transform: none" in line
+    assert "container-type: inline-size" in CSS and ".nav-brand .tagline .what { display: none; }" in CSS
+    sheets = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "ui").glob("*.css"))
+    assert len(re.findall(r'\[data-testid="stSidebar"\] \.nav-brand \.tagline \{', sheets)) == 1  # one rule
+    made = (ROOT / "ui" / "components.py").read_text(encoding="utf-8")
+    assert '<span class="what"> · {' in made                  # what the narrow rail leaves out, its dot with it
+
+def test_the_band_over_the_page_copies_the_page():
+    """With the menu folded the band names the page; scrolled, it shows the bar's own figure and status."""
+    from ui import theme
+    js = theme._BAND_JS
+    assert '"' not in js and "\\" not in js           # it is written inside a double-quoted string
+    src = (ROOT / "ui" / "theme.py").read_text(encoding="utf-8")
+    assert "_GUARD_JS + _BAND_JS + _HOLD_JS + '" in src
+    bar = (ROOT / "ui" / "components.py").read_text(encoding="utf-8")
+    for part in ("command-bar", "cb-quote", "cb-status", "cb-instrument", "cb-meta", "cb-short", "cb-brief",
+                 "lead", "keep"):  # it must be drawn
+        assert part in js and part in bar, part
+    assert "\n.page-band, .cb-short, .cb-brief, .page-band .pb-brief { display: none; }" in CSS
+    assert "@media screen {\n    .page-band.on {" in CSS  # never on paper
+    assert not re.search(r',\n/\*[^*]*\*/\n(?=[^\n]*\{)', CSS), "a rule was put inside another's selector"
+
+
+def test_the_foot_of_a_short_page_rests_at_the_bottom():
+    """The footer stood wherever the content ended, so it moved from page to page. The page box must not shrink either:
+    it did when first given a least height, and a long page lost the space under its footer."""
+    foot = CSS[CSS.index("THE FOOT OF THE PAGE"):]
+    assert "flex-shrink: 0; min-height: 100%;" in foot and "margin-top: auto;" in foot
+
+
+def test_the_band_takes_the_facts_the_app_marks(monkeypatch):
+    from ui import components
+    drawn = []
+    monkeypatch.setattr(components.st, "markdown", lambda html, **_: drawn.append(html))
+    components.render_top_bar(target="X", meta_items=[("Long name", "A · B"), ("Other", "1"), ("Gone", "")],
+                              band={"Long name": ("Short", "<A>"), "Gone": ""}, band_keep=True)
+    components.render_top_bar(target="X", meta_items=[("Other", "1")])
+    assert drawn[0].count('cb-meta lead"') == 1 and "command-bar keep" in drawn[0]
+    assert '<span class="cb-short">Short</span><span class="cb-brief">&lt;A&gt;</span>' in drawn[0]
+    assert "lead" not in drawn[1] and "keep" not in drawn[1] and "cb-short" not in drawn[1]
+
+def _looked_up() -> list[str]:
+    """What stands inside every :has() of the app's stylesheets."""
+    out = []
+    for sheet in (ROOT / "ui").glob("*.css"):
+        css = re.sub(r"/\*.*?\*/", "", sheet.read_text(encoding="utf-8"), flags=re.S)
+        for found in re.finditer(r":has\(", css):
+            depth, end = 1, found.end()
+            while depth:
+                depth += {"(": 1, ")": -1}.get(css[end], 0)
+                end += 1
+            out.append(css[found.end():end - 1])
+    return out
+
+
+def test_no_lookup_makes_every_chart_label_dear():
+    """An [attribute], a *, a place in a row or a neighbour inside :has() made the browser re-read the page for each
+    label a chart draws: 15ms a label, seconds for a page of charts. Streamlit's elements
+    carry their names as classes too."""
+    bad = [x for x in _looked_up() if re.search(r"\[|\*|:(nth|first|last|only|empty)|[+~]", x)]
+    assert not bad, bad
+    assert _looked_up()
+    sheets = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "ui").glob("*.css"))
+    assert '[data-testid="stMainBlockContainer"]:has(' not in sheets    # the whole page hangs under it
+
+
+def test_the_stylesheet_is_sent_without_its_notes():
+    from ui import theme
+    lean = theme._lean(CSS)
+    assert "/*" not in lean and len(lean) < len(CSS) * 0.75
+    assert lean.count("{") == re.sub(r"/\*.*?\*/", "", CSS, flags=re.S).count("{")    # every rule is still there
+
+
+def test_what_is_on_the_page_is_not_washed_out_while_it_works():
+    assert '.stApp [data-stale="true"] { opacity: 1 !important; }' in CSS
+    assert '.stApp[data-test-script-state="running"]::after' in CSS
+
+
+def test_the_built_in_theme_is_paper():
+    """The first picture is Streamlit's own theme: dark, it flashed black before the page."""
+    config = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+    assert 'base="light"' in config.replace(" ", "") and "enableWebsocketCompression = true" in config
+    assert config.count("[server]") == 1 and config.count("[theme]") == 1
+
+
+def test_a_page_is_changed_in_one_cut():
+    """The old page stays until the new one fills the screen: no empty screen between, and no fade."""
+    from ui import theme
+    js = theme._HOLD_JS
+    assert '"' not in js and "\\" not in js           # it is written inside a double-quoted string
+    assert "startViewTransition" in js and "hold(true,1000)" in js and "hold(false,2500)" in js   # it always lets go
+    held = CSS[CSS.index("::view-transition"):]
+    assert "animation: none" in held and "html.held * { transition: none !important; }" in CSS
+    assert 'html.held [data-testid="stSidebarNavLink"]:not([aria-current]) { background' in held   # one mark
+
+def test_the_appearance_is_changed_before_the_page_is_drawn():
+    """Stored after the switch was read, near the page's end, it had the whole page drawn twice for one press."""
+    entry = "".join(p.read_text(encoding="utf-8") for p in ROOT.glob("*.py"))
+    assert 'on_change=one_stays("theme_mode", theme_choice(), _choose_appearance)' in entry

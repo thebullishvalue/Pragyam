@@ -645,22 +645,14 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
         "Asset class",
         UNIVERSE_OPTIONS,
         key="universe_pick",
-        help="The universe of securities to curate over.",
+        help="The list of names the book may be built from.",
         label_visibility="collapsed",
     )
 
     if universe == "Currency":
-        # Curation is covariance-based and needs only a return series, so FX's
-        # missing volume does not disable it. What it does affect is the regime
-        # detector, whose oscillator, extremes and acceptance factors are all
-        # volume-derived — the regime read on this universe is therefore much
-        # thinner than on equities.
-        st.warning(
-            "Currency pairs report no volume on Yahoo Finance. Portfolio curation is "
-            "unaffected (it needs only returns), but the market-regime read relies on "
-            "volume-derived factors and will be far less reliable here.",
-            icon="⚠️",
-        )
+        # No volume: the regime's breadth, extremes and acceptance have nothing to read. The Regime page says which.
+        from ui.components import render_control_hint
+        render_control_hint("Yahoo Finance gives no volume for currencies, so part of the regime cannot be read.")
 
     selected_index = None
 
@@ -670,24 +662,24 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
             "Market Index",
             get_index_options(universe),
             key=INDEX_KEYS[universe],
-            help="Select the specific index for constituent analysis",
+            help="The book is built from this index's members.",
             label_visibility="visible"
         )
 
     # ── Custom List Handler ──────────────────────────────────────────────
     if universe == "Custom List":
-        st.markdown('<div class="sidebar-title" style="margin-top:10px;">Custom Config</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sidebar-title" style="margin-top:10px;">Your List</div>', unsafe_allow_html=True)
         market_type = st.selectbox(
-            "Market Type",
+            "Market",
             ["India", "Global"],
             index=0,
-            help="India adds .NS suffix; Global uses symbols as-is"
+            help="India looks each symbol up on the NSE. Global uses the symbols as Yahoo Finance writes them."
         )
         
         uploaded_file = st.file_uploader(
-            "Upload Symbol List",
+            "Symbol list",
             type=["csv", "xlsx"],
-            help="File must have a 'Symbol' or 'symbol' column"
+            help="A CSV or Excel file with a column named Symbol."
         )
 
         if uploaded_file:
@@ -736,12 +728,11 @@ def render_universe_selector() -> Tuple[str, Optional[str]]:
                     
                     # Return hash as selected_index to ensure cache uniqueness
                     selected_index = list_hash
-                    st.success(f"Loaded {len(clean_symbols)} symbols")
                 else:
                     st.error("This file has no Symbol column. Name the column of tickers Symbol and upload it again.")
                     st.session_state.custom_universe_symbols = []
                     st.session_state.custom_universe_status = "No Symbol column in the file"
-            except Exception as e:
+            except Exception:
                 st.error("This file could not be read. Upload a CSV or Excel file with a Symbol column.")
                 st.session_state.custom_universe_symbols = []
                 st.session_state.custom_universe_status = "The file could not be read"

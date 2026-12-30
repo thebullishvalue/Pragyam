@@ -1,4 +1,6 @@
 [server]
+# A page is mostly text and shrinks to a quarter on the way. Off by default in Streamlit.
+enableWebsocketCompression = true
 # boot.py reads changed code itself, all at once. Streamlit's own way (unload every module at each changed file,
 # whoever is reading them) broke pages during an update, so it watches the page's script only.
 folderWatchBlacklist = ["**"]
@@ -44,18 +46,18 @@ folderWatchBlacklist = ["**"]
 # from the appearance menu, so a viewer cannot select a mismatching native
 # theme either. The native layer is now a known, fixed state.
 #
-# That fixed state is DARK. The first-run default is Paper (APPEARANCES[0] in
-# app.py), so a cold load paints this dark ground until ui/theme.css arrives.
-# Every native control Paper touches is claimed in CSS by the reclaim block in
-# ui.theme.LIGHT_TOKENS. If you add a widget that paints itself from
-# Streamlit's theme rather than from a class, claim it there — do not add a
-# section back here.
+# That fixed state is PAPER, the first-run appearance (APPEARANCES[0] in app.py),
+# so that the app opens light: the dark ground that stood here was painted
+# before a light page. What Streamlit paints from its own theme is claimed in
+# ui/theme.css for both appearances. If you add a widget that paints itself
+# from Streamlit's theme rather than from a class, claim it there and look at
+# it on Slate; do not add a section back here.
 [theme]
-base = "dark"
-primaryColor = "#9DBDF9"
-backgroundColor = "#0D1015"
-secondaryBackgroundColor = "#1C2025"
-textColor = "#E1E7F0"
+base = "light"
+primaryColor = "#4A7DBE"
+backgroundColor = "#EBEEF1"
+secondaryBackgroundColor = "#F3F5F8"
+textColor = "#141920"
 
 [client]
 # Streamlit's own toolbar (Deploy, the ⋮ menu) is not part of the product: "minimal" keeps

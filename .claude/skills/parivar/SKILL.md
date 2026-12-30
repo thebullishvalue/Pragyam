@@ -11,13 +11,15 @@ fidelity drifts. This skill finds the drift and fixes it, then releases the fix 
 - `reference/standards.md`: the rules, with the defects that set them, the settled exceptions (§12), the
   December 2026 look every new page follows (§14 to §16), what is still to be carried (§17), and Clear Sight, the
   newest colours, type and heads (§18, over the older rules where they differ); then behaviour under a finger (§19), whole tasks
-  (§20), figures from the market (§21), signing in (§22), the log (§23) and an app updated while it is open (§24).
+  (§20), figures from the market (§21), signing in (§22), the log (§23), an app updated while it is open (§24) and what the page says (§25).
 - `reference/apps.md`: per-app run, test, version, changelog and data facts.
 - `scripts/drift.py`: proves the shared code is still shared, in all twelve at once (no server needed).
 - `scripts/sweep.js`: measures type, contrast, clipping, overflow, whole words, the header and panel heads, and focus rings at eleven widths.
+- `scripts/words.py`: reads every message, title, heading, card and help text from the code and lists the faults a script can see (no server needed).
 - `scripts/update.js`: keeps opening an app while its files change, then checks that the new version shows on the next load.
 - `scripts/signin.js`: signs in as a reader would, and checks what the browser keeps.
 - `scripts/turn.js`: turns a tablet from upright to landscape and compares it with a page loaded in landscape.
+- `scripts/smooth.js` + `smooth.py`, `presses.js`, `labels.js`: what the eye gets at each page change, quick presses, and the stylesheet rules that make charts slow (§26).
 - `scripts/turnguard.js`: plays Chrome's fault on an iPad (the window turns, the page does not) against an app's turn guard.
 - `scripts/touch.js`: swipes, taps and presses with real touch events, on a tablet and a phone: charts, fields, chosen segments, the rail.
 - `scripts/rail.js`: measures the page list in the menu at four sizes and in both appearances: width, open page, contrast, row height.
@@ -106,6 +108,7 @@ Read every new or changed page, chart builder and formatter in full, not just th
 - the same figure formatted in two places;
 - a source, save, export or failure with no line in the log, and anything private in one (standards §23);
 - an import of ours outside the `boot.attempts()` block, and server-wide state not held by `boot.kept` (§24);
+- a label, help text or count that is not what the code does; a program's error shown as a message; a short form; a loose line (§25);
 - mid-file imports;
 - dead branches.
 

@@ -540,6 +540,80 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.8.0] - 2026-12-29
+### Changed
+- **A page changes in one cut.** Each change went through an empty screen, with the footer thrown up it and the parts of the new page
+  arriving one by one; the appearance changed in as many stages. Now the old picture stays until the new one is drawn,
+  then gives way to it. Nothing fades or slides.
+- **The menu marks a page at the press,** not when the server answers.
+- **Nothing is washed out while it works.** A slow press faded the page to a third and back. It stays as it is; work past half a second
+  is said by one still line at the top edge.
+- **The first picture is light.** The app opened white, then black, then light.
+- **A chart costs the browser far less to draw.** Some of the stylesheet's rules made it re-read the whole page for every label.
+  They are written another way and look the same.
+- **The appearance is changed by one drawing of the page.** Each press drew it twice, first in the old colours.
+- **Less is sent.** The stylesheet goes without its notes, near half of it, and what the server sends is compressed.
+### Fixed
+- **A number being typed is not covered** by "Press Enter to submit form".
+
+## [14.7.1] - 2026-12-29
+### Changed
+- **The band at the top shows more than one thing.** Beside the date it now gives the capital deployed and the regime.
+  On a phone they stand on two short lines.
+### Fixed
+- **The footer stays in one place.** It stood wherever the page ended, so on a short page it was part way up the screen. It now
+  rests at the bottom of the screen there, and at the end of a longer page.
+
+## [14.7.0] - 2026-12-29
+### Added
+- **The band at the top says where you are.** With the sidebar folded it was empty. It gives the page's name, and once the
+  summary bar has scrolled away it shows the universe, the date and the style,
+  with a button back to the top. On a phone it keeps to what fits; a warning goes first.
+### Fixed
+- **The » that opens the sidebar can be seen on Paper.** It was drawn nearly white.
+
+## [14.6.1] - 2026-12-29
+### Fixed
+- **The name at the top of the sidebar has one shape in every app of the family:** the name, then one line under it. That
+  line was in wide capitals, broke in two on most sidebars, and came within 5px of the « button. It now gives the
+  name in its own script and what the app is; on a tablet's narrow sidebar, the script alone.
+- **The « is in the middle of its button.**
+
+## [14.6.0] - 2026-12-28
+Every line on the pages was read against the code. Books, weights and scores are the same.
+### Fixed
+- **The regime counts seven factors, not eight.** Correlation is shown but has no weight. The method note also named an
+  "oscillator direction" that the score never reads, and called each bar a contribution when it is the factor's own score.
+- **A regime read without all its data says so.** Currencies report no volume, so 30% of the weight is blank and counts
+  as 0, which pulls the score to the middle, and the middle is called Weak Bear. A notice and a card now show it.
+- **The regime card gives the scores its name covers** in place of a "mix" that nothing used.
+- **Landing page:** risk estimates use the last 252 sessions; it said 375 days.
+- **Expected volatility** was called "what the allocator targets"; no style targets it. The note on the largest risk share
+  said that above 3× one holding carries the book's variance; in a book of 30 that is a tenth of it.
+- **Risk Profile:** the note took any red for a name off target. Colours are ranks, so there is always some red.
+- **Market sensitivity and up and down capture are no longer green, amber or red.** They are not gains or losses.
+- **Differences in return are in points.** "Added +1.42%" is now "added 1.42 points".
+- **Risk Contribution's hover shows percent signs.** It read "Capital: 3.74".
+- **Errors are told in plain words** on every page, with what to do next; the technical text goes to the log.
+### Changed
+- **No line stands loose on the page.** The notes under tables and charts are now a short list of terms inside the same
+  panel, and the long-run record has a panel of its own.
+- **Plain names:** Equal split (was EW Shadow), Return and Risk, Groups, Independence, Worst fall, Bad day, Worst days.
+- **Style help in the rail** is five short lines; each style's record is on Configuration.
+- **Broker Sync:** files not read, repeated orders, missing holdings and other orders left in a file are notices.
+- **Regime history** says how long the current regime has held, and what came before it.
+
+## [14.5.3] - 2026-12-28
+### Fixed
+- **The note behind the small ? on a card is whole.** On a phone the left card's note ran up to 79px off the page. A
+  note is now a little wider than its card, wherever the card stands.
+
+## [14.5.2] - 2026-12-28
+### Fixed
+- **The log keeps to those who use the app.** Streamlit runs the app by itself every few minutes to see that it works, and
+  each time read as a new visitor. The check is now said once, under the session `self`, and again only when its answer
+  changes.
+
 ## [14.5.1] - 2026-12-28
 A second pass over 14.5.0. Books are the same for the same prices.
 - **Futures and currencies, early morning in India:** the next session's bar is already dated tomorrow, and was taken

@@ -80,13 +80,6 @@ REGIME_DESCRIPTIONS: Dict[str, str] = {
     "UNKNOWN":     "Insufficient data to classify market regime reliably.",
 }
 
-REGIME_MIX_MAP: Dict[str, str] = {
-    "STRONG_BULL": "Bull Market Mix", "BULL": "Bull Market Mix",
-    "WEAK_BULL":   "Chop/Consolidate Mix", "CHOP": "Chop/Consolidate Mix",
-    "WEAK_BEAR":   "Chop/Consolidate Mix", "BEAR": "Bear Market Mix",
-    "CRISIS":      "Bear Market Mix", "UNKNOWN": "Chop/Consolidate Mix",
-}
-
 # Score normalisation helpers for factor bars in the UI
 # Score range per factor: [-2, +2]
 FACTOR_SCORE_RANGE = (-2.0, 2.0)
@@ -161,7 +154,6 @@ class RegimeResult:
     """Complete result of regime detection for a single date."""
     date: datetime
     regime: str
-    mix_name: str
     confidence: float
     composite_score: float
     factors: FactorScores
@@ -182,7 +174,6 @@ class RegimeResult:
         return {
             "date": self.date.isoformat(),
             "regime": self.regime,
-            "mix_name": self.mix_name,
             "confidence": self.confidence,
             "composite_score": self.composite_score,
             "color": self.color,
@@ -217,7 +208,6 @@ class RegimeResult:
         return cls(
             date=datetime.fromisoformat(d["date"]),
             regime=d["regime"],
-            mix_name=d["mix_name"],
             confidence=d["confidence"],
             composite_score=d["composite_score"],
             factors=factors,
@@ -324,7 +314,7 @@ class MarketRegimeDetector:
         if len(historical_data) < 5:
             date = analysis_date or datetime.combine(today_ist(), datetime.min.time())
             return RegimeResult(
-                date=date, regime="UNKNOWN", mix_name="Chop/Consolidate Mix",
+                date=date, regime="UNKNOWN",
                 confidence=0.30, composite_score=0.0,
                 factors=FactorScores(),
                 explanation="Insufficient data (< 5 periods) for regime classification.",
@@ -361,7 +351,6 @@ class MarketRegimeDetector:
         return RegimeResult(
             date=result_date,
             regime=regime,
-            mix_name=REGIME_MIX_MAP.get(regime, "Chop/Consolidate Mix"),
             confidence=confidence,
             composite_score=score,
             factors=factors,
@@ -631,6 +620,19 @@ class MarketRegimeDetector:
 # REGIME HISTORY SERIES
 # ══════════════════════════════════════════════════════════════════════════════
 
+
+def _bands() -> Dict[str, Tuple[Optional[float], Optional[float]]]:
+    """{regime: (lowest score, score of the next name up)}, read from the thresholds the detector uses."""
+    steps, out, upper = MarketRegimeDetector._THRESHOLDS, {}, None
+    for name, lo, _ in steps:
+        out[name] = (None if name == steps[-1][0] else lo, upper)
+        upper = lo
+    return out
+
+
+REGIME_BANDS = _bands()
+
+
 def get_regime_history_series(
     historical_data: List[Tuple[datetime, pd.DataFrame]],
     window_size: int = 10,
@@ -672,12 +674,12 @@ def get_regime_history_series(
 
 
 __all__ = [
+    "REGIME_BANDS",
     "MarketRegimeDetector",
     "RegimeResult",
     "FactorScores",
     "REGIME_COLORS",
     "REGIME_ICONS",
     "REGIME_DESCRIPTIONS",
-    "REGIME_MIX_MAP",
     "get_regime_history_series",
 ]

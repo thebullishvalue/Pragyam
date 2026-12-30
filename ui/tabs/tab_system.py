@@ -16,10 +16,9 @@ import streamlit as st
 
 from ui.components import (
     render_kv_table,
-    render_note,
     render_section_header,
 )
-from ui.shared import counted, num, style_spec, unfunded_symbols
+from ui.shared import num, style_spec, unfunded_symbols
 from nco import MIN_COVERAGE, TREND_WARM
 from ui.theme import VERSION
 
@@ -27,7 +26,7 @@ from ui.theme import VERSION
 def _render_system_tab(training_window: List):
     """Tab — System configuration + methodology reference (Obsidian Quant)."""
     # ── Configuration — the run's settings as a clean KV readout ───────────────
-    render_section_header("Run Settings", "What this book was curated under",
+    render_section_header("Run Settings", "What this book was built with",
                           icon="settings", accent="cyan")
     # Everything here comes from the FROZEN run_context — the settings this book
     # was actually built under, never the live sidebar. Browsing after a run
@@ -59,138 +58,90 @@ def _render_system_tab(training_window: List):
     _uncovered = int(_at.get("nco_positions_uncovered", 0) or 0)
     details = {
         "Version": VERSION,
-        "Portfolio Style": _style,
-        "Curation Method": f"{_spec['label']} ({_spec['family']})",
-        "Weight Formula": _spec["formula"],
-        "Risk Clusters": ("—" if not _cov_ok else
+        "Style": _style,
+        "How It Weighs": _spec["formula"],
+        "Groups": ("—" if not _cov_ok else
                           f"{_at.get('nco_clusters', '—')} "
-                          f"(silhouette {num(_at.get('nco_silhouette')) or 0:.2f})"
-                          + ("" if _spec["uses_clusters"] else " — diagnostic only")),
-        "Risk Balance": (
-            f"dispersion {_disp:.3f}"
-            + (f" (solved {_solved:.3f})" if _solved is not None
+                          f"· separation {num(_at.get('nco_silhouette')) or 0:.2f}"
+                          + ("" if _spec["uses_clusters"] else " · for reading only")),
+        "Spread of Risk Shares": (
+            f"{_disp:.3f}"
+            + (f" held, {_solved:.3f} solved" if _solved is not None
                and _spec["rc_target"] == "equal" else "")
-            + (" · target 0.000" if _spec["rc_target"] == "equal" else " · not targeted")
+            + (" · aims for 0.000" if _spec["rc_target"] == "equal" else " · not aimed for")
             if _disp is not None else "—"),
-        "Risk Concentration": (f"{_conc:.2f}x equal share" if _conc is not None else "—"),
+        "Largest Risk Share": (f"{_conc:.2f}× an equal share" if _conc is not None else "—"),
         "Positions": (
             f"{_at.get('nco_positions_delivered', 0)} of "
-            f"{_at.get('nco_positions_requested', '-')} requested"
+            f"{_at.get('nco_positions_requested', '—')} asked for"
             + ("" if not _at.get("nco_positions_short")
-               else f" - {_at['nco_positions_short']} short ("
-                    + ("eligible universe exhausted"
+               else f" · {_at['nco_positions_short']} short ("
+                    + ("no more names it could hold"
                        if _at.get("nco_short_cause") == "universe"
                        else "no more names trend below the average"
                        if _at.get("nco_short_cause") == "trend_side"
-                       else "allocator zeroed names") + ")")
+                       else "the style gave some no weight") + ")")
             + (f" · {len(unfunded_symbols(_at))} below one share (0 units)"
                if unfunded_symbols(_at) else "")),
         "Universe": (
-            f"{_n_alloc} eligible"
-            + (f" of {_at['nco_universe_requested']} in universe"
+            f"{_n_alloc} could be held"
+            + (f" of {_at['nco_universe_requested']} with a price"
                if _at.get("nco_universe_requested") else "")
-            + (f" · {len(_at.get('nco_universe_excluded') or {})} excluded"
-               f" (<{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history)"
+            + (f" · {len(_at.get('nco_universe_excluded') or {})} left out"
+               f" (under {num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history)"
                if _at.get("nco_universe_excluded") else
                f" · {len(_at['nco_trend_excluded'])} without a trend reading"
                if _at.get("nco_trend_excluded") else
-               " · nothing excluded" if _at.get("nco_trend_names") is not None else
-               " · nothing excluded (reads no covariance)" if not _needs_cov else "")
-            + (f" · {len(_at.get('nco_degenerate') or {})} frozen / near-riskless"
+               " · none left out" if _at.get("nco_trend_names") is not None else
+               " · none left out" if not _needs_cov else "")
+            + (f" · {len(_at.get('nco_degenerate') or {})} with a frozen or barely moving price"
                if _needs_cov and _at.get("nco_degenerate") else "")),
-        "Risk Estimation": (
-            f"{_n_est} of {_n_alloc} names"
-            + (f" · {len(_diag_excl)} below "
+        "Names in the Risk Estimate": (
+            f"{_n_est} of {_n_alloc}"
+            + (f" · {len(_diag_excl)} with under "
                f"{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history"
-               if _diag_excl else "")
-            + (f" · covers {_rc_cov:.0%} of book weight"
+               if _diag_excl and not _needs_cov else "")
+            + (f" · {_rc_cov:.0%} of the book by weight"
                if _rc_cov is not None and _rc_cov < 0.999 else "")),
-        "Estimation Window": f"{_at.get('nco_obs', 0)} daily observations",
-        "Ex-ante Volatility": (f"{_vol:.2%}" if _vol is not None else "—")
-                              + (f" (over {_rc_cov:.0%} of book weight)"
+        "Days in the Risk Estimate": f"{_at.get('nco_obs', 0)} sessions",
+        "Expected Volatility": (f"{_vol:.2%} a year" if _vol is not None else "—")
+                              + (f" · from {_rc_cov:.0%} of the book by weight"
                                  if _vol is not None and _rc_cov is not None
                                  and _rc_cov < 0.999 else ""),
-        "Max Position": f"{_max_eff*100:.1f}%" + (" (relaxed)" if _max_relaxed else ""),
-        "Data Source": "yfinance · daily closes",
-        "Lookback Period": f"{len(training_window)} days",
+        "Most in One Holding": f"{_max_eff*100:.1f}%" + (f" · raised from {st.session_state.max_pos_pct*100:.0f}%, too low for this many positions" if _max_relaxed else ""),
+        "Prices": "Yahoo Finance · daily closes",
+        "Regime History": f"{len(training_window)} sessions",
     }
     render_kv_table(details)
-    _unf = unfunded_symbols(_at)
-    if _unf:
-        render_note(
-            f"**{counted(len(_unf), 'holding')} below one share at this capital** — "
-            + ", ".join(_unf)
-            + (". Its weight buys less than one share, so it holds 0 units: Broker Sync "
-               "writes no quantity for it (any quantity already in the template is left as "
-               "it was)" if len(_unf) == 1 else
-               ". Each weight buys less than one share, so they hold 0 units: Broker Sync "
-               "writes no quantity for them (any quantity already in the template is left "
-               "as it was)")
-            + "; raise capital or lower positions.")
-    if _uncovered:
-        # Holding a name the covariance cannot see is correct for 1/N and a
-        # contradiction for anything else, so say which one this is rather than
-        # leaving a reader to infer it from blank cells in the holdings table.
-        render_note(
-            f"{counted(_uncovered, 'holding')} {'has' if _uncovered == 1 else 'have'} less than "
-            f"{num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} of the estimation window, "
-            f"or a frozen or near-riskless return series, and so no covariance estimate. "
-            f"{_spec['label']} does not read one — it "
-            "sizes them by the same rule as everything else — but every risk figure above, and "
-            "every risk column in the holdings table, is computed without them"
-            + (f", over {_rc_cov:.0%} of book weight." if _rc_cov is not None else ".")
-        )
-    if not _cov_ok:
-        render_note(
-            "No covariance was estimable for this window, so the cluster, risk and "
-            f"correlation diagnostics are unavailable. The book itself is unaffected: "
-            f"{_spec['label']} does not read them."
-        )
-    if _max_relaxed:
-        render_note(
-            f"Cap relaxed from the nominal "
-            f"{st.session_state.max_pos_pct*100:.0f}% because the selected position count "
-            "made it infeasible (too few positions to satisfy both the cap and 100% allocation)."
-        )
-
-    # ── Methodology ───────────────────────────────────────────────────────────
-    render_section_header("Curation Method", "How a portfolio is built, and what it targets",
+    # What limited the book is in the notes above, on every page: a second copy here could word it differently.
+    render_section_header("Curation Method", "How this style builds a book, and what it has done",
                           icon="target", accent="emerald")
     _m_spec = style_spec(st.session_state.get("run_context") or {})
     _lede = (
-        'Capital is split equally, <code>1/N</code>, and nothing is read to do it &mdash; no '
-        'covariance, no forecast. The covariance is estimated only for the risk '
-        'panels, so the risk an equal split leaves unbalanced is visible.'
+        'Every name gets the same amount of money, and nothing is estimated to decide it. The risk figures are worked '
+        'out afterwards, so the risk an equal split leaves uneven can be seen.'
         if _m_spec["short"] == "EQUAL" else
-        'Capital goes to the names whose trend tape is furthest below the universe&rsquo;s '
-        'average. It is the one style that ranks names. The covariance is estimated only for '
-        'the risk panels.'
+        'The money goes to the names whose trend is furthest below the universe&rsquo;s average. It is the one style '
+        'that ranks names. The risk figures are worked out afterwards.'
         if not _m_spec.get("needs_covariance", True) else
-        'Capital is allocated from the return covariance structure. Nothing here '
-        'forecasts returns &mdash; the book is built to spread risk across genuinely '
-        'distinct exposures, not to predict which holding will win.'
+        'The money is divided by how much the names move and how far they move together. Nothing here forecasts '
+        'returns: the aim is to spread risk, not to pick winners.'
     )
     _ranks = _m_spec["short"] == "REVERSAL"
     _bound_label = "The limit on ranking" if _ranks else "Why not forecast"
     _bound_body = (
-        'Grinold\'s Fundamental Law caps forecast-driven excess return at '
-        '<code>IR = IC &times; &radic;BR &times; TC</code>, and few independent bets make '
-        'that ceiling low: about 1%/yr on the 30-ETF universe, where this style did not '
-        'beat the others. Its record rests on a wide stock universe, bought after '
-        'market-wide selloffs and held for years.'
+        'Few names move on their own: the 30 ETFs behave like about two separate bets, so ranking them can add only '
+        'about 1% a year. This style belongs on a wide list of stocks, bought after market-wide falls and held for years.'
         if _ranks else
-        'Grinold\'s Fundamental Law caps forecast-driven excess return at '
-        '<code>IR = IC &times; &radic;BR &times; TC</code>. At &rho; 0.52 the '
-        '30-ETF universe is only ~1.9 independent bets, so that ceiling is ~1%/yr '
-        'however good the signal. Covariance is estimable where expected '
-        'returns are not.'
+        'Few names move on their own: the 30 ETFs behave like about two separate bets, so even a good forecast could add '
+        'only about 1% a year. How names move together can be estimated far better than what they will return.'
     )
     method_html = (
         '<div class="intel-method-card">'
             '<div class="intel-method-header">'
-                '<div class="intel-method-title">Curation Pipeline</div>'
+                '<div class="intel-method-title">From Prices to Holdings</div>'
                 '<div class="intel-method-pill">'
-                    'cluster &rarr; allocate &rarr; size'
+                    'estimate &rarr; weigh &rarr; size'
                 '</div>'
             '</div>'
             '<div class="intel-method-lede">'
@@ -199,51 +150,38 @@ def _render_system_tab(training_window: List):
             '<div class="intel-method-grid">'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Cluster</div>'
+                    '<div class="tile-label">What it estimates</div>'
                     '<div class="tile-body">'
-                        'Holdings are grouped by <code>d = sqrt(0.5(1 - &rho;))</code> correlation '
-                        'distance using Ward linkage, with the cluster count chosen by silhouette '
-                        'score. Typically resolves to ~3 groups &mdash; matching the eigenvalue '
-                        'participation ratio of the same matrix. Computed over the names carrying '
-                        f'at least {MIN_COVERAGE:.0%} of the estimation window: a shorter-lived holding is sized, '
-                        'but has no covariance to be clustered by.'
+                        f'Risk, from the last {_at.get("nco_obs", 0)} sessions of daily returns. A name with under '
+                        f'{MIN_COVERAGE:.0%} of them '
+                        + ('cannot be held by this style.' if _m_spec.get("needs_covariance", True) else
+                           'is still held, without risk figures.')
+                        + ' Names whose prices move together are also put in groups, which are for reading only.'
                     '</div>'
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">Allocate</div>'
+                    '<div class="tile-label">How it weighs</div>'
                     '<div class="tile-body">'
                         + {
-                            "EQUAL": ('Equal weight: every selected holding receives an identical '
-                                      '<code>1/N</code> share, ignoring the covariance entirely. '
-                                      'Because it estimates nothing, it is also not bound by the '
-                                      'covariance eligibility rule &mdash; every priced symbol is '
-                                      'eligible, including one too recently listed for the other '
-                                      'styles to hold. Shown alongside the cluster structure so the '
-                                      'risk it leaves unbalanced is visible.'),
-                            "ERC": ('Equal Risk Contribution: weights are solved by cyclical '
-                                    'coordinate descent so that <code>w<sub>i</sub> &times; '
-                                    '(&Sigma;w)<sub>i</sub></code> is identical for every holding '
-                                    '&mdash; each name contributes the same share of portfolio '
-                                    'variance. Nothing is inverted, and the Risk Contribution chart '
-                                    'shows directly whether the solver reached its target.'),
-                            "HRP": ('Hierarchical Risk Parity: recursive bisection splits capital '
-                                    'between sub-clusters in inverse proportion to their variance. '
-                                    'No matrix is inverted, which is what makes it robust when '
-                                    'correlations are high and the sample is short.'),
-                            "REVERSAL": (f'Trend Reversal: for every name with at least {TREND_WARM + 1} closes, '
-                                         'Anumaan&rsquo;s trend tape <code>T</code> &mdash; its 63-, 126- '
-                                         'and 252-session moves in units of its own risk forecast, '
-                                         'averaged. The weights go to the names whose <code>T</code> is '
-                                         'below the universe&rsquo;s average, in proportion to how far '
-                                         '(z-score clipped at 2). It reads no covariance, and holds '
-                                         'fewer names than asked when fewer trend below average.'),
+                            "EQUAL": ('The same share for every name, <code>1/N</code>. It estimates nothing, so any name '
+                                      'with a price can be held, even one listed last month.'),
+                            "ERC": ('Weights are solved until every holding adds the same share of the book&rsquo;s '
+                                    'risk. The Risk Contribution chart on Holdings shows whether they do.'),
+                            "HRP": ('Names are put in a list, the ones that move together side by side. The list is split '
+                                    'in halves again and again, and each time the calmer half gets more money. The answer '
+                                    'is the average of three estimates, each a month apart.'),
+                            "REVERSAL": (f'It needs {TREND_WARM + 1} closes. A name&rsquo;s trend is the average of its 63-, '
+                                         '126- and 252-session moves, each measured against the name&rsquo;s own usual '
+                                         'swings, as in Anumaan. The further a trend is below the universe&rsquo;s '
+                                         'average, the more it gets; names above the average are not held, so there can '
+                                         'be fewer than you ask for.'),
                           }.get(_m_spec["short"], html_module.escape(str(_m_spec["formula"])))
                     + '</div>'
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    '<div class="tile-label">What it targets</div>'
+                    '<div class="tile-label">What it has done</div>'
                     '<div class="tile-body">'
                         # Escaped: the registry's evidence is prose, and a "<"
                         # in a quoted t-statistic must not open a tag.

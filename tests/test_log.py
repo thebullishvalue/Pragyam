@@ -199,3 +199,65 @@ def test_a_page_that_breaks_says_where_once_and_a_stopped_one_is_said(monkeypatc
     assert said.count("The chart could not be drawn") == 1 and "KeyError: 'gone'" in said
     got = [LINE.match(x).groups() for x in lines if LINE.match(x)]
     assert ("page", "failed") in [(g[3], g[4]) for g in got] and ("page", "ok") in [(g[3], g[4]) for g in got]
+
+
+_CHECKED = """
+import sys
+sys.path[:0] = [{root!r}, {here!r}]
+import streamlit as st
+from ui import usage
+usage.begin()
+usage.console.detail("a step of the run")
+with usage.drawing("Overview"):
+    usage.event("source", "cached", "prices")
+    if open({flag!r}).read() == "broken":
+        try:
+            {{}}["gone"]
+        except KeyError as e:
+            usage.broken("The chart", e)
+"""
+
+
+def test_streamlits_own_check_is_said_once_and_again_when_its_answer_changes(tmp_path):
+    """It runs the app every few minutes with no reader there: two lines each time buried the readers' own."""
+    import os
+    import socket
+    import subprocess
+    import time
+    import urllib.request
+    flag, app, out = tmp_path / "flag", tmp_path / "app.py", tmp_path / "log"
+    flag.write_text("fine")
+    app.write_text(_CHECKED.format(root=str(ROOT), here=str(Path(lc.__file__).parent), flag=str(flag)))
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    ask = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with out.open("w") as f:
+        server = subprocess.Popen(
+            [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(port), "--server.address", "127.0.0.1",
+             "--server.headless", "true", "--server.scriptHealthCheckEnabled", "true", "--browser.gatherUsageStats", "false"],
+            stdout=f, stderr=subprocess.STDOUT, cwd=tmp_path, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    try:
+        def check(n: int) -> None:
+            for _ in range(n):
+                ask.open(f"http://127.0.0.1:{port}/_stcore/script-health-check", timeout=30).read()
+        for _ in range(150):
+            try:
+                check(1)
+                break
+            except OSError:
+                time.sleep(0.2)
+        check(2)
+        flag.write_text("broken")
+        check(3)
+        flag.write_text("fine")
+        check(2)
+    finally:
+        server.terminate()
+        server.wait(20)
+    said = re.sub(r"\x1b\[[0-9;]*m", "", out.read_text(encoding="utf-8"))
+    got = [LINE.match(x).groups() for x in said.splitlines() if LINE.match(x)]
+    assert [(g[3], g[4]) for g in got] == [
+        ("session", "start"), ("source", "cached"), ("page", "ok"), ("page", "failed"), ("page", "ok")], said
+    assert {g[1] for g in got} == {"self"} and said.count("The chart could not be drawn") == 1
+    assert "KeyError: 'gone'" in said and "a step of the run" not in said

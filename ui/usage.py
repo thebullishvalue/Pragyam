@@ -20,11 +20,28 @@ import streamlit as st
 from logger_config import console, route_logging
 
 _LOG = "parivar.usage"
+_CHECK = "self"                             # the session of every check Streamlit makes of the app
+_CHECK_CRASHES: dict[str, str] = {}         # what broke in those: each is a new session, and would say it again
+
+
+def _nobody() -> bool:
+    """Whether Streamlit runs the script by itself, to see that it works: no browser is connected to the session."""
+    try:
+        from streamlit import runtime
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        return runtime.get_instance().get_client(get_script_run_ctx().session_id) is None
+    except Exception:  # noqa: BLE001 - a bare script, or another Streamlit: taken for a reader
+        return False
 
 
 def begin() -> None:
     """Call on every run, after the banner. Says the session once."""
-    if "_usage_id" not in st.session_state:
+    if st.session_state.get("_usage_id", _CHECK) == _CHECK:              # new, or taken for a check: a tab closed at once
+        if _nobody():
+            st.session_state["_usage_id"] = _CHECK
+            console.drop()          # its runs are not traced, only the events: the Terminal's took 45 lines each time
+            event("session", "start", "Streamlit's own check", said="once, then when its answer changes")
+            return
         st.session_state["_usage_id"] = secrets.token_hex(2)
         try:
             agent = str(st.context.headers.get("User-Agent") or "")
@@ -38,6 +55,7 @@ def event(name: str, result: str = "ok", what: str = "", *, since: float | None 
           **facts: Any) -> None:
     """An event of this session, on the page it has open. ``since`` is a ``time.perf_counter()`` reading."""
     sid = st.session_state.get("_usage_id", "")
+    once = once or sid == _CHECK
     console.event(name, result, what, session=sid, page=st.session_state.get("_usage_page", ""),
                   took=None if since is None else time.perf_counter() - since,
                   once=f"{sid}|{name}|{what}" if once else "", **facts)
@@ -63,6 +81,8 @@ def page(title: str, since: float, *, failed: str = "", **facts: Any) -> None:
 
 def _crashes() -> dict[str, str]:
     """What broke in this session, by name; under "" what broke on the page being drawn."""
+    if st.session_state.get("_usage_id") == _CHECK:
+        return _CHECK_CRASHES
     return st.session_state.setdefault("_usage_crashes", {})
 
 
@@ -79,7 +99,11 @@ def broken(what: str, error: BaseException) -> None:
     if seen.get(what) != why:
         seen[what] = why
         route_logging(console, names=(_LOG,))
+        if seen is _CHECK_CRASHES:
+            console.resume()
         logging.getLogger(_LOG).error("%s could not be drawn", what, exc_info=error)
+        if seen is _CHECK_CRASHES:
+            console.drop()
     seen[""] = why
 
 

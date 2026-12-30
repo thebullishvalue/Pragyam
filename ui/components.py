@@ -270,7 +270,7 @@ def render_panel_header(
         right += render_chip(chip[0], chip[1], as_html=True) or ""
     st.markdown(
         f'<div class="panel-hdr"><div class="ph-left">{left}</div>'
-        f'<div class="ph-right">{right}</div></div>',
+        f'<div class="ph-right{" on" if right else ""}">{right}</div></div>',
         unsafe_allow_html=True,
     )
 
@@ -453,7 +453,7 @@ def _figure(value) -> str:
     """A card's value, with its longest word's length: theme.css sets the row smaller when that would not fit."""
     text = str(value)
     longest = min(20, max((len(word) for word in text.split(" ")), default=0))
-    return f'<h2 data-n="{longest}"><span>{html_mod.escape(text)}</span></h2>'
+    return f'<h2 class="n{longest}" data-n="{longest}"><span>{html_mod.escape(text)}</span></h2>'
 
 
 def render_metric_card(
@@ -563,14 +563,21 @@ def render_nav_brand(title: str = "PRAGYAM",
     tell of a template.
     """
     head, tail = (title[:3], title[3:]) if len(title) > 3 else (title, "")
+    own, _, what = tagline.partition(" · ")
     st.markdown(
         f'<div class="nav-brand">'
         f'<div class="mark">{html_mod.escape(head)}'
         f'<span class="accent-ink">{html_mod.escape(tail)}</span></div>'
-        f'<div class="tagline">{" ".join(f"<span>{html_mod.escape(t)}</span>" for t in tagline.replace(" · ", " ·|").split("|"))}</div>'
+        f'<div class="tagline"><span>{html_mod.escape(own)}</span><span class="what"> · {html_mod.escape(what)}</span></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
+
+
+def _short(words: "str | tuple[str, str] | None") -> str:
+    """A fact's shorter name, and shorter value, for the band alone: the bar itself does not show them."""
+    label, value = words if isinstance(words, tuple) else (words, "")
+    return "".join(f'<span class="{c}">{html_mod.escape(w)}</span>' for c, w in (("cb-short", label), ("cb-brief", value)) if w)
 
 
 def render_top_bar(
@@ -584,6 +591,8 @@ def render_top_bar(
     meta: str = "",
     meta_items: "list[tuple[str, str]] | None" = None,
     open_strip: bool = False,
+    band: "dict[str, str | tuple[str, str]] | None" = None,
+    band_keep: bool = False,
 ) -> None:
     """Render the command bar — the first element on every page.
 
@@ -601,6 +610,10 @@ def render_top_bar(
     the as-of date last; ``meta`` is the legacy single-caption form and is
     folded into them. Where each part stands at which width: theme.css, "TWO BANDS". ``open_strip=True`` leaves the bottom corners square
     for a ``toolbar_strip`` to dock flush underneath.
+
+    ``band`` names the facts that go up with the headline value to the band over the page once this bar has scrolled away
+    (theme.py, _BAND_JS), each with the shorter label it takes there ("" for its own), or that and a shorter value for a phone. ``band_keep``: the status is not
+    about the data's age, so on a phone it does not take a fact's place.
     """
     instrument_html = ""
     if target:
@@ -631,19 +644,21 @@ def render_top_bar(
         )
 
     items = list(meta_items or [])
+    band = band or {}
     if meta:
         items.append(("As of", meta.replace("As of ", "")))
     meta_html = "".join(
-        f'<div class="cb-meta"><span class="k">{html_mod.escape(str(k))}</span>'
+        f'<div class="cb-meta{" lead" * (k in band)}"><span class="k">{html_mod.escape(str(k))}</span>'
+        f'{_short(band.get(k))}'
         f'<span class="v">{_phrases(v)}</span></div>'
         for k, v in items if v
     )
     chip_html = render_chip(status_label, status_tone, as_html=True) if status_label else ""
     status_html = f'<div class="cb-status">{chip_html}</div>' if chip_html else ""
-    facts_html = f'<div class="cb-facts">{meta_html}</div>' if meta_html else ""
+    facts_html = f'<div class="cb-facts of{meta_html.count("cb-meta")}">{meta_html}</div>' if meta_html else ""
     open_cls = " open" if open_strip else ""
     st.markdown(
-        f'<div class="command-bar{open_cls}"><div class="cb-in">'
+        f'<div class="command-bar{open_cls}{" keep" * band_keep}"><div class="cb-in">'
         f'<div class="cb-head">'
         f'<div class="cb-brand"><span class="mark">PRA<span class="accent-ink">GYAM</span></span>'
         f'<span class="sub">प्रज्ञम्</span></div>'
@@ -1387,9 +1402,9 @@ def render_ticker(frame, max_items: int = 24, seconds_per_item: float = 3.6) -> 
     st.markdown(
         f'<div class="ticker" role="marquee" tabindex="0" aria-label="Closing prices and the day\'s change '
         f'for this universe. Focus or hover to pause.">'
+        f'<details class="tt-hold"><summary aria-label="Pause the tape" title="Pause the tape"></summary></details>'
         f'<div class="tt-track" style="--tt-duration:{duration:.0f}s">{run}'
         f'<span class="tt-copy" aria-hidden="true">{run}</span></div>'
-        f'<details class="tt-hold"><summary aria-label="Pause the tape" title="Pause the tape"></summary></details>'
         f'</div>',
         unsafe_allow_html=True,
     )

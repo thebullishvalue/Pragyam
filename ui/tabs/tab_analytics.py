@@ -21,12 +21,14 @@ import streamlit as st
 
 from ui.components import (
     render_chart_panel,
-    render_interpretation_card,
+    render_empty_state,
+    panel,
     render_kpi_strip,
-    render_note,
+    render_notice_rail,
     render_section_header,
     render_table_panel,
 )
+import say
 from clock import today_ist
 from ui.session import render_past_date_buttons
 from ui.shared import counted, num, style_spec
@@ -49,7 +51,7 @@ log = get_console()
 # The equal-weight shadow's name everywhere it appears. It must not read
 # "Equal Weight": that is a STYLE, whose book can hold different names, and
 # both now sit on the same chart.
-SHADOW_LABEL = "EW Shadow"
+SHADOW_LABEL = "Equal split"
 
 # The dash each style's book is drawn with as a comparison line. Fixed per
 # style rather than by position, so a style looks the same whichever one ran.
@@ -181,16 +183,16 @@ def _gap_read(book_r: pd.Series, peer_r: pd.Series) -> Tuple[float, str]:
     if np.isfinite(sd) and sd < 1e-10:
         return float("nan"), "same book"
     if n < NOISE_MIN_DAYS or not np.isfinite(sd):
-        return float("nan"), f"under {NOISE_MIN_DAYS} days"
+        return float("nan"), f"under {NOISE_MIN_DAYS} sessions"
     t = float(d.mean()) / (sd / np.sqrt(n))
-    return t, ("beyond noise" if abs(t) >= NOISE_T else "within noise")
+    return t, ("a real gap" if abs(t) >= NOISE_T else "could be chance")
 
 
 def _render_style_comparison(
     *, portfolio: pd.DataFrame, style: str, method: str, m: Dict[str, Any],
     port_returns: pd.Series, bench_returns: Optional[pd.Series], rf: float,
     peer_books: Dict[str, pd.DataFrame], peer_out: Dict[str, Dict[str, Any]],
-    has_peers_key: bool, peer_notes: Dict[str, str], has_shadow: bool,
+    peer_notes: Dict[str, str], has_shadow: bool,
     requested: int,
 ) -> None:
     """Style Comparison — this book against the book each OTHER style builds
@@ -209,21 +211,11 @@ def _render_style_comparison(
     """
     from analytics import compute_metrics
 
-    if not has_peers_key:
-        # A book curated before this comparison existed carries no peers; say
-        # so rather than show an empty section that reads as "no other style
-        # could build a book".
-        render_section_header("Style Comparison",
-                              f"{style} vs the book each other style builds from the same run",
-                              icon="layers", accent="violet")
-        render_note("This book was curated before the style comparison existed. Run the "
-                    "analysis again to compare it with the book each other style builds.")
-        return
     if not peer_books and not peer_notes:
         return
 
     render_section_header("Style Comparison",
-                          f"{style} vs the book each other style builds from the same run",
+                          "The book each style would have built on the same day, held since",
                           icon="layers", accent="violet")
 
     w_book = _book_weights(portfolio)
@@ -234,7 +226,7 @@ def _render_style_comparison(
         "Return": book_ret,
         "Volatility": m.get("volatility", np.nan),
         "Sharpe": m.get("sharpe", np.nan),
-        "Max DD": m.get("max_drawdown", np.nan),
+        "Worst Fall": m.get("max_drawdown", np.nan),
         "Book Edge": np.nan,
         "t": np.nan,
         "Read": "this book",
@@ -246,17 +238,16 @@ def _render_style_comparison(
     for code in METHOD_ORDER:
         if code == method:
             continue
-        label = html_module.escape(str(METHOD_SPECS[code]["label"]))
+        label = str(METHOD_SPECS[code]["label"])
         if code in peer_notes:
-            left_out.append(f"**{label}** built no book ({html_module.escape(peer_notes[code])})")
+            left_out.append(f"{label} built no book ({peer_notes[code]})")
             continue
         if code not in peer_books:
             continue
         entry = peer_out.get(code) or {}
         v = entry.get("value")
         if v is None or len(v) < 2 or float(v.iloc[0]) == 0:
-            left_out.append(f"**{label}** "
-                            f"({html_module.escape(entry.get('reason') or 'not valued over this window')})")
+            left_out.append(f"{label} ({entry.get('reason') or 'no prices over these days'})")
             continue
         r = v.pct_change(fill_method=None).dropna()
         pm = compute_metrics(r, bench_returns, rf)
@@ -268,7 +259,7 @@ def _render_style_comparison(
             "Return": ret,
             "Volatility": pm.get("volatility", np.nan),
             "Sharpe": pm.get("sharpe", np.nan),
-            "Max DD": pm.get("max_drawdown", np.nan),
+            "Worst Fall": pm.get("max_drawdown", np.nan),
             "Book Edge": book_ret - ret,
             "t": t,
             "Read": read,
@@ -276,69 +267,64 @@ def _render_style_comparison(
             "Shared": f"{len(set(w_book) & set(w_peer))}/{len(w_peer)}",
         })
         if entry.get("unpriced"):
-            partial.append(f"**{label}** without "
-                           + html_module.escape(", ".join(entry["unpriced"][:6]))
+            partial.append(f"{label} without "
+                           + ", ".join(entry["unpriced"][:6])
                            + (" …" if len(entry["unpriced"]) > 6 else ""))
 
     if len(rows) > 1:
         render_table_panel(
             pd.DataFrame(rows), "style-comparison",
-            context=f"Same run inputs · {requested} positions requested · held from the anchor",
-            meta=f"{len(port_returns)} trading days",
+            context=f"Same date, universe and capital · up to {requested} positions",
+            meta=counted(len(port_returns), "session"),
+            footer=_compare_foot(style, method, n_book, has_shadow, peer_books, w_book, partial, left_out),
             show_index=False,
             label_col="Style",
             precision=2,
             col_precision={"t": 1, "Overlap": 0},
             sign_color_cols={"Book Edge"},
-            col_labels={"Return": "Return %", "Volatility": "Vol %", "Max DD": "Max DD %",
-                        "Book Edge": "Book edge %", "Overlap": "Overlap %",
-                        "Shared": "Names shared"},
+            col_labels={"Return": "Return %", "Volatility": "Volatility %", "Worst Fall": "Worst fall %",
+                        "Book Edge": "Ahead, pts", "Overlap": "Overlap %",
+                        "Shared": "Shared", "Read": "Gap"},
             max_height=240,
         )
 
-    _style_h = html_module.escape(style)
-    # Why the Equal Weight STYLE and the EW Shadow can hold different names.
-    # Two causes, and the note names the one that applies: a covariance style
-    # cannot hold names without an estimate while 1/N holds every priced name
-    # (Equal Weight's names are a strict superset), or the position count is
-    # below the universe and Equal Weight keeps the first names in listing
-    # order where this style chose its own.
-    _ew_names = set(_book_weights(peer_books["EQUAL"])) if "EQUAL" in peer_books else set()
-    _ew_why = ""
-    if has_shadow and _ew_names and _ew_names != set(w_book):
-        if _ew_names > set(w_book) and _reads_covariance(method):
-            _ew_why = (f"it holds every priced name, while {_style_h} can hold only names "
-                       f"with enough history for a covariance estimate")
-        else:
-            _ew_why = ("below the universe's size it keeps the first names in listing "
-                       "order, where this style chose its own")
-    render_note(
-        f"Each row is the book that style builds from this run's own inputs — the same "
-        f"date, universe, prices, {requested} positions requested, capital and cap — held "
-        f"unchanged from "
-        f"the anchor and priced on this book's calendar. **Book edge** is this book's return "
-        f"minus that style's, so green means {_style_h} did better. **t** sets the daily gap "
-        f"between the two books against how far they drift apart day to day: under "
-        f"{NOISE_T:g} it is *within noise*, and under {NOISE_MIN_DAYS} trading days it is not "
-        f"read at all. **Overlap** is the capital the two books hold in common, so books "
-        f"that overlap heavily cannot end far apart."
-        + (f" **Equal Weight** is the style as it would have run, so it holds different "
-           f"names from the **{SHADOW_LABEL}**, which splits this book's own names 1/N: "
-           f"{_ew_why}." if _ew_why else "")
-        + (" Valued on the priced remainder: " + "; ".join(partial) + "." if partial else "")
-        + (" Not compared: " + "; ".join(left_out) + "." if left_out else "")
-    )
-    # One window from one date is a single draw. The record each style was
-    # chosen or rejected on is the long run, and it belongs beside the window
-    # so the window is not read as a ranking.
-    render_note(
-        "**One window from one date ranks nothing.** The long-run record, from monthly "
-        "rebalancing over years on three universes — against Equal Weight unless the line "
-        "names another bar:"
-        + "".join(f"<br>**{html_module.escape(str(METHOD_SPECS[c]['label']))}** · "
-                  f"{html_module.escape(str(METHOD_SPECS[c].get('long_run', '')))}"
-                  for c in METHOD_ORDER if METHOD_SPECS[c].get("long_run"))
-    )
+    elif left_out:
+        render_empty_state("No other style to compare", "; ".join(left_out) + ".")
+    _render_long_run()
+
+
+def _compare_foot(style: str, method: str, n_book: int, has_shadow: bool, peer_books: Dict[str, pd.DataFrame],
+                  w_book: Dict[str, float], partial: List[str], left_out: List[str]) -> str:
+    """The Style Comparison's definitions, with what was left out and why."""
+    defs = {
+        "Ahead": f"This book's return less that style's, in percentage points. Green means {style} did better.",
+        "t": f"The average daily gap between the two books against its usual swing. Below {NOISE_T:g} either way the gap "
+             f"could be chance; it is not worked out on fewer than {NOISE_MIN_DAYS} sessions.",
+        "Overlap": "The share of the money the two books hold in the same names. Books that overlap a lot cannot end far "
+                   "apart.",
+        "Shared": "Names both books hold, out of the names in that style's book.",
+    }
+    ew = set(_book_weights(peer_books["EQUAL"])) if "EQUAL" in peer_books else set()
+    if has_shadow and ew and ew != set(w_book):
+        why = (f"it can hold every name with a price, while {style} needs enough history to estimate risk"
+               if ew > set(w_book) and _reads_covariance(method) else
+               "it takes the first names in the universe's list, while this style chooses its own")
+        defs["Equal Weight"] = (f"Not the same as {SHADOW_LABEL} above, which keeps this book's {n_book} names: {why}.")
+    if partial:
+        defs["Part priced"] = "; ".join(partial) + "."
+    if left_out:
+        defs["Not compared"] = "; ".join(left_out) + "."
+    return say.glossary(defs)
+
+
+def _render_long_run() -> None:
+    """The record each style was kept on, beside a window that is a single draw."""
+    specs = {str(METHOD_SPECS[c]["label"]): str(METHOD_SPECS[c]["long_run"])
+             for c in METHOD_ORDER if METHOD_SPECS[c].get("long_run")}
+    with panel("long-run", context="Over the long run · from past tests, not from this book"):
+        st.markdown(say.glossary({**specs, "Why it is here":
+                    "One stretch from one date cannot rank the styles. These tests cover many years."}),
+                    unsafe_allow_html=True)
 
 
 def _units_of(book: pd.DataFrame) -> Dict[str, float]:
@@ -418,38 +404,30 @@ def _render_style_attribution(
     short = {code: str(METHOD_SPECS.get(code, {}).get("short") or code) for code, _ in books}
     labels = {"Return": "Return %"}
     for code, _ in books:
-        labels[f"{code}_w"] = f"{short[code]} wt %"
+        labels[f"{code}_w"] = f"{short[code]} %"
         labels[f"{code}_c"] = f"{short[code]} pts"
-    totals = " · ".join(f"{html_module.escape(short[code])} {float(att[code]['contrib'].sum()):+.2f}"
+    totals = " · ".join(f"{short[code]} {float(att[code]['contrib'].sum()):+.2f}"
                         for code, _ in books)
 
     render_section_header("Style Attribution",
-                          f"What each style held from {anchor_label}, and what each name added",
+                          f"What each name added to each style's book since {anchor_label}",
                           icon="grid", accent="violet")
     render_table_panel(
         table, "style-attribution",
-        context=f"Held from the anchor · {len(names)} names across {len(books)} books",
-        meta=f"in {html_module.escape(short[method])} weight order",
-        footer=f"Points add up to each book's return: {totals}",
+        context=f"{len(names)} names across {len(books)} books",
+        meta=f"largest in {html_module.escape(short[method])} first",
+        footer=say.glossary({
+            "%": "The share each style gave the name. A dash means that book did not hold it.",
+            "pts": "What the name added to that book's return, in percentage points: about its weight times its return, "
+                      "worked out on the whole units held.",
+            "Totals": f"Each book's points add up to its return: {totals}.",
+        }),
         show_index=False,
         label_col="Name",
         precision=2,
         sign_color_cols={"Return"} | {f"{code}_c" for code, _ in books},
         col_labels=labels,
         max_height=420,
-    )
-    _style_h = html_module.escape(style)
-    render_note(
-        "A name's return is the same in every book; the books differ only in how much of it "
-        "they held. Each pair of columns is one book: its curated **weight**, as the "
-        "Holdings page shows it, and the **points** that name added to the book's return, "
-        "about weight × return. A book's points add up exactly to its Return in the Style "
-        f"Comparison above. Rows follow the **{_style_h}** book as the Holdings page lists "
-        "it, largest weight first; the names only the other styles held come after, by the "
-        "largest weight either gave them. A dash means that book did not hold the name. The "
-        "points come from the whole units the book held, which sit a few hundredths of a "
-        "point off the curated weight, so weight × return can differ from them in the last "
-        "decimal."
     )
 
 
@@ -491,14 +469,8 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
 
     # Guard: needs a curated portfolio with priced units.
     if portfolio is None or portfolio.empty or "symbol" not in portfolio.columns or "units" not in portfolio.columns:
-        render_interpretation_card(
-            title="NO CURATED PORTFOLIO",
-            body=(
-                "Run an analysis first — analytics track the live curated portfolio's "
-                "performance against the benchmark, so there is nothing to measure yet."
-            ),
-            color="warning",
-        )
+        render_empty_state("No book yet", "Run an analysis to build one. This page then follows it against the market.",
+                           action_label="Run Analysis in the rail")
         return
 
     # ── ANCHOR = the analysis date THIS PORTFOLIO was curated under (frozen in
@@ -518,15 +490,10 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
 
     # Edge: anchor is today or in the future → no forward history to measure.
     if anchor_date >= today:
-        render_interpretation_card(
-            title="Nothing to measure yet",
-            body=(
-                f"This book is dated <strong>{anchor_date.strftime('%d %b %Y')}</strong>, so no trading day "
-                "has passed since. This page fills in as days pass. To see how the same settings would have "
-                "done, build the book on a past date:"
-            ),
-            color="info",
-        )
+        render_empty_state(
+            "Nothing to measure yet",
+            f"This book is dated {anchor_date.strftime('%d %b %Y')}, so no session has passed since. The page fills in as "
+            "days pass. To see how the same settings would have done, build the book on a past date.")
         render_past_date_buttons("perf")
         return
 
@@ -604,21 +571,17 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
                 tickers=tuple(sorted((_run_ctx.get("custom_tickers") or {}).items())) or None,
             )
     except _SeriesFetchFailed as _e:
-        render_interpretation_card(
-            title="DATA UNAVAILABLE",
-            body=(f"Could not build the performance series: {html_module.escape(str(_e))} "
-                  "The price download came back empty — usually a passing yfinance limit. "
-                  "Nothing was cached, so opening this page again retries it."),
-            color="danger",
-        )
+        log.error(f"Performance series: {_e}")
+        render_notice_rail([{"kind": "danger", "title": "Prices did not load",
+                             "body": "Yahoo Finance sent nothing back, which usually passes in a minute. Open this page "
+                                     "again to retry."}])
         return
 
     if err:
-        render_interpretation_card(
-            title="DATA UNAVAILABLE",
-            body=f"Could not build the performance series: {html_module.escape(err)}",
-            color="danger",
-        )
+        log.error(f"Performance series: {err}")
+        render_notice_rail([{"kind": "danger", "title": "This book could not be followed",
+                             "body": "There are not enough prices for its holdings since it was built. Try a later or an "
+                                     "earlier date."}])
         return
 
     # Surface any held symbols that couldn't be priced/matched — the metrics below
@@ -626,27 +589,15 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     if unpriced:
         _shown = ", ".join(html_module.escape(s) for s in unpriced[:12])
         _more = f" (+{len(unpriced) - 12} more)" if len(unpriced) > 12 else ""
-        render_interpretation_card(
-            title="SOME HOLDINGS NOT PRICED",
-            body=(
-                f"<strong>{counted(len(unpriced), 'held symbol')}</strong> could not be priced and are "
-                f"<strong>excluded</strong> from these metrics: {_shown}{_more}. "
-                "The performance below reflects only the priced holdings."
-            ),
-            color="warning",
-        )
+        render_notice_rail([{"kind": "warning", "title": f"{counted(len(unpriced), 'holding')} without prices",
+                             "body": f"{_shown}{_more}. Every figure on this page leaves them out."}])
 
     # Edge: too few trading days since the anchor to compute meaningful metrics.
     if len(port_returns) < 2:
-        render_interpretation_card(
-            title="NOT ENOUGH HISTORY YET",
-            body=(
-                f"Only <strong>{counted(len(port_returns), 'trading day')}</strong> of returns since "
-                f"<strong>{anchor_date.strftime('%d %b %Y')}</strong>. Risk and benchmark metrics "
-                "need a few daily returns. Come back in some days, or build the book on an earlier date:"
-            ),
-            color="warning",
-        )
+        render_empty_state(
+            "Too early to measure",
+            f"Only {counted(len(port_returns), 'session')} of returns since {anchor_date.strftime('%d %b %Y')}, and the "
+            "figures here need more. Come back in a few days, or build the book on an earlier date.")
         render_past_date_buttons("perf")
         return
 
@@ -665,20 +616,14 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         {"label": "Book Return", "value": f"{_ret:+.2f}%",
          "subtext": f"Since {anchor_date.strftime('%d %b %Y')}", "color_class": _tone(_ret)},
         {"label": f"{bench_name}", "value": f"{_bench_ret:+.2f}%" if _bench_ret is not None else "—",
-         "subtext": "Same days", "color_class": "neutral"},
+         "subtext": "Same days, without dividends" if is_price_index(bench_ticker) else "Same days", "color_class": "neutral"},
         {"label": "Difference", "value": f"{_gap:+.2f} pts" if _gap is not None else "—",
          "subtext": "Book minus market", "color_class": _tone(_gap)},
         {"label": "Worst Fall", "value": f"{float(m.get('max_drawdown', 0.0) or 0.0):.2f}%",
          "subtext": "Largest drop from a high", "color_class": "neutral"},
         {"label": "Volatility", "value": f"{float(m.get('volatility', 0.0) or 0.0):.1f}%",
-         "subtext": "Annualised", "color_class": "neutral"},
+         "subtext": "A year's worth", "color_class": "neutral"},
     ], max_cols=5, key="perf-headline")
-    if _bench_ret is not None and is_price_index(bench_ticker):
-        render_note(
-            f"**{bench_name}** is the index's price, without dividends; the book's prices include them. That "
-            "flatters every book here: from 2015 to 2026 dividends added about 1.1% a year to the Nifty 50 "
-            "and 1.9% to the S&P 500.")
-
     # ── Relative performance: header → anchor-window chip → normalized chart ────
     _has_alt = alt_value is not None and len(alt_value) > 1 and float(alt_value.iloc[0]) != 0
     # The other styles' value series that could be priced over this window.
@@ -689,16 +634,28 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         and float(peer_out[code]["value"].iloc[0]) != 0
     ]
     _rel_sub = (
-        f"Portfolio vs {bench_name}"
-        + (f" vs {SHADOW_LABEL}" if _has_alt else "")
-        + " · indexed to 100"
-        + (" · other styles in the legend" if _peer_lines else "")
+        f"This book against {bench_name}" + (" and an equal split of its own names" if _has_alt else "")
     )
     render_section_header("Relative Performance", _rel_sub, icon="activity", accent="accent")
     # Normalize the benchmark from its PRICE series on the portfolio's own
     # calendar. (1 + returns).cumprod() would start a bar late and rebase there,
     # under-reporting the benchmark and disagreeing with the cards below.
     _bench_series = bench_value if (bench_value is not None and len(bench_value) > 1) else None
+    _lines = {}
+    if _has_alt:
+        _eq_ret = (float(alt_value.iloc[-1]) / float(alt_value.iloc[0]) - 1.0) * 100.0
+        _edge = m.get("total_return", 0.0) - _eq_ret
+        _lines[SHADOW_LABEL] = (
+            f"The same {counted(len(portfolio), 'holding')} with equal money in each. {_style}'s weights "
+            + ("made no difference to the return." if round(_edge, 2) == 0 else
+               f"{'added' if _edge > 0 else 'cost'} {abs(_edge):.2f} points of return.")
+            + (" They are chosen to spread risk, so they cost return as often as they add it."
+               if style_spec(_run_ctx).get("needs_covariance", True) else ""))
+    if _bench_ret is not None and is_price_index(bench_ticker):
+        _lines[bench_name] = ("The index's price, without dividends; the book's prices include them. That favours the book: "
+                              "dividends added about 1.1% a year to the Nifty 50 and 1.9% to the S&P 500 from 2015 to 2026.")
+    if _peer_lines:
+        _lines["Other styles"] = "Pale in the legend. Press one to draw it."
     if CHARTS_AVAILABLE and len(port_value) > 0:
         fig = create_benchmark_comparison_chart(
             port_value, _bench_series, bench_name, m.get("total_return", 0.0),
@@ -716,44 +673,9 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         render_chart_panel(
             fig, "benchmark",
             context=f"{anchor_date.strftime('%d %b %Y')} → {port_value.index[-1]:%d %b %Y} · "
-                    f"rebased to 100 · vs {bench_name}",
-            meta=f"{len(port_returns)} trading days · {_elapsed_days} calendar",
-        )
-
-    # Read the allocation decision out loud: the chart shows three lines, this
-    # states the one number the third exists to produce — what the risk-based
-    # allocator added, or cost, versus splitting the same holdings evenly.
-    _peer_hint = (" The other styles' books are in the legend: click one to draw it."
-                  if _peer_lines else "")
-    if not _has_alt:
-        render_note(
-            f"All series are indexed to 100 at the anchor date, so the vertical gap between "
-            f"lines is cumulative relative performance. **{bench_name}** is the market; the "
-            f"portfolio line is the curated book." + _peer_hint
-        )
-    if _has_alt:
-        _eq_ret = (float(alt_value.iloc[-1]) / float(alt_value.iloc[0]) - 1.0) * 100.0
-        _edge = m.get("total_return", 0.0) - _eq_ret
-        _edge_cls = "ink-long" if _edge > 0 else "ink-short" if _edge < 0 else ""
-        # What to expect of the gap depends on what the style's weights are
-        # FOR. A risk allocator gives up return for the volatility it removes.
-        _sspec = style_spec(_run_ctx)
-        _expect = (
-            "Expect this to be negative as often as not: the allocator targets risk, and the "
-            "return it gives up is the price of the volatility it removes."
-            if _sspec.get("needs_covariance", True) else ""
-        )
-        # The one caption tier, which takes markup: the three emphasised values
-        # are coloured by the classes that read the same tokens the chart marks
-        # do, so the sentence and the lines it describes cannot disagree about
-        # which green they mean.
-        render_note(
-            f'<strong class="ink-violet">{SHADOW_LABEL}</strong> — the same '
-            f'{len(portfolio)} holdings, same anchor, same capital, split 1/N instead of by '
-            f'{html_module.escape(_style)}\'s weights — returned '
-            f'<strong>{_eq_ret:+.2f}%</strong>. {html_module.escape(_style)} therefore added '
-            f'<strong class="{_edge_cls}">{_edge:+.2f}%</strong> on return. {_expect}'
-            + _peer_hint
+                    "every line starts at 100",
+            meta=counted(len(port_returns), "session"),
+            footer=say.glossary(_lines),
         )
 
     # ── Head-to-head comparison ───────────────────────────────────────────────
@@ -764,9 +686,9 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     # pairwise ones (beta, capture, tracking error) follow below.
     _cagr_ok = m.get("cagr_meaningful", True)
     render_section_header(
-        "Comparative Statistics",
-        f"{_style}" + (f" vs {SHADOW_LABEL}" if _has_alt else "") + f" vs {bench_name}"
-        + ("" if _cagr_ok else " · CAGR hidden, window too short to annualize"),
+        "Return and Risk",
+        "The same days, side by side"
+        + ("" if _cagr_ok else " · too few sessions for yearly returns"),
         icon="zap", accent="emerald",
     )
 
@@ -792,16 +714,16 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
 
     # (row label, metric key, format, higher_is_better, show?)
     rows_spec = [
-        ("Period Return %",   "total_return",  "{:+.2f}%", True,  True),
-        ("CAGR %",            "cagr",          "{:+.2f}%", True,  _cagr_ok),
+        ("Return %",   "total_return",  "{:+.2f}%", True,  True),
+        ("Return a year %",            "cagr",          "{:+.2f}%", True,  _cagr_ok),
         ("Volatility %",      "volatility",    "{:.2f}%",  False, True),
         ("Sharpe",          "sharpe",        "{:.2f}",   True,  True),
         ("Sortino",         "sortino",       "{:.2f}",   True,  True),
-        ("Max Drawdown %",    "max_drawdown",  "{:.2f}%",  True,  True),
+        ("Worst fall %",    "max_drawdown",  "{:.2f}%",  True,  True),
         ("Calmar",          "calmar",        "{:.2f}",   True,  _cagr_ok),
-        ("VaR (95%) %",       "var_95",        "{:.2f}%",  True,  True),
-        ("CVaR (95%) %",      "cvar_95",       "{:.2f}%",  True,  True),
-        ("Win Rate %",        "win_rate",      "{:.0f}%",  True,  True),
+        ("Bad day %",       "var_95",        "{:.2f}%",  True,  True),
+        ("Worst days %",      "cvar_95",       "{:.2f}%",  True,  True),
+        ("Days up %",        "win_rate",      "{:.0f}%",  True,  True),
     ]
 
     # Built as a frame and handed to the one table primitive. This was 60
@@ -850,6 +772,15 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         hh_polarity.append(bool(hib))
         hh_precision[label] = 0 if fmt.endswith("{:.0f}%") else 2
 
+    _defs = {"Green": "The best value in the row."}
+    if _has_alt:
+        _defs[SHADOW_LABEL] = f"The same {counted(len(portfolio), 'holding')} with equal money in each, so only the weights differ."
+    _defs["Sharpe"] = f"Return above cash, taken as {RISK_FREE_RATE * 100:g}% a year, for each unit of volatility. Higher is better."
+    _defs["Sortino"] = "The same, counting only the days that fell short of cash as risk."
+    if _cagr_ok:
+        _defs["Calmar"] = "Return a year divided by the worst fall."
+    _defs["Bad day"] = "One day in twenty was worse than this (value at risk, 95%)."
+    _defs["Worst days"] = "The average of those days (expected shortfall)."
     hh = pd.DataFrame(hh_rows, columns=["Metric"] + heads)
     render_table_panel(
         hh, "head-to-head",
@@ -859,22 +790,12 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
         precision=2,
         best_in_row=hh_polarity,
         max_height=560,
+        footer=say.glossary(_defs),
     )
-    render_note(
-        f"Green marks the best value in each row. **{_style}** is the curated book"
-        + (f"; **{SHADOW_LABEL}** is the same {len(portfolio)} holdings split 1/N — the "
-           "like-for-like test of the weights" if _has_alt else "")
-        + f"; **{bench_name}** is the market. Max Drawdown, VaR and CVaR are "
-        f"negative numbers, so *higher is better* — the least negative wins."
-        + (" Expect the allocator to lead on volatility and drawdown while trailing on "
-           "return: that is the trade it makes, not a fault."
-           if style_spec(_run_ctx).get("needs_covariance", True) else "")
-    )
-
     _render_style_comparison(
         portfolio=portfolio, style=_style, method=str(_run_ctx.get("curation") or ""),
         m=m, port_returns=port_returns, bench_returns=bench_returns, rf=RISK_FREE_RATE,
-        peer_books=_peer_books, peer_out=peer_out, has_peers_key="peers" in _run_ctx,
+        peer_books=_peer_books, peer_out=peer_out,
         peer_notes=_run_ctx.get("peer_notes") or {}, has_shadow=_has_alt,
         requested=int(_run_ctx.get("num_positions") or len(portfolio)),
     )
@@ -887,7 +808,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     # ── Relationship to benchmark ─────────────────────────────────────────────
     # These have no meaning for a single book — every one is a statistic ABOUT
     # the pairing — so they cannot live in the table above.
-    render_section_header("Benchmark Relationship", f"How the book moves with {bench_name}",
+    render_section_header("Against the Market", f"How the book moves with {bench_name}",
                           icon="compass", accent="cyan")
     # One strip, not six hand-placed columns: the strip owns the wrapping rule,
     # so this row reflows to two rows of three on a tablet instead of six
@@ -910,36 +831,21 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
     # None when the window has no day the benchmark rose (or fell) on.
     _uc, _dc = num(m.get("up_capture")), num(m.get("down_capture"))
     render_kpi_strip([
-        {"label": "Beta", "value": f"{_b:.2f}", "subtext": "Market sensitivity",
-         "color_class": "warning" if _b > 1.2 else "info" if _b < 0.8 else "neutral"},
-        {"label": "Alpha" if _a_annual or not _a_paired else "Alpha · Period",
+        {"label": "Beta", "value": f"{_b:.2f}", "subtext": f"Moves {_b:.2f}% when the market moves 1%".replace("-", "−"),
+         "color_class": "neutral"},
+        {"label": "Alpha",
          "value": f"{_a:+.2f}%" if _a_paired else "—",
-         "subtext": ("CAPM excess, annualized" if _a_annual else
-                     f"CAPM excess over {_a_days} trading days · "
-                     f"annualized from {CAGR_MIN_DAYS}") if _a_paired else
-                    f"No overlap with {bench_name}",
+         "subtext": ("A year, beyond what beta explains" if _a_annual else
+                     f"Over {counted(_a_days, 'session')}, beyond what beta explains") if _a_paired else
+                    f"No days shared with {bench_name}",
          "color_class": ("success" if _a > 0 else "danger" if _a < 0 else "neutral")
                         if _a_paired else "neutral"},
         {"label": "Correlation", "value": f"{m.get('correlation', 0):.2f}",
-         "subtext": f"R² {m.get('r_squared', 0):.2f}", "color_class": "info"},
+         "subtext": f"The market explains {m.get('r_squared', 0):.0%} of its moves", "color_class": "neutral"},
         {"label": "Tracking Error", "value": f"{m.get('tracking_error', 0):.1f}%",
-         "subtext": "Annualized", "color_class": "info"},
-        {"label": "Up Capture", "value": f"{_uc:.0f}%" if _uc is not None else "—", "subtext": "In rising markets",
-         "color_class": "neutral" if _uc is None else "success" if _uc > 100 else "warning"},
-        {"label": "Down Capture", "value": f"{_dc:.0f}%" if _dc is not None else "—", "subtext": "In falling markets",
-         "color_class": "neutral" if _dc is None else "success" if _dc < 100 else "danger"},
-    ], max_cols=6, key="benchmark-rel")
-    render_note(
-        f"**Beta** is the book's sensitivity to {bench_name}; **Alpha** is return beyond what that "
-        f"beta explains"
-        + ("." if _a_annual or not _a_paired else
-           f" — stated here **over the window itself**, not per annum, because "
-           f"{_a_days} trading days is under the {CAGR_MIN_DAYS} an annualized figure needs. "
-           f"Extrapolating a window this short multiplies its noise by the same factor it "
-           f"multiplies the return, so the rate is withheld while the excess it is built from "
-           f"is not.")
-        + " **Up/Down Capture** set the book's average return on the days the benchmark rose, or "
-        "fell, against the benchmark's own — the ideal pairing is above 100% up and below 100% down. **Tracking "
-        "Error** is the volatility of the difference, so it measures how far the book is allowed "
-        "to wander from the market, not whether it wandered profitably."
-    )
+         "subtext": "How far it strays from the market in a year", "color_class": "neutral"},
+        {"label": "Up Capture", "value": f"{_uc:.0f}%" if _uc is not None else "—", "subtext": "Of the market's gain on days it rose",
+         "color_class": "neutral"},
+        {"label": "Down Capture", "value": f"{_dc:.0f}%" if _dc is not None else "—", "subtext": "Of the market's loss on days it fell",
+         "color_class": "neutral"},
+    ], max_cols=3, key="benchmark-rel")

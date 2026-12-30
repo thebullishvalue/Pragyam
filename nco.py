@@ -444,43 +444,35 @@ METHOD_SPECS = {
         "uses_momentum": False,
         "rc_target": "none",
         "needs_covariance": False,
-        "evidence": ("The default because nothing beat it reproducibly. Across 36 candidate allocators "
-                     "on three universes, no method delivered a reproducible return "
-                     "improvement: ERC gave up 0.51%/yr on Nifty 50 and 1.48% on Dow 30. "
-                     "Lowest turnover of any style."),
+        "evidence": ("The default. None of 36 other ways of weighting, tried on three universes, gave a better return "
+                     "that repeated. It trades less than ERC and HRP."),
         # The evidence above in one line, against Equal Weight — the form the
         # Analytics tab's Style Comparison quotes under a one-window table.
-        "long_run": "the bar: no allocator tested on three universes beat it reproducibly on return",
+        "long_run": ("The yardstick. None of 36 other ways of weighting gave a better return that repeated."),
         "sip_default": True,
     },
     "ERC": {
         "label": "Equal Risk Contribution",
         "short": "ERC",
         "family": "preservation",
-        "formula": "w_i * (Cov w)_i identical for every holding",
+        "formula": "every holding carries the same share of risk",
         "tagline": "Every holding contributes the same share of variance",
         "uses_clusters": False,
         "uses_momentum": False,
         "rc_target": "equal",
         "needs_covariance": True,
-        "evidence": ("The preferred risk-reduction style on return: it beats HRP on the "
-                     "any-date hit rate in 6 of 6 cells across both stock universes (the "
-                     "36-candidate search, not in this repository). On the in-repo harness "
-                     "(research/style_search.py: monthly, every name held, net of costs, "
-                     "2007-26) it does NOT beat equal weight on return (-0.49%/yr Nifty 50, "
-                     "-1.27% Dow 30), at lower volatility (20.1 vs 22.2, 15.3 vs 16.5) and "
-                     "about 0.6x HRP's turnover (0.42x/yr vs 0.72x on Nifty 50). "
-                     "Shrinkage: Ledoit-Wolf (2004) constant correlation, with its rho term "
-                     "since v12.2."),
-        "long_run": ("-0.49%/yr on Nifty 50 and -1.27% on Dow 30 (2007-26, every name held), "
-                     "at volatility 20.1 / 15.3 against Equal Weight's 22.2 / 16.5"),
+        "evidence": ("On Nifty 50 and Dow 30 (2007–26, monthly, after costs) it returned 0.49% and 1.27% a year less than "
+                     "Equal Weight, at lower volatility: 20.1% against 22.2%, and 15.3% against 16.5%. It trades about 0.6 "
+                     "times as much as HRP."),
+        "long_run": ("0.49% a year less than Equal Weight on Nifty 50 and 1.27% less on Dow 30 (2007–26), at volatility "
+                     "20.1% and 15.3% against 22.2% and 16.5%."),
         "sip_default": False,
     },
     "HRP": {
         "label": "Risk Parity (HRP)",
         "short": "HRP",
         "family": "preservation",
-        "formula": "recursive bisection on cluster variance",
+        "formula": "names split into halves, more money to the calmer half",
         "tagline": "Clusters by correlation, splits capital by cluster variance",
         # False: HRP bisects its own single-linkage leaf order, which the Ward panel is
         # not (its first split cuts a Ward cluster every month), so the panel is a
@@ -489,26 +481,19 @@ METHOD_SPECS = {
         "uses_momentum": False,
         "rc_target": "cluster",
         "needs_covariance": True,
-        "evidence": ("The deepest volatility and drawdown cut of the styles on the in-repo "
-                     "harness (research/style_search.py: monthly, every name held, net of "
-                     "costs, 2007-26, v12.2's staggered windows): volatility 18.8 against "
-                     "Equal Weight's 22.2 and ERC's 20.1 on Nifty 50, 14.2 against 16.5 / 15.3 "
-                     "on Dow 30; max drawdown -49.3% vs -56.5% and -36.4% vs -39.9%. It pays "
-                     "on return (-0.54%/yr Nifty 50, -2.47% Dow 30 against Equal Weight) at "
-                     "about 1.7x ERC's turnover (0.72 vs 0.42x/yr; the staggered windows cut "
-                     "it 40%), and won 0 of 115 five-year SIP streams. Measured holding every "
-                     "name: at the default 30 positions on Nifty 50 the book is the 30 "
-                     "lowest-variance names (19.11%/yr against 19.56, turnover 0.96x)."),
-        "long_run": ("-0.54%/yr on Nifty 50 and -2.47% on Dow 30 (2007-26, every name held), "
-                     "the deepest volatility and drawdown cut: volatility 18.8 / 14.2, "
-                     "max drawdown -49.3% / -36.4%"),
+        "evidence": ("The calmest style on Nifty 50 and Dow 30 (2007–26, monthly, after costs): volatility 18.8% and 14.2% "
+                     "against Equal Weight's 22.2% and 16.5%, worst falls 49.3% and 36.4% against 56.5% and 39.9%. It "
+                     "returned 0.54% and 2.47% a year less and traded about 1.7 times as much as ERC. Those tests hold "
+                     "every name; with 30 of 50 positions the book is the 30 calmest names."),
+        "long_run": ("0.54% a year less than Equal Weight on Nifty 50 and 2.47% less on Dow 30 (2007–26). The calmest: "
+                     "volatility 18.8% and 14.2%, worst falls 49.3% and 36.4%."),
         "sip_default": False,
     },
     "REVERSAL": {
         "label": "Trend Reversal",
         "short": "REVERSAL",
         "family": "accumulation",
-        "formula": "w proportional to max(z(-T), 0), T Anumaan's trend tape",
+        "formula": "more to the names trending further below the average",
         "tagline": "Buys the names trending least, weighted by how far below the rest",
         "uses_clusters": False,
         "uses_momentum": False,
@@ -516,19 +501,12 @@ METHOD_SPECS = {
         # False: the weights read prices, not the covariance. A name is eligible when it has
         # a trend reading (TREND_WARM + 1 closes), checked in compute_nco_portfolio.
         "needs_covariance": False,
-        "evidence": ("Measured on Vyapti breadth washouts, each purchase held (research/tape_atlas.py, "
-                     "research/tape_atlas2.py, pre-registered, run once). On NSE stocks (the 200 "
-                     "most liquid, point-in-time, delisted companies included, 2017-26, 97 "
-                     "purchases) XIRR 15.30% against Equal Weight's 10.34%, ERC 9.09 and HRP "
-                     "9.75, ahead of the best of the three on 69% of purchases; without its five "
-                     "largest winners 11.93% against 10.22 (62%). Its ten best stocks gave under a "
-                     "third of its gain. It did NOT beat the best style on the 30-fund ETF universe "
-                     "(10.76% against HRP's 10.46 but ahead on only 44% of purchases) or on the "
-                     "21-sleeve index book. A long-horizon rule: over one year it was not ahead. "
-                     "When fewer names than the positions asked for trend below average, the book "
-                     "holds fewer."),
-        "long_run": ("NSE stocks 2017-26: XIRR 15.30% against Equal Weight's 10.34 on washout "
-                     "purchases held; not ahead on the ETF universe"),
+        "evidence": ("On the 200 most traded NSE stocks (2017–26), bought after market-wide falls and held, it returned "
+                     "15.3% a year against Equal Weight's 10.3%, and was ahead of the best of the other three on 69% of "
+                     "purchases; without its five largest winners, 11.9% against 10.2%. On the 30 ETFs it was ahead on "
+                     "only 44%, and over one year it was not ahead."),
+        "long_run": ("15.3% a year against Equal Weight's 10.3% on NSE stocks, bought after market-wide falls and held "
+                     "(2017–26). Not ahead on the ETFs."),
         "sip_default": False,
     },
     # ── Implemented, deliberately NOT surfaced in the UI ─────────────────────

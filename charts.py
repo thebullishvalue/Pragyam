@@ -277,7 +277,7 @@ def create_risk_allocation_heatmap(portfolio: pd.DataFrame) -> go.Figure:
     labels = [c[0] for c in cols]
     # The heads the positions table uses, short enough for a phone; the hover has the full names. They are
     # written by hand above the plot: as tick labels, Plotly dropped every other one on a phone.
-    short = {"Risk Share": "Risk<br>share", "Risk Share vs target": "Risk vs<br>target", "Volatility": "Vol", "Independence": "Indep"}
+    short = {"Risk Share": "Risk<br>share", "Risk Share vs target": "Risk vs<br>target", "Volatility": "Vola-<br>tility", "Independence": "Indepen-<br>dence"}
     fig = go.Figure(go.Heatmap(
         z=[list(r) for r in zip(*z)], x=[short.get(c, c) for c in labels], customdata=[labels] * n, y=df["symbol"].tolist(),
         text=[list(r) for r in zip(*text)], texttemplate="%{text}",
@@ -351,16 +351,18 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
     fig.add_trace(go.Bar(
         x=df["symbol"], y=w, name="Capital",
         marker=dict(color=COLORS["slate_dim"]),
-        hovertemplate="Capital: %{y:.2f}%<extra></extra>",
+        customdata=[f"{v:.2f}%" for v in w],
+        hovertemplate="Capital: %{customdata}<extra></extra>",
     ))
     # Risk bars carry the verdict colour: at target is calm, over is hot. For
     # methods that do not target equal risk, "over its equal share" is still the
     # meaningful warning, so the same rule reads correctly for all of them.
     over = rc > eq * 1.15
     fig.add_trace(go.Bar(
-        x=df["symbol"], y=rc, name="Risk (variance share)",
+        x=df["symbol"], y=rc, name="Risk",
         marker=dict(color=[COLORS["rose"] if o else COLORS["emerald"] for o in over]),
-        hovertemplate="Risk share: %{y:.2f}%<extra></extra>",
+        customdata=["—" if pd.isna(v) else f"{v:.2f}%" for v in rc],
+        hovertemplate="Risk: %{customdata}<extra></extra>",
     ))
     # The reference line carries no label. It had one — "equal share 3.33%",
     # pinned inside the plot at the top left — and inside a 30-bar chart there
@@ -382,11 +384,11 @@ def create_risk_contribution_chart(portfolio: pd.DataFrame) -> go.Figure:
         # the solution. Showing only the realised figure makes a correct solve
         # read as a failure whenever the cap binds.
         ok = (solved if solved is not None else disp) < 0.01
-        txt = f"risk dispersion — solved {solved:.3f}" if solved is not None else ""
-        txt = (txt + f" · realised {disp:.3f} after selection + cap") if txt else               f"risk dispersion {disp:.3f}"
+        txt = f"spread {solved:.3f} solved" if solved is not None else ""
+        txt = f"{txt} · {disp:.3f} held" if txt else f"spread {disp:.3f} held"
         fig.add_annotation(
             xref="paper", yref="paper", x=0, y=1.10, showarrow=False,
-            text=txt + ("  ✓ solver balanced" if ok else "  — solver did not converge"),
+            text=txt + ("" if ok else " · equal shares not reached"),
             font=dict(size=12, family="JetBrains Mono, monospace",
                       color=COLORS["emerald"] if ok else COLORS["rose"]),
             align="left",
@@ -447,10 +449,10 @@ def create_cluster_correlation_heatmap(corr: "pd.DataFrame | None",
         # ramp runs emerald (diversifying) -> panel (unrelated) -> rose.
         colorscale=diverging_scale("emerald", "rose"),
         zmid=0.0, zmin=-1.0, zmax=1.0, showscale=True,
-        colorbar=dict(title=dict(text="Correlation ρ", side="top", font=dict(size=12)), thickness=10, orientation="h", len=1,     # above: beside, it took a phone's plot
+        colorbar=dict(title=dict(text="Correlation", side="top", font=dict(size=12)), thickness=10, orientation="h", len=1,     # above: beside, it took a phone's plot
                      
                       tickfont=dict(size=12)),
-        hovertemplate="<b>%{x}</b> vs <b>%{y}</b><br>ρ = %{z:.2f}<extra></extra>",
+        hovertemplate="<b>%{x}</b> vs <b>%{y}</b><br>Correlation: %{z:.2f}<extra></extra>",
     ))
 
     # Rule off the cluster boundaries so the blocks are unambiguous.
@@ -487,7 +489,7 @@ def create_benchmark_comparison_chart(
     benchmark_name: str = "Benchmark",
     port_return: float = 0.0,
     alt_series: "pd.Series | None" = None,
-    alt_label: str = "EW Shadow",
+    alt_label: str = "Equal split",
     peer_series: "list[tuple[str, pd.Series, str]] | None" = None,
 ) -> go.Figure:
     """Normalized portfolio-vs-benchmark line chart (all series pegged to 100).
@@ -575,7 +577,7 @@ def create_benchmark_comparison_chart(
         ))
 
     fig.update_layout(**chart_layout(height=380, show_legend=True))
-    style_axes(fig, y_title="Indexed to 100")
+    style_axes(fig, y_title="Start = 100")
     fig.update_yaxes(side="right")
     fig.update_xaxes(rangeslider=dict(visible=False), rangeselector=dict(visible=False))
     return fig

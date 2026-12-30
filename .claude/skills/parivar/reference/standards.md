@@ -95,10 +95,9 @@ contrast until its carry; don't mix the two in one app.
 - **A notice wears its level**: a warning state never uses the calm info colour. Alerts are red, amber,
   blue and green by kind, in the family's type *(shared)*. Streamlit has no `kind` attribute to select on:
   the kind sits on an inner element.
-- **Streamlit's base theme is static dark** for every viewer. Anything the CSS does not name is drawn for
-  a dark page and vanishes, or goes black, on Paper. Any widget new to an app gets checked on Paper first:
-  the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders,
-  uploader text, tooltips and carets have all failed this way.
+- **Streamlit's base theme is static, and light** (Paper's colours, since 29 Dec 2026): Paper leads, and a dark base flashed black before the
+  first page. Anything the CSS does not name is drawn for a light page, and is wrong on **Slate**. Any widget new to an app gets checked on both:
+  the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders, uploader text, tooltips and carets have all failed.
 - `config.toml` has one `[theme]` section only. Adding `[theme.light]` or `[theme.dark]` makes native
   widgets follow the viewer's operating system.
 
@@ -182,6 +181,8 @@ contrast until its carry; don't mix the two in one app.
   own frame; the page never scrolls sideways.
 
 ## 8. Words
+
+The rules for each kind of text, and the way to read them all, are in §25.
 
 - Plain sentences. One name for each thing across labels, notes and exports.
 - A page names the run it shows, not the inputs changed since. Prose repeats a threshold from the
@@ -339,7 +340,7 @@ Take the code from Nivesa: `ui/components.py` (`panel(actions=…)`, `panel_foot
 **The panel's anatomy, one for everything:** a strip that says what it is · the content · a foot.
 - **One foot.** Whatever is pressed in a panel stands on the band that closes it: a table's downloads, a form's
   button, a tick table's actions. What it is about on the left (note, or total), buttons on the right; on a phone
-  they stack at full width. No note or button is left loose under a table. A download of *everything* stands on
+  they stack at full width. No note or button is left loose under a table, nor any line on the bare page (§25). A download of *everything* stands on
   the strip that chooses what it holds.
 - **One panel per form.** The strip says what the form is for; its fields stand in the body, in one panel, never
   several boxes and loose fields; `st.form` draws no frame of its own.
@@ -441,6 +442,9 @@ are everybody's, and `sweep.js` fails on them like on the rest. What is left is 
 | The page list (§16), measured with `rail.js` on 27 Dec 2026 | Everybody with one; Vaaydo, Sanket and the Terminal have none | nothing |
 | Tables on a tablet (§7): the name stays, sentences wrap | Everybody (27 Dec 2026) | columns in the order of the job: each app's own next audit |
 | The answer first (§14) | Samhita, Swing, Terminal, Nivesa | check page by page in the next audit of each |
+| No line is loose (§25), measured with `sweep.js` at 1440px on 28 Dec 2026 | Nivesa, Tattva (3.22.0), Vyāpti (3.17.0), Swing (2.8.0), Pragyam, Sanket, Vaaydo, the Terminal, Samhita (5.6.0; its one line beside *Resolve* is its owner's rule) | Arthagati 5; Nishkarsh 1; Aarambh 1 |
+| The words read against the code (§25) | Nivesa | everybody else, an app at a time; `words.py` finds only the part a script can see |
+| A card's `?` note stays on the page: `.metric-card.metric-card .metric-tooltip-text`, as wide as its card and 10px more each side (16px above a phone), so no counting of cards. `sweep.js` says `card-note-cut` | Tattva, Vyāpti, Arthagati, Nishkarsh, Pragyam, Aarambh, Sanket, the Terminal, Nivesa; Swing by a rule of its own | Vaaydo and Samhita have no such notes: add it with the first one |
 
 **Known drift since §19 was carried:** Nivesa and Samhita made their touch cures first and keep them in their own places
 (`_POPOVER_GUARD_JS` in Nivesa, `_CALM` in Samhita), so `drift.py` shows their `_page_guards`, `_POPOVER_GUARD_JS` and FIDELITY block
@@ -716,6 +720,15 @@ Each was a wrong figure on a page. Before trusting a new source, work the same n
 - A prefix names an exchange: `LSE:VOD` opens London's listing or says it is not known, never New York's.
 - **Days, not averages:** interest, holding periods and yields count real calendar and coupon days. A year is not 365 days for tax.
 - **No look-ahead:** a past date shows only what was known that evening. The protocol of a study is written down before its numbers.
+- **A formula is checked against an answer that is known:** a closed form, a simulation, or shuffled data with nothing in it to find. Tattva's edge
+  between factor and noise used half the true sample size and stood a third too high; on shuffled returns it now lands where noise ends.
+- **An entry is made at a close that comes after everything it uses.** Markets shut at different hours: a panel's row holds news the target only meets
+  at its next close. Dated one session further back, Nifty's reversion went from t 2.25 to −0.42.
+- **Nothing is valued against itself or its copy.** GLD was valued against gold futures, VOO against the S&P's sectors. Find copies from the prices
+  (Tattva's `find_copies`: five-session moves with a rank correlation of 0.95 or more), not from a list of names.
+- **Features are put on one scale before a distance is taken.** Breadth runs to ±100 and volatility to 0.005: volatility never decided a match.
+- **What is graded is what is shown.** The test of Precedent could use days the live page leaves out. And ten overlapping outcomes are not ten.
+- **A fix is made because the formula was wrong**, not for what it does to the results, which are reported as they come out, worse ones too.
 - **When the data is put right, run every published figure again**, in the app, README and guide together, and say what changed.
 
 ## 22. Signing in
@@ -755,6 +768,10 @@ Take `logger_config.py`, `ui/usage.py` and `tests/test_log.py` from Tattva. They
   asked on every run goes with `once=`.
 - **Every source, save and failure has its line**, a failure with `why=` and `instead=` (what the app did then: the last copy, a blank panel). A bare
   `except: pass` round a source is a finding. A `live` source, an `archive` and a `stale` one are different results.
+- **Streamlit's own check is not a visitor.** Every five minutes Streamlit Cloud seems to run the app by itself, with no browser (`server.scriptHealthCheckEnabled`,
+  `/_stcore/script-health-check`). Each check is a new session, so Nivesa's log filled with 576 lines a day of nobody. `usage.begin()` tells it by its missing
+  browser: session `self`, no run trace, said once and again only when its answer changes. `test_log.py` runs the real check.
+  It also means that what an app does when it opens, it does all day: keep that cached.
 - **Nothing private.** No amount, holding, account, client, email, password, token, link, file name a person chose, or text typed that the app did
   not recognise. Count them instead ("3 not priced"). An error's own words can carry them: when what was typed is refused, the log says only
   "what was entered". yfinance names each symbol it fails on, so Swing and Samhita switch its logger off. Key names in a private store may be secrets too.
@@ -787,3 +804,187 @@ file watcher is off, the page's script is new and all behind it is old.
 - `node scripts/update.js <app dir> <entry> <port> <python>` shows both, in a copy it makes: pages that load while files change, and the new version on the
   next load.
 - A change to `boot.py` alone, to `config.toml` or to the packages needs a reboot of the app.
+
+## 25. What the page says
+
+Nivesa's six releases of 28 Dec 2026 (4.13.0 to 4.13.7) read every message, help text, heading, card and chart label against the code behind it. Dozens
+said something that was not so. The figures were right; the words over them were wrong. Take the code from Nivesa: `ui/notices.py`, `ui/pages/_forms.py`
+(`done_strip`, `too_few`, `render_terms(note=…)`), `render_empty_state(go=…)`.
+
+**First: is it true?** No script can tell. For every label, find the line that makes the figure and ask:
+- **What does it count?** "Calls and puts in 30 days" also counted options months away whose notice was near. "Changes logged" stopped at the 300 its
+  table shows: a count comes from everything, and a table cut short says "newest 300 of 812".
+- **Is it that kind of thing?** Interest worked out was called "Received"; interest in rupees was headed "Coupon", a rate everywhere else; one bond's own
+  coupon was "average".
+- **Of what?** An axis says "principal (₹ lakh)", not "₹ lakh". Shares of cost and shares of face are named apart. A price says per unit or per 100.
+- **Is part of it left out?** This month's bar counts only what is still to come, and says so.
+- **Does the control do what its help says, on this page?** The window control said that it changes every table: on Cashflows it changes the chart alone.
+  A help text in a shared component says only what is so on every page; the page gives the rest.
+- **Does an example in a help text work?** It named a table that does not exist, and its sample changed nothing. A test types them in.
+
+**One thing, one name**, on the card, in the heading, the help, the chart and the downloaded file. A file has the headings of its table, never the
+database's names, and says which clock its times are on.
+
+**Whole words.** No Acct, WA, CF, Avg, Top-5, 12M, ≠. Codes stay in the code: "0-3M" is read as "0–3 months". An abbreviation can mean something else to who
+reads it: "YTC" was yield to cost, and is yield to call to everybody else. What the market itself writes short stays (ISIN, TDS, NAV, RSI).
+
+**A refusal**
+- The title says what did not happen, by its own verb: *Not saved, Not deleted, Not filled, Not read, Not picked*. The line under it does not repeat it.
+- The line gives the reader's own case and the limit: "This account holds 5 bonds of the issue, so 10 cannot be sold", not "Insufficient units. Available: 5". For none,
+  a sentence of its own, not a count of zero.
+- It names the field as the form does ("“Family floor” (13) is above “Family cushion” (12)"), never by its key.
+- **A program's error is not a message.** Say that nothing was changed and what to do; its own words go to the log, or in brackets at the end.
+- Where something else was saved in the same press, the page is drawn again: queue the refusal, or it is gone before it is read.
+
+**What was done** is said in full: the thing, the account, the date and the amount, with links to where it can be seen. No exclamation marks.
+
+**A help text** is one or two sentences that end with a full stop: what to enter and where to find it (*on the contract note*), then what it changes. It says so
+when nothing uses the figure, and what an empty field does. No words of the trade or of the program where plain ones exist. What a reader
+would have to guess needs one; a plain name or note does not.
+
+**A page is named one way**, "Records · Edit Security", with no arrow. Headings have no full stop. An empty page's box does not repeat its heading.
+
+**No line is loose.** Every note, link, count and refusal stands in the box it is about; none lies on the bare page:
+- a list with nothing in it says so in a box; an empty page's links are inside its box;
+- what was just saved, with its links, is one strip; a refusal stands inside the panel of its form, not under it;
+- what else there is to know of a table is in its foot; what a refresh found is in the box of its button.
+The one exception is the line under a page's title, which is the answer (§14).
+
+**How to do the pass:** one kind of text at a time, in this order, each its own release: loose lines, messages, help, headings (with the files), cards, charts.
+- `python scripts/words.py <app>` finds what a script can; `--say` lists every text with its place, to read beside the code. It reads what goes through the
+  shared helpers, not HTML written by hand: look at the count of texts it read.
+- `sweep.js` reports `loose-line`. Old Nivesa had 6 on its 23 pages, now none.
+- Then keep it: Nivesa's `tests/test_wording_4_13_2.py`, `test_loose_lines_4_13_1.py`, `test_help_4_13_4.py`, `test_headings_4_13_5.py`, `test_cards_4_13_6.py` and
+  `test_charts_4_13_7.py` read the code, and each is shown a planted fault first.
+- When a help text or a label changes, search the guide, the README and the tests for the old words. An edit of the stylesheet for one note lost the rules
+  beside it: look at the whole diff.
+- **Look at the running page after it, too.** Tattva's pass (3.22.0, all in one release, `tests/test_wording.py`) found these only there: a new footer that
+  named a range of look-backs the target does not have; bars renamed from "+10d" to "10", which Plotly then drew on a scale of numbers (set
+  `type="category"`); σ in a hand-written table heading printed as Σ, a sum, by the capitals (`_own_case`); a table of every target headed with one
+  target's name by the shared panel; a card and a chart that shared a name and showed two figures.
+- **Draw what your server cannot reach** (a kept record, an empty state, a failure) on a scratch page from made-up data. Give it the app's theme keys.
+- A note that says what a colour means is a claim about code: test the colour at each side of the limit, and with nothing measured.
+- **Read a sentence built from today's figures on every past session, not on today's.** Vyāpti (3.17.0) wrote "Custom Breadth is above Relative
+  Breadth" from a direction that flips only past a small gap: true on the day it was looked at, untrue on one session in ten. "The ratio is
+  positive" was really its 3-session average: untrue of the ratio on one in three. Replay the history in a test and hold each sentence to the
+  figures (`test_the_reading_is_true_of_every_session`). Words at risk: is above, is positive, still, a turn would be.
+- "What would change it" must start from where things are: check it does not name something that has already happened.
+- **Nothing measured is not nil.** Swing (2.8.0) said that holdings with no price "did not move", headed Friday's move "Today" on a Sunday, printed the
+  average of no losses as 0.0%, and read "nan%" in a closed box. Ask of each figure what it shows with one row, with no price, on a holiday and on the
+  shortest window; a test that draws every page on such books (`test_every_page_is_drawn_to_its_last_box`) also finds a name used twice.
+- **One figure, one limit.** The same share was amber above 50% on one tab and green up to 60% on the next. Hold the limit in one constant.
+- **A figure under two names, or two under one, is a finding**: Win Rate was days on one page and holdings on another; Div Ratio was Effective N again.
+- **Walk every kind of market the app offers.** A list with no index of its own was told what "the index" usually did.
+- **A name for a level can read as advice.** Arthagati (2.26.0) called columns Keep, Useful and Weak for how closely each follows PE, which says nothing of
+  whether it works: Close, Partial, Slight. "+60D" was sessions and read as days: write "60 sessions".
+- **A notice and a badge on one thing count one way.** One counted calendar days and the other trading sessions, so they could disagree on the same screen.
+- **A figure judged against a limit shows the decimals that decide it.** p 0.049 printed as 0.05, the limit itself.
+- **A control moved into a panel needs `panel("form-…")` with `st.container(key="formbody-…")` inside**, or it touches the frame and its note lies over it.
+- **Sentences in a table are cut on a phone.** A list of rules is a card that wraps, not two columns of text.
+- **A named cause must lean the way of its effect.** Nishkarsh (2.11.0) named the largest pillar as the driver of a bearish read on days when that pillar
+  leaned up, and said pillars all on one side "cancel out". Pick the cause only among those on the read's side, and replay the sentence over every session.
+- **A page may only claim what the code wires.** A factor was said to temper the read; it entered another series. Follow each named setting to where it is used.
+- **"Full history" over a panel of the latest date is false.** The words in a panel's heading are claims too: pass no span when the units give one.
+- **A record keeps names and scales a reader has.** Columns NKO, zA and C, and log changes that print as 0.00 in every row, are the program's, not the page's.
+- **Nothing asked is not working.** A source served from a saved copy read "Working, 0 requests answered". With no evidence, show a dash and say so.
+- **The word, its colour and its card read one constant.** Three cut-offs for "no lean" let a neutral word stand in red.
+- **A signal to sell is not "beaten" by a fall.** Aarambh (4.7.0) said a SELL that works had "reliably beaten" holding the index. Word a record for the side
+  it is about: better, worse, or the opposite of what the signal says.
+- **Near a line, print the decimals that show the side.** −19.7 (HOLD) and −20.3 (BUY) both read "−20". One helper takes the limits; every place that prints
+  the figure uses it: card, bar, table, hover.
+- **A clearer heading can push the last column off the table.** Measure the table again after renaming; the verdict was the column that went.
+- **A week that is still open has no end yet.** A weekly bin is labelled by its Friday: name the latest session instead.
+- **A replay starts where the reading does.** Warm-up rows have no reading, and fail a sentence no reader can see.
+- **A month belongs to the year it was held, not the year it was ranked in.** Sanket (12.9.0) said "10 of 11 years" of a ten-year test: the December ranking,
+  held in January, made an extra year. Held, the count was 8 of 10. If a count of years does not fit its own label, look at the date it is grouped by.
+- **A figure typed into a sentence goes stale, or was never true.** "2024 and 2025 were level with the market" stood beside a table of the record. Read both
+  from the record, and test that the text and the table say the same.
+- **Say the price a record assumes.** The page said "entry at the next open"; every study bought at the next close. Follow the words to the line that measures.
+- **A code word in a saved result may stay; the page translates it.** Verdict codes sit in caches and tests: keep them, and map each to a page name, with a
+  test that none is missing.
+- **"Trailed by −0.4%" says it twice.** After "trailed", "fell" or "behind" the figure has no sign.
+- **What the user pastes is made unique before it is counted.** A symbol pasted twice took two of 20 places.
+- **A missing input that counts as zero is a reading, not a blank.** Pragyam (14.6.0) scored currencies with 30% of the weight unknown; the zeros pulled the
+  score to the middle of the scale, and the middle was named Weak Bear. Say what share had data, beside the name.
+- **Count only what carries weight.** "Eight factors" had one at 0%. "Contribution" was the raw score, before its weight.
+- **A colour by rank always has a red end.** A note that reads red as a fault is wrong on every good book: say it is a rank.
+- **A difference of two percentages is in points.** "Added +1.42%" was 1.42 points.
+- **Look for what a removed feature left on a card.** "Chop/Consolidate Mix" named a mix that nothing had used for many versions.
+- **Reasons kept for later are messages too.** An error's own text was stored as the reason a style "built no book" and printed in a table's foot.
+- **A fixed format in a unified hover is dropped by the shared default,** and its % sign with it: pass the text ready in `customdata`, and read each hover.
+- **A warning belongs beside the thing it stops.** Vaaydo (7.12.0) told the reader to buy a stock in the F&O ban: the notice above said no, the
+  table of orders did not. Put the exception in the row.
+- **When a filter fails, the page's title must change with it.** All stocks were drawn under the filter's name.
+- **A shared panel's context is a claim about each panel.** Health and the track record cover every stock, whatever the filter; their heading named the filter.
+- **"Tracked" is a promise.** Look for the code that writes the record. With none, say "shown as it would stand today; no result is kept".
+- **On a past date, nothing drawn may be later than that date**, health and evidence included; and a figure measured once says when.
+- **A verdict in a sentence is read from the saved test**, not typed beside it. "Both pass" was true of one horizon out of two.
+- **Missing is not "they disagree", and not red.** Give a reading that was not measured its own word.
+- **Codes of a saved test need a name each, with a test that none is without one.** The next test added would print its code.
+- **A count that is in two groups is said once.** "30 stay, 30 roll" were the same 30.
+- **`title=` is not help on a tablet.** The Terminal (1.27.0) kept every panel's explanation in one: no finger could open it. Use a pop-up that opens on hover,
+  focus and tap, and let the panel stop clipping while it is open.
+- **A product shown under its result must make that result.** "Risk 100% × trend 62%" stood under 71%, which was held from earlier. Show the sum, and say what is held.
+- **A log axis is not a percentage.** 150 log points is +348%. Draw growth of 1 on a log axis (1×, 2×, 5×), with the true percentage in the hover.
+- **A ratio on negative equity means nothing.** Return on equity and debt to equity are a dash, with the reason.
+- **Boxes stacked in tabs and dialogs need their gap measured.** Streamlit pulls the block after a piece of markdown 16px up.
+- **A help icon takes room from the label.** Look again for labels that now wrap.
+- **A README that names a Python must run on it.** Samhita (5.6.0) named 3.11 and held five f-strings only 3.12 reads: the app would not have started.
+  Compile every file with the oldest named, or run `ruff check --target-version py310 --select E9`.
+- **Before the open there is no "today".** From 9:00 to 9:15 IST the exchange tries out prices, and Yahoo gives some as a trade or a daily bar of that day.
+  Two of thirty made the page "today · close" and hid the move of the rest. Drop a bar or quote of today until 9:15, in the quotes and in the history alike.
+- **Twins share their passes.** Swing's words were right and Samhita's workbook pages, the same code, still had the old. When one of a pair is done, merge it into the other
+  (`git merge-file` on the common base), then read what it left undefined.
+- **Read an app's own rules before moving a line.** Samhita asks for one quiet line where something changes the figures shown, with its cure beside it. That is not a loose line.
+- **Counting from a list: write 1.** "1 lines", "6 lost" of what, "3 differ". Read each count at 0, 1 and 2, and give it its noun.
+- **A clean sweep of the wrong address is no sweep.** Renamed tabs sent three pages to their first tab. Compare the address asked for with the one shown.
+- **The name over the sidebar is two lines in every app.** The name (16px, 700, 0.1em), then one line of 12px Inter in plain case that never
+  breaks: the name's own script, then what the app is. Where the rail is 200px, the script alone. At least 12px clear of the « button,
+  whose glyph is centred. One rule, in `ui/theme.css`; no app overrides it. `rail.js` reports a break as `name-over-rail`. The small
+  capitals stay for labels: a phrase in them is a third wider and did not fit. Keep a tagline under 30 characters.
+- **The band over the page is used.** It is there only while the menu is folded (`_BAND_JS` in `ui/theme.py`, one copy, the same in every app).
+  At the top of a page: the page's name alone. Once the summary bar has gone under it: that bar's figure, **a second fact**, the status, and
+  a 44px button back to the top. One figure alone was too little (the owner). The app names the fact in `render_top_bar(band={"Yield to cost": ""})`:
+  what the reader would scroll back up for (a book: its yield or return; a market read: the read; a run: its orders). One beside a
+  figure, two where the bar has none. A long label or value gets a shorter one there. It copies what the bar draws and computes nothing.
+  On a phone: the name, and two short lines, figure over fact. A status about the data's age (a warning) takes the fact's line;
+  `band_keep=True` where the status is about anything else. Before a run, on a sign-in page and in Samhita's ledger it says nothing.
+  `band.js <port>` walks every page at four widths; it does not open a mode picked from a list (Sanket's Ranked Book): open that by hand.
+- **The footer rests in one place:** the bottom of the screen on a short page, the end of a long one, 24px clear both ways. The page box
+  takes `min-height: 100%` **and** `flex-shrink: 0`; without the second a long page is squeezed and loses the space under its footer.
+  `band.js` prints that space as `ends`.
+- **A rule put between a selector and its comma-joined rest breaks both.** Pragyam's » was near-white on Paper for that. Never insert after a line
+  that ends in a comma.
+
+## 26. Smooth
+
+The owner, 29 Dec 2026: smooth, "no funny or gimmicky transitions but professional institutional feel". So nothing fades, slides or grows. One whole
+picture gives way to the next. Shared code: `_HOLD_JS`, `unseen()` and `_lean()` in `ui/theme.py`, and "ONE CUT BETWEEN PAGES" in `ui/theme.css`.
+
+- **A page changes in one cut.** Streamlit wipes the old page before the new one comes: an empty screen, the footer thrown up it, then the parts one by
+  one. `_HOLD_JS` keeps the old picture (a view transition with no animation) until the new page fills the screen. After one second it shows what there is,
+  but never an empty page; after 2.5 it always lets go. Pressing the open page holds nothing.
+- **The menu's mark moves at the press.** That is the answer to the finger; the page follows.
+- **It knows a link by its element.** Links that are buttons (Samhita's ledger) are named in it, with the key of the page to wait for. An app or a mode with
+  guards of its own must be given the script: the ledger was found without it only by filming it signed in.
+- **An appearance press draws the page once.** The choice is stored in the switch's callback, before the run. Stored where the switch is read, near
+  the end, it drew the page twice, first in the old colours. The same goes for any control that changes what stands above it.
+- **Nothing is washed out while it works.** Streamlit fades what is stale to a third and back. It stays as it is. Work past 600ms is said by one still
+  line at the top edge; work of seconds has its progress card.
+- **A script's frame is not a part of the page.** `unseen()` lifts it out of the column, or it leaves a gap that comes and goes.
+- **Fonts stay in the head** and the tape keeps its place, or both start again at each page.
+- **The stylesheet goes without its notes** (`_lean`; near half of it), and `enableWebsocketCompression = true`. Keep the notes in the file: tests and Swing read them.
+
+**`:has()` can make every chart slow.** Plotly measures each label, and the browser re-reads the page for each if a rule makes it. Dear, 15 to 32ms a label:
+inside `:has(…)` an `[attribute]`, `*`, `:nth-`, `:first-`, `:last-`, `:only-`, `:empty`, `+` or `~`; and any `:has()` on `stMainBlockContainer`. Free: classes, tags,
+`>`, `:not(.class)`, `:checked`. Streamlit's elements carry their names as classes too (`.stColumn`, `.stButton`, `.stTextInput`), but not
+`stLayoutWrapper`, `stMarkdownContainer`, `stSidebarContent` or `stWidgetLabel`. Better still, let Python write the class (`of3`, `n12`, `on`). A test holds this.
+
+**A test reads the page, not the stylesheet.** `"deleted" in page_text` passed for months on a word in a CSS note, and `"hero-card" in …` on the rule for
+one. Look for `class="hero-card`, or a sentence only the page says.
+
+**Measure it**
+- `node scripts/smooth.js <port> <name>`, then `python scripts/smooth.py <name>`: films every page change and the appearance. Right: one picture, 0ms blank.
+- `node scripts/presses.js <port>`: five quick presses, the open page, Back, two things at once, a phone. `node scripts/labels.js <port>`: what a label costs and which rule is guilty.
+- **One app at a time.** An appearance change read 3.7 seconds with other apps running, and 0.7 alone. Film main the same way, the same hour, before claiming a gain.
+- **One cut has a price:** the page is complete when it comes, and up to 0.4 seconds after its first parts used to. Look at both times.

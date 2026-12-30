@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 import pandas as pd
 
+from nco import METHOD_SPECS
 from ui.shared import REGIME_FACTOR_ORDER, num, quote_symbol
 from ui.theme import PRODUCT_NAME, VERSION
 
@@ -66,14 +67,14 @@ def _summary(portfolio: pd.DataFrame, ctx: Mapping[str, Any], spec: Mapping[str,
         ("Analysis date", str(ctx.get("anchor_date") or "")),
         ("Prices as of", str(priced_on or "")),
         ("Style", str(spec.get("label", ""))),
-        ("Weight formula", str(spec.get("formula", ""))),
+        ("How it weighs", str(spec.get("formula", ""))),
         ("Universe", universe),
         ("Amounts in", {"₹": "Indian rupees", "$": "US dollars"}.get(quote_symbol(ctx), "each price's own currency")),
         ("Capital", capital),
         ("Deployed", value),
         ("Cash", capital - value if capital is not None else None),
         ("Holdings", len(portfolio)),
-        ("Holdings requested", ctx.get("num_positions")),
+        ("Holdings asked for", ctx.get("num_positions")),
         ("Expected volatility, % a year", vol * 100 if vol is not None else None),
         ("Largest risk share, times an equal share", conc),
         ("Market regime (context only)", str(ctx.get("regime_name") or "").replace("_", " ").title()),
@@ -103,7 +104,7 @@ def workbook(portfolio: pd.DataFrame, ctx: Mapping[str, Any], regime: Mapping[st
     }
     if peers:
         sheets["Other styles"] = pd.concat(
-            [pd.DataFrame({"Style": code, "Symbol": [_safe(str(s)) for s in b["symbol"]],
+            [pd.DataFrame({"Style": str(METHOD_SPECS.get(code, {}).get("label") or code), "Symbol": [_safe(str(s)) for s in b["symbol"]],
                            "Units": b["units"], "Value": b["value"], "Weight %": b["weightage_pct"]})
              for code, b in peers.items()], ignore_index=True)
 
