@@ -23,6 +23,16 @@ EXPECTATION, stated now: no pass; turnover of a solved basket is high.
 CHECKS (before the run). tape_solver's readings equal the Anumaan terminal's engine on ten baskets (1e-9), and all 39
 baskets it solved for October to December 2026 have the same conditions met in the terminal's own formula and engine.
 
+RESULTS (2026-12-30, run once)
+══════════════════════════════════════════════════════════════════════════════════
+Solving finds what the list did not: all six on 13 % of ETF months, 80 % NSE, 63 % Nifty, 33 % Dow; at least five on
+56 %, 97 %, 94 %, 75 %. Missing when five: RISING 82, FLAT 84, NORMAL 35, HIST 12, INSIDE 13, MA50 4. NOTHING PASSED.
+STYLE, CAGR against the best live style: SIX ETF −0.8, NSE −9.6, Nifty −2.7, Dow −1.8 points a year (t −2.2);
+    FIVE −1.9, −10.0, −5.8, −0.7 (t −2.4). Against Equal Weight t −2.1 and −2.4.
+SIGNAL, over the equally weighted universe before costs: SIX −0.20 % over 21 sessions (t −1.5) and −0.65 % over 63
+    (t −2.7), behind on all four universes; five or six −0.18 % (t −2.1) and −0.27 % (t −1.5).
+Where the basket exists it trailed before costs, and its turnover (up to 8.5 times a year) adds to that.
+
 Run:   python research/tape_solver_test.py [ETF NSE NIFTY DOW] · report
 """
 from __future__ import annotations

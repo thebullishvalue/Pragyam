@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — baskets solved to meet the six tape states, or five of them: behind the live styles
+No change to the app. `research/tape_solver.py` finds the quantities; `research/tape_solver_test.py`, pre-registered
+and run once, scores them.
+- **Solving works:** all six on 13% of ETF months, 80% NSE, 63% Nifty and 33% Dow, where the fixed list met them on
+  2% or fewer. All 39 live baskets agree with the Anumaan terminal's own engine.
+- **Returns do not follow:** the six-state style trailed the best live style on every universe, by 0.8 (ETF) to 9.6
+  (NSE) points a year; with five allowed, by 0.7 to 10.0. The six-state baskets were 0.65% behind the universe over
+  63 sessions before costs (t -2.7).
+
 ### 🔬 Research — baskets solved to fire Sanket's P (strong trend, short dip): no edge
 No change to the app. `research/pullback_basket.py`, pre-registered and run once; it uses the solver in
 `research/tape_solver.py`, which finds the quantities and builds the sum's candles as the Anumaan terminal does.
