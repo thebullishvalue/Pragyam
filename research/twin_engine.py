@@ -49,6 +49,31 @@ PRE-REGISTRATION (committed before the exam is opened; one style, one run)
 EXPECTATION, stated now: E2 passes on return; E1 on all four measures at once is a high bar, and drawdown or 2020-25,
 where trend readings faltered, is the likeliest place to fail.
 
+RESULT (run once 2026-12-30) — E1 PASS, E2 FAIL, E3 PASS: NO WINNER by the rule above
+    20 bp, month-end        CAGR   XIRR  Sharpe  maxDD   12m held
+    LIST30 2017-01 on
+        Twin Engine         19.6   20.4   1.43   −19.3     21.8
+        ERC / HRP           18.2   18.9   1.28   −22.2     20.0   /  18.0 · 18.5 · 1.31 · −20.0 · 19.9
+    ETFs 2023-02 on
+        Twin Engine         23.1   20.3   2.01    −7.3     26.5
+        ERC / HRP           21.4   18.4   1.85   −10.2     23.2   /  21.3 · 17.9 · 1.81 · −10.0 · 23.1
+    US49 1970-01 on
+        Twin Engine         11.6   11.8   0.77   −49.6     13.6   (engine A alone 13.3 · 13.5 · 0.85 · −48.6)
+        EW / ERC            11.5   12.1   0.70   −54.7     13.8   /  11.0 · 11.3 · 0.77 · −49.0
+    Over the best live style: LIST30 +1.4 points a year (t 0.94), ETFs +1.7 (0.64), US49 +0.1 (−0.37).
+    First style here ahead of all four live ones on all four measures, on LIST30's held-out decade and on the ETFs.
+    On US49 the diversified half cost return: 49 industries of one stock market hold nothing like gold to spread into.
+AFTER THE RUN (decides nothing)
+    · 2006-26 whole, over ERC +1.3 a year (t 1.38), HRP +1.1 (1.17), EW +1.5 (0.84). Years ahead of ERC 13 of 21, HRP
+      12, every live style 8. It lags in sharp rebounds (2009: 68 against EW's 90) and led most in 2010-11.
+    · Any start in the exam, held to the end: ahead of the best live style from 93 %, median +1.6, worst −0.5.
+    · Traded five sessions late it keeps its lead (19.3 against ERC 18.0). Without gold and silver 19.0 against 17.8;
+      with Indian funds alone 17.8 against 17.0.
+    · Bought once and held 12 months: ahead of every live style from 58 % of exam starts and 54 % of ETF starts, but in
+      the study behind HRP by 0.6. Held 24 or 36 months it is level with Trend Reversal: 47 v 47, 81 v 83 in the exam.
+READING. A steady small lead of 1-1.5 points a year with a smaller fall, not proven: a lead this size needs far more than
+    20 years to be told from chance. It is a style to re-form monthly (turnover 1.25 a year against ERC's 0.32).
+
 Run:   python research/twin_engine.py fetch · build · study · exam
 """
 from __future__ import annotations

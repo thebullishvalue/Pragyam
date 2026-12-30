@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Twin Engine, a style learned from 20 years of fund-index data: ahead on the ETF list, not proven
+No change to the app. The record is in `research/twin_engine.py` (designed on 2006-16, pre-registered, run once).
+- **New data:** the total-return index behind each of the 30 ETFs from NSE's index site, most of them from 2005, and 49
+  US industries from 1926.
+- **The style:** half in twelve funds with a strong trend that move apart, half in the most diversified mix, re-formed
+  each month within the 10 % limit.
+- **2017-26, held out:** 19.6 % a year against 18.2 for ERC, the best live style, and ahead of all four live styles on
+  return, SIP return, Sharpe and worst fall. The same on the ETFs' own closes since February 2023 (23.1 against 21.4).
+- **It failed the US check** (level with Equal Weight after 1969), so by the rule fixed beforehand it is not a winner.
+  The lead of 1.4 points a year has a t of 0.94.
+
 ### 🔬 Research — Sanket's Ranked Book method on the ETF list: ahead with six funds, not proven
 No change to the app. The record is in `research/ranked_funds.py` (pre-registered, run once).
 - **The method:** each month rank the funds by the return from 126 to 21 sessions ago and by residual momentum, hold
