@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ---
 
 ## [Unreleased]
+### 🔬 Research — Sanket's Ranked Book method on the ETF list: ahead with six funds, not proven
+No change to the app. The record is in `research/ranked_funds.py` (pre-registered, run once).
+- **The method:** each month rank the funds by the return from 126 to 21 sessions ago and by residual momentum, hold
+  the best, sell a name only when its rank falls past a wider limit. The ranking equals Sanket's engine exactly.
+- **None of four versions passed.** Six funds traded monthly led ERC, the best live style, by 1.9 points a year on the
+  30 ETFs (47 months) and by 2.8 on their indices (187 months, t 1.28 against a bar of 2.24).
+- **Ten funds,** which fits the 10 % limit, led by 2.2 on the ETFs and trailed by 1.1 on the indices. Bought once and
+  held a year, the lead on the indices was 0.5 or less.
+- The ETFs' own closes now reach back through their renames, by ISIN: 15 of the 30 can be ranked from February 2023.
+
 ### 🔬 Research — baskets whose histogram has just turned up in a flat, green trend: no edge
 No change to the app. `research/turn_basket.py`, pre-registered and run once. The solver finds quantities whose basket
 has the ladder inside and green, the trend flat and green, risk momentum steady and the histogram above zero today and

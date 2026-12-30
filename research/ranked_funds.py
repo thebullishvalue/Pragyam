@@ -33,6 +33,22 @@ CHECK DONE: on an invented panel the ranking equals Sanket's Engine.rank to the 
 EXPECTATION, stated now: ahead on LIST, not on INDICES by enough; no pass. With 20-30 names, many near-duplicates of
 one market, there is less for a ranking to separate than among 500 stocks.
 
+RESULT (run once 2026-12-30) — NO PASS, 0 of 4. SIX traded monthly is ahead on both books, short of the bar.
+    %/yr, 20 bp         LIST CAGR  Sharpe  maxDD  12m held     INDICES CAGR  Sharpe  maxDD  12m held
+        ERC (best live)     21.4    1.85  −10.2      23.2             13.7    1.06  −23.6      15.4
+        TEN                 23.6    1.59  −10.5      25.0             12.5    0.89  −26.6      15.5
+        SIX                 23.4    1.42  −14.5      28.2             16.5    1.11  −19.3      15.9
+    Over ERC: TEN MONTHLY +2.2 / −1.1 (t −0.53) · TEN ONE-SHOT +1.9 / +0.1 (0.08) · SIX MONTHLY +1.9 / +2.8 (1.28) ·
+    SIX ONE-SHOT +5.1 / +0.5 (0.36). LIST is 47 months from 2023-02, INDICES 187 from 2011-06.
+    SIX at 40 bp: 22.6 and 15.9. Without the three funds that added most: 16.9 and 13.2 (ERC keeps all of its own).
+AFTER THE RUN (decides nothing). INDICES: 4-8 names sold when ranked below 8-10 are ahead of ERC in 9 of 10 settings
+    (−0.4 to +3.3), but every size is behind with a limit of 15. LIST: the same ten run −2.3 to +2.2. SIX is
+    ahead of ERC from each of the first 24 (INDICES) and 12 (LIST) start months, by 1.1 to 3.0. By year on INDICES it
+    leads in 11 of 16; 2011, 2021 and 2025 (+13, +12, +20 points) make most of the lead; 2026 is −6.
+READING. The method carries over to funds in direction, weakly: on 30 funds the lead over ERC is 2-3 points a year,
+    against 16 over the market on 500 stocks, and is not distinguishable from chance. It needs few names, monthly
+    trades and a limit above 10 % a fund; spread over ten, or bought once and held, the lead goes.
+
 Run:   python research/ranked_funds.py build · report      (SANKET = a clone of the Sanket repository, for its splits)
 """
 from __future__ import annotations
