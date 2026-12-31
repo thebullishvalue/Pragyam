@@ -1,8 +1,8 @@
 """
-PRAGYAM — portfolio curation: Equal Weight · ERC · HRP · Trend Reversal
+PRAGYAM — portfolio curation: Equal Weight · ERC · HRP · Trend Reversal · Twin Engine
 ══════════════════════════════════════════════════════════════════════════════
 
-The system's only curation stack. Four selectable styles (METHOD_ORDER), and every
+The system's only curation stack. Five selectable styles (METHOD_ORDER), and every
 one travels the same pipeline — eligibility, weights over the allocation universe,
 top-N by weight, the per-position cap, integer units, the same risk diagnostics —
 so any difference on screen is the weight formula and nothing else:
@@ -12,12 +12,14 @@ so any difference on screen is the weight formula and nothing else:
     HRP     hierarchical risk parity: recursive bisection on cluster variance.
     REVERSAL  trend reversal: the names whose Anumaan trend tape is furthest BELOW the
             universe's average, weighted by how far (anumaan.pine's T, l. 367).
+    TWIN    twin engine: half in twelve strong names that move apart, half in the most
+            diversified mix (research/twin_engine.py).
 
 Equal Weight, ERC and HRP make no return forecast: ERC and HRP select and weight
-from the return covariance structure, Equal Weight from nothing. Trend Reversal is
-the one style that ranks names, on the long-run reversal research/tape_atlas.py and
+from the return covariance structure, Equal Weight from nothing. Trend Reversal and
+Twin Engine rank names: Trend Reversal on the long-run reversal research/tape_atlas.py and
 research/tape_atlas2.py measured (its spec below says where it holds and where it
-does not). Each is measured against Equal Weight and the others
+does not), Twin Engine on trends that carry on. Each is measured against Equal Weight and the others
 (METHOD_SPECS[...]["evidence"]; README).
 
 Why covariance rather than forecasts (the risk styles)
@@ -509,6 +511,24 @@ METHOD_SPECS = {
                      "(2017–26). Not ahead on the ETFs."),
         "sip_default": False,
     },
+    "TWIN": {
+        "label": "Twin Engine",
+        "short": "TWIN",
+        "family": "accumulation",
+        "formula": "half in strong names that move apart, half in the most diversified mix",
+        "tagline": "Strong names that move apart, beside the most diversified mix",
+        "uses_clusters": False,
+        "uses_momentum": False,          # the flag drives the ERC + Momentum tilt's own columns
+        "rc_target": "none",
+        "needs_covariance": True,
+        "evidence": ("On the indices behind the 30 ETFs (2017–26, rebuilt monthly, after costs) it returned 19.6% a "
+                     "year against 18.2% for ERC, the best of the other four, with a worst fall of 19.3% against 22.2%. The "
+                     "lead is small enough to be luck, and on 49 US industries it only matched Equal Weight. Bought "
+                     "once and held for two or three years it was level with Trend Reversal."),
+        "long_run": ("19.6% a year against ERC's 18.2% on the ETFs' indices (2017–26), rebuilt monthly. Only level "
+                     "with Equal Weight on US industries."),
+        "sip_default": False,
+    },
     # ── Implemented, deliberately NOT surfaced in the UI ─────────────────────
     # ERC + momentum was carried as the lead ship candidate until a defect was
     # found in the ERC solver (it renormalised inside the descent loop, so it
@@ -540,7 +560,7 @@ METHOD_SPECS = {
 # Selectable styles, in display order: the default first, then the
 # risk-reduction family ordered by how well it does its job per unit of trading.
 # ERC_MOM is implemented but intentionally absent — see its spec above.
-METHOD_ORDER = ("EQUAL", "ERC", "HRP", "REVERSAL")
+METHOD_ORDER = ("EQUAL", "ERC", "HRP", "REVERSAL", "TWIN")
 METHODS = METHOD_ORDER
 
 # Momentum tilt strength. 0.5 is the measured setting; the parameter surface is
@@ -766,6 +786,89 @@ def trend_reversal_weights(trend: pd.Series) -> pd.Series:
     return z.clip(lower=0.0).reindex(trend.index).fillna(0.0)
 
 
+# ── Twin Engine ───────────────────────────────────────────────────────────────
+#
+# research/twin_engine.py: designed on the ETFs' total-return indices to 2016 and frozen
+# before 2017-26 was opened. Half the money goes to TWIN_PICKS names with a strong trend
+# that move apart, half to the most diversified mix (Choueifaty & Coignard 2008).
+TWIN_PICKS = 12
+TWIN_SHRINK = 0.10                # the covariance's pull to its diagonal in the diversified half
+
+
+def _cap_pro_rata(w: pd.Series, cap: float) -> pd.Series:
+    """Cap at `cap`, the excess shared among the rest in proportion to their weight."""
+    w = w[w > 0] / w[w > 0].sum()
+    cap = max(float(cap), 1.0 / len(w) + 1e-12)
+    for _ in range(60):
+        over = w > cap + 1e-12
+        if not over.any():
+            break
+        spare = float((w[over] - cap).sum())
+        w[over] = cap
+        free = w[w < cap - 1e-12]
+        if not len(free):
+            break
+        w[free.index] = free + spare * free / free.sum()
+    return w
+
+
+def twin_trend(px: pd.DataFrame, rets: pd.DataFrame) -> pd.Series:
+    """Each name's rank, 0 to 1, on the mean of its ranks on ten trend readings at the last row."""
+    now = px.iloc[-1]
+
+    def back(n: int) -> pd.Series:
+        return px.iloc[-1 - n] if len(px) > n else pd.Series(np.nan, index=px.columns)
+    market = rets.mean(axis=1)
+    beta = rets.apply(lambda s: s.cov(market)) / market.var()
+    own = rets - np.outer(market, beta)              # what each name did beyond the market's move
+    early = own.iloc[:-MOMENTUM_SKIP]
+    readings = pd.DataFrame({
+        "3m": now / back(63), "6m": now / back(126), "12m": now / back(252),
+        "6-1": back(21) / back(126), "12-1": back(21) / back(252),
+        "own": own.sum() / own.std(), "own-1": early.sum() / early.std(),
+        "high": now / px.iloc[-252:].max(), "mean200": now / px.iloc[-200:].mean(),
+        "per_risk": (now / back(252) - 1) / rets.std()})
+    return readings.rank(pct=True).mean(axis=1).rank(pct=True)
+
+
+def _strong_and_apart(trend: pd.Series, cov: pd.DataFrame, cap: float) -> pd.Series:
+    """The strongest name, then one at a time the highest trend rank less the mean correlation
+    with those taken; equal risk among them."""
+    d = np.sqrt(np.diag(cov))
+    corr = pd.DataFrame(cov.to_numpy() / np.outer(d, d), cov.index, cov.columns)
+    picks = [trend.idxmax()]
+    while len(picks) < min(TWIN_PICKS, len(trend)):
+        picks.append((trend - corr[picks].mean(axis=1)).drop(picks).idxmax())
+    return _cap_pro_rata(pd.Series(erc_weights(cov.loc[picks, picks].to_numpy()), index=picks), cap)
+
+
+def _most_diversified(cov: pd.DataFrame, cap: float) -> pd.Series:
+    """Long-only weights with the highest ratio of the names' mean risk to the mix's risk."""
+    from scipy.optimize import minimize
+    n, vol = len(cov), np.sqrt(np.diag(cov))
+    unit = vol / vol.mean()
+    s = cov.to_numpy() / vol.mean() ** 2
+    s = (1 - TWIN_SHRINK) * s + TWIN_SHRINK * np.diag(np.diag(s))
+
+    def ratio(w):
+        v = w @ s @ w
+        return -(unit @ w) / v ** 0.5, -unit / v ** 0.5 + (unit @ w) * (s @ w) / v ** 1.5
+    fit = minimize(ratio, np.full(n, 1.0 / n), jac=True, method="SLSQP", bounds=[(0.0, max(cap, 1.0 / n))] * n,
+                   constraints={"type": "eq", "fun": lambda w: w.sum() - 1.0, "jac": lambda w: np.ones(n)},
+                   options={"maxiter": 60, "ftol": 1e-7})
+    w = pd.Series(fit.x, index=cov.index)
+    return _cap_pro_rata(w[w > min(0.005, 0.5 / n)], cap)
+
+
+def twin_engine_weights(px: pd.DataFrame, rets: pd.DataFrame, cap: float = 0.10) -> pd.Series:
+    """Half strong-and-apart, half most-diversified, over the columns of `rets` (the estimation
+    universe). `px` is the price panel the trend is read on, `rets` its last year of returns."""
+    px = px[list(rets.columns)].ffill()
+    cov = rets.cov()
+    a, b = _strong_and_apart(twin_trend(px, rets), cov, cap), _most_diversified(cov, cap)
+    return (a * 0.5).add(b * 0.5, fill_value=0.0).reindex(rets.columns).fillna(0.0)
+
+
 def _is_priced(price: object) -> bool:
     """A usable, positive, finite price — the only input equal weight requires."""
     try:
@@ -831,6 +934,7 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
     those are renormalized. Equal Weight, ERC and HRP forecast nothing (ERC and
     HRP weight from the covariance, Equal Weight from nothing). Trend Reversal
     ranks names on Anumaan's trend tape and holds only the below-average side.
+    Twin Engine reads both the names' trends and the covariance.
 
     ELIGIBILITY IS PER-STYLE, because it is a property of the weight formula.
     Styles that read the covariance (`needs_covariance` in METHOD_SPECS) can only
@@ -985,6 +1089,10 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
         return empty
     elif _m == "HRP":
         w, _hrp_windows = hrp_staggered(history, est_names, cov, corr, lookback)
+    elif _m == "TWIN":
+        _wpx = build_price_matrix(history, symbols=est_names)
+        _wpx = _wpx.where(_wpx > 0)
+        w = twin_engine_weights(_wpx.mask(dead_quote_mask(_wpx)), rets, max_pos_pct).to_numpy(dtype=float)
     elif _m in ("ERC", "ERC_MOM"):
         solver_cov = ledoit_wolf(R)
         w = erc_weights(solver_cov)
@@ -1260,6 +1368,8 @@ def compute_nco_portfolio(history: Sequence[Tuple[object, pd.DataFrame]],
         # Trend Reversal holds only the below-average side by design; that, not the universe,
         # is what bounds it whenever fewer names than asked sit below the average.
         else "trend_side" if _trend is not None and n_nonzero < num_positions
+        # Twin Engine holds its twelve strong names and the diversified mix, about 18 in all.
+        else "twin_mix" if _m == "TWIN" and n_nonzero < min(num_positions, len(alloc_names))
         else "universe" if len(alloc_names) <= num_positions or n_nonzero >= num_positions
         else "allocator_zeroed")
     out.attrs["nco_momentum_names"] = int(_mom_sel.notna().sum())

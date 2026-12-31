@@ -80,6 +80,8 @@ def _render_system_tab(training_window: List):
                        if _at.get("nco_short_cause") == "universe"
                        else "no more names trend below the average"
                        if _at.get("nco_short_cause") == "trend_side"
+                       else "its two halves hold no more"
+                       if _at.get("nco_short_cause") == "twin_mix"
                        else "the style gave some no weight") + ")")
             + (f" · {len(unfunded_symbols(_at))} below one share (0 units)"
                if unfunded_symbols(_at) else "")),
@@ -121,15 +123,22 @@ def _render_system_tab(training_window: List):
         'Every name gets the same amount of money, and nothing is estimated to decide it. The risk figures are worked '
         'out afterwards, so the risk an equal split leaves uneven can be seen.'
         if _m_spec["short"] == "EQUAL" else
-        'The money goes to the names whose trend is furthest below the universe&rsquo;s average. It is the one style '
-        'that ranks names. The risk figures are worked out afterwards.'
+        'The money goes to the names whose trend is furthest below the universe&rsquo;s average. The risk figures are '
+        'worked out afterwards.'
         if not _m_spec.get("needs_covariance", True) else
+        'Half the money goes to strong names that move apart, half to the mix that spreads risk the widest. The first '
+        'half expects trends to carry on; the second forecasts nothing.'
+        if _m_spec["short"] == "TWIN" else
         'The money is divided by how much the names move and how far they move together. Nothing here forecasts '
         'returns: the aim is to spread risk, not to pick winners.'
     )
-    _ranks = _m_spec["short"] == "REVERSAL"
+    _ranks = _m_spec["short"] in ("REVERSAL", "TWIN")
     _bound_label = "The limit on ranking" if _ranks else "Why not forecast"
     _bound_body = (
+        'Few names move on their own: the 30 ETFs behave like about two separate bets, so ranking them can add only '
+        'about 1% a year. Trends also turn: after a sharp fall this style is slow to join the rebound. It is meant for '
+        'the ETF list, rebuilt every month.'
+        if _m_spec["short"] == "TWIN" else
         'Few names move on their own: the 30 ETFs behave like about two separate bets, so ranking them can add only '
         'about 1% a year. This style belongs on a wide list of stocks, bought after market-wide falls and held for years.'
         if _ranks else
@@ -176,6 +185,10 @@ def _render_system_tab(training_window: List):
                                          'swings, as in Anumaan. The further a trend is below the universe&rsquo;s '
                                          'average, the more it gets; names above the average are not held, so there can '
                                          'be fewer than you ask for.'),
+                            "TWIN": ('Half: names are ranked on ten readings of trend. The strongest is taken, then '
+                                     'one at a time the strong names least like those already taken, up to twelve, with '
+                                     'the same share of the risk each. Other half: the mix whose own swings are smallest '
+                                     'beside those of its parts. A name can be in both.'),
                           }.get(_m_spec["short"], html_module.escape(str(_m_spec["formula"])))
                     + '</div>'
                 '</div>'

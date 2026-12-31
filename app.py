@@ -2,11 +2,11 @@
 PRAGYAM — Portfolio Intelligence (Streamlit App)
 ══════════════════════════════════════════════════════════════════════════════
 
-Portfolio curation in four weighting styles, over ETF, index, commodity,
+Portfolio curation in five weighting styles, over ETF, index, commodity,
 currency, crypto or uploaded universes.
 
 Architecture:
-  nco.py            → Equal Weight / ERC / HRP / Trend Reversal curation
+  nco.py            → Equal Weight / ERC / HRP / Trend Reversal / Twin Engine curation
   regime.py         → MarketRegimeDetector (fixed 8-factor) — context only
   backdata.py       → generate_historical_data(), compute_volume_profile()
   analytics.py      → portfolio-vs-benchmark performance metrics
@@ -32,14 +32,15 @@ nothing: Equal Weight reads nothing, and ERC and HRP allocate from the
 covariance structure, which is estimable where expected returns are not. ERC
 and HRP target RISK, and do not claim excess return: measured across
 two disjoint periods, HRP gives up ~1%/yr against equal weight and buys a ~20%
-cut in volatility and drawdown. Trend Reversal is the one style that ranks names:
-the long-run reversal of Anumaan's trend tape after market-wide washouts, which
+cut in volatility and drawdown. Two styles rank names. Twin Engine: strong trends
+that move apart beside the most diversified mix. Trend Reversal: the long-run
+reversal of Anumaan's trend tape after market-wide washouts, which
 beat all three on NSE stocks and did not on the ETF universe (nco.py).
 
 Pipeline:
   Phase 1: Data fetching + regime detection (context)
   Phase 2: Curation — Equal Weight (reads nothing), ERC or HRP (the return
-           covariance), or Trend Reversal (Anumaan's trend tape)
+           covariance), Trend Reversal (Anumaan's trend tape) or Twin Engine (both)
 
 Result tabs: Portfolio (holdings + risk profile + cluster structure) ·
 Analytics (book vs benchmark vs equal-weight shadow vs the other styles'
@@ -421,14 +422,14 @@ def _render_header() -> None:
 #: The landing page's three segments, as data: Engines, Inputs & Scope, Run Outputs, in the
 #: order Arthagati reads them. Plain words first; a method's name only where it helps.
 _ENGINES = (
-    ("Portfolio", "The money · four styles",
-     "Builds the book in one of four ways: equal weights, an equal share of the risk for "
-     "every holding, more money to the calmer half each time a list is split in two, or the "
-     "holdings trending least. The first three predict nothing; Trend Reversal ranks names, "
-     "expecting the weakest trends to recover over years.",
-     (("Weighting", "Equal · equal risk · split in halves · reversal"),
+    ("Portfolio", "The money · five styles",
+     "Builds the book in one of five ways: equal weights, an equal share of the risk for "
+     "every holding, more money to the calmer half each time a list is split in two, the "
+     "holdings trending least, or strong ones that move apart beside a widely spread mix. The first "
+     "three predict nothing; the last two rank names by trend.",
+     (("Weighting", "Equal · equal risk · split in halves · reversal · twin"),
       ("Limit", "10% in one holding"),
-      ("Aim", "Spread risk · one style ranks"))),
+      ("Aim", "Spread risk · two styles rank"))),
     ("Regime", "The market · context",
      "Scores the market on seven weighted factors, from momentum and trend to breadth and "
      "volatility, and tracks how that reading has shifted over six months. It is context "
@@ -708,10 +709,14 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
         elif at.get("nco_short_cause") == "trend_side":
             _body = ("Trend Reversal holds only the names trending below the universe's average, "
                      "and fewer than the positions asked for are below it.")
+        elif at.get("nco_short_cause") == "twin_mix":
+            _body = ("Twin Engine holds its twelve strong names and the most diversified mix, usually about 18 in "
+                     "all. More positions would not change it.")
         else:
             _body = "The style gave the other names no weight."
         out.append({
-            "kind": "warning",
+            # Twin Engine's book is short by design on nearly every run: a fact, not a fault.
+            "kind": "info" if at.get("nco_short_cause") == "twin_mix" else "warning",
             "title": f"{counted(short, 'position')} fewer than you asked for",
             "body": _body,
         })
@@ -1184,10 +1189,10 @@ def _run_analysis(
 
         # PHASE 2: CURATION
         #
-        # Four styles, one pipeline. Equal Weight reads nothing; ERC and HRP
+        # Five styles, one pipeline. Equal Weight reads nothing; ERC and HRP
         # weight from the return covariance; Trend Reversal from Anumaan's
-        # trend tape. There is no conviction score, no regime passport and no
-        # strategy layer — all three were removed after measurement showed the
+        # trend tape; Twin Engine from trends and the covariance. There is no conviction
+        # score, no regime passport and no strategy layer — all three were removed after measurement showed the
         # conviction blend had no cross-sectional predictive power on this
         # universe (IC ~0.00-0.04, sign unstable) and the 95-strategy library
         # was 97.2% self-correlated, an effective count of 1.03 independent
@@ -1211,6 +1216,7 @@ def _run_analysis(
                 "ERC":    ("Solving the Weights", "An equal share of the risk for each"),
                 "HRP":    ("Ordering the Names", "Those that move together, side by side"),
                 "REVERSAL": ("Reading Trends", "Over 63, 126 and 252 sessions"),
+                "TWIN":   ("Reading Trends", "And which names move apart"),
             }.get(_method, ("Measuring Risk", _spec["formula"]))
             progress_bar(progress_container, 40, _stage40[0],
                          _stage40[1])
@@ -1240,6 +1246,7 @@ def _run_analysis(
             try:
                 _stage60 = ("Splitting the List in Halves" if _method == "HRP"
                             else "Weighting the Weakest Trends" if _method == "REVERSAL"
+                            else "Joining the Two Halves" if _method == "TWIN"
                             else "Weighing the Groups" if _spec["uses_clusters"]
                             else "Evening Out the Risk" if _spec["rc_target"] == "equal"
                             else "Sizing Positions")
@@ -1462,6 +1469,8 @@ def _run_analysis(
                                if _at.get("nco_short_cause") == "universe"
                                else "only these trend below the universe's average"
                                if _at.get("nco_short_cause") == "trend_side"
+                               else "the twelve strong names and the diversified mix are fewer"
+                               if _at.get("nco_short_cause") == "twin_mix"
                                else "the allocator zeroed the remaining names"))
                 else:
                     _t.ok(f"{len(_book)} positions · {int(_book['units'].sum()):,} units"
@@ -1676,6 +1685,8 @@ def main():
                 "**Trend Reversal**: only names trending below the average, more to the weakest. Meant for a wide "
                 "list of stocks, bought after market-wide falls and held for years. It can hold fewer names than "
                 "you ask for.\n\n"
+                "**Twin Engine**: half in twelve strong names that move apart, half in the most diversified mix. "
+                "Meant for the ETF list and to be rebuilt every month. It usually holds about 18 names.\n\n"
                 "The Configuration page says how each has done."
             ),
             label_visibility="collapsed",

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ## [Unreleased]
 ### 🔬 Research — Twin Engine, a style learned from 20 years of fund-index data: ahead on the ETF list, not proven
-No change to the app. The record is in `research/twin_engine.py` (designed on 2006-16, pre-registered, run once).
+In the app since 14.10.0. The record is in `research/twin_engine.py` (designed on 2006-16, pre-registered, run once).
 - **New data:** the total-return index behind each of the 30 ETFs from NSE's index site, most of them from 2005, and 49
   US industries from 1926.
 - **The style:** half in twelve funds with a strong trend that move apart, half in the most diversified mix, re-formed
@@ -657,6 +657,17 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   this correlated within noise of 1/N.
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
+
+## [14.10.0] - 2026-12-31
+### Added
+- **A fifth style, Twin Engine.** Half the money goes to twelve names with a strong trend that move apart, half to the
+  most diversified mix. It is meant for the ETF list and to be rebuilt every month, on any day, and usually holds
+  about 18 names. Pick it under Weighting method; it also joins the Style Comparison beside the others.
+- **What it has done, on the Configuration page:** 19.6% a year against 18.2% for ERC on the ETFs' indices in 2017-26,
+  with a smaller worst fall. The page also says the lead is small enough to be luck, and that on US industries it only
+  matched Equal Weight. Research: `research/twin_engine.py`.
+
+Books of the other four styles are unchanged.
 
 ## [14.9.0] - 2026-12-30
 ### Changed

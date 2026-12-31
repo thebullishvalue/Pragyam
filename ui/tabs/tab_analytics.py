@@ -55,7 +55,7 @@ SHADOW_LABEL = "Equal split"
 
 # The dash each style's book is drawn with as a comparison line. Fixed per
 # style rather than by position, so a style looks the same whichever one ran.
-PEER_DASH = {"EQUAL": "solid", "ERC": "dashdot", "HRP": "longdash", "REVERSAL": "dot"}
+PEER_DASH = {"EQUAL": "solid", "ERC": "dashdot", "HRP": "longdash", "REVERSAL": "dot", "TWIN": "dash"}
 
 # Below this many daily returns the gap between two books is not read for
 # noise at all: a t-statistic over a couple of weeks is itself mostly noise.
@@ -650,7 +650,7 @@ def _render_analytics_tab(portfolio: pd.DataFrame):
             + ("made no difference to the return." if round(_edge, 2) == 0 else
                f"{'added' if _edge > 0 else 'cost'} {abs(_edge):.2f} points of return.")
             + (" They are chosen to spread risk, so they cost return as often as they add it."
-               if style_spec(_run_ctx).get("needs_covariance", True) else ""))
+               if style_spec(_run_ctx).get("rc_target") in ("equal", "cluster") else ""))
     if _bench_ret is not None and is_price_index(bench_ticker):
         _lines[bench_name] = ("The index's price, without dividends; the book's prices include them. That favours the book: "
                               "dividends added about 1.1% a year to the Nifty 50 and 1.9% to the S&P 500 from 2015 to 2026.")
