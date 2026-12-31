@@ -140,7 +140,7 @@ st.set_page_config(
 #: The two appearances. Both are reading surfaces — Paper is the light one you
 #: read a result on and print from, Slate the dark one you work on.
 #:
-#: PAPER LEADS, and the order is the default: `theme_choice()` falls back to
+#: SLATE LEADS, and the order is the default: `theme_choice()` falls back to
 #: APPEARANCES[0] for any unset or unrecognised value, so first-in-tuple IS
 #: first-run. Kept as one fact rather than a separate DEFAULT_ constant, so the
 #: toggle's left-to-right order and the default can never disagree.
@@ -153,7 +153,7 @@ st.set_page_config(
 #:   * `ui.theme._active_theme()` falls back for callers that reach the palette
 #:     without a session (the headless render tests), and a fallback that
 #:     disagrees with the product default is a second default.
-APPEARANCES = ("Paper", "Slate")
+APPEARANCES = ("Slate", "Paper")
 _THEME_CHOICE = "theme_choice"
 
 

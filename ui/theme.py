@@ -35,7 +35,7 @@ from pathlib import Path
 
 import streamlit as st
 
-VERSION = "v14.8.0"
+VERSION = "v14.9.0"
 PRODUCT_NAME = "Pragyam"
 COMPANY = "@thebullishvalue"
 
@@ -225,7 +225,7 @@ def _active_theme() -> str:
     default is a second default, and the first thing it would do is hand a
     chart the wrong palette.
     """
-    return str(st.session_state.get("theme", "light"))
+    return str(st.session_state.get("theme", "dark"))
 
 
 def _chart_theme() -> dict:
@@ -773,7 +773,8 @@ _TURN_GUARD_JS = (  # no double quotes or backslashes: it is embedded in a strin
 # ── What this browser last chose ─────────────────────────────────────────────
 # A refresh starts a new session, which used to bring back Paper whatever had been chosen. The choice is a cookie of the
 # app's own page. Nothing private goes in one: a name is kept as a short code (see the caller).
-_KEPT_APPEARANCE = "parivar_appearance"
+#: Not the "parivar_appearance" of before 30 Dec 2026: that one was written for everyone, chosen or not, and said Paper.
+_KEPT_APPEARANCE = "parivar_look"
 
 
 def kept_choice(name: str) -> str:

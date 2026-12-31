@@ -316,10 +316,10 @@ def test_what_is_on_the_page_is_not_washed_out_while_it_works():
     assert '.stApp[data-test-script-state="running"]::after' in CSS
 
 
-def test_the_built_in_theme_is_paper():
-    """The first picture is Streamlit's own theme: dark, it flashed black before the page."""
+def test_the_built_in_theme_is_the_default_one():
+    """The first picture is Streamlit's own theme: the other look there flashes before the page."""
     config = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
-    assert 'base="light"' in config.replace(" ", "") and "enableWebsocketCompression = true" in config
+    assert 'base="dark"' in config.replace(" ", "") and "enableWebsocketCompression = true" in config
     assert config.count("[server]") == 1 and config.count("[theme]") == 1
 
 
@@ -337,3 +337,10 @@ def test_the_appearance_is_changed_before_the_page_is_drawn():
     """Stored after the switch was read, near the page's end, it had the whole page drawn twice for one press."""
     entry = "".join(p.read_text(encoding="utf-8") for p in ROOT.glob("*.py"))
     assert 'on_change=one_stays("theme_mode", theme_choice(), _choose_appearance)' in entry
+
+def test_slate_is_the_default_and_an_old_kept_paper_does_not_hide_it():
+    """The browser had Paper written down for everyone, chosen or not: a new default would have reached nobody."""
+    from ui import theme
+    entry = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert 'APPEARANCES = ("Slate", "Paper")' in entry
+    assert theme._KEPT_APPEARANCE == "parivar_look" and theme.kept_appearance(("Slate", "Paper")) == "Slate"
