@@ -104,6 +104,8 @@ contrast until its carry; don't mix the two in one app.
 - **Streamlit's base theme is static, and dark.** Anything the CSS does not name is drawn for a dark page, and is wrong on **Paper**. Any widget
   new to an app gets checked on both: the select, date, number, multiselect and text-area inputs, expanders, toasts, code blocks, sliders, uploader
   text, tooltips and carets have all failed, and so have a number box's − and + when they are off, a heatmap's ticks and the loading ring (`stSpinnerIcon`).
+- **A claim on a native part names the state it means.** A ring colour set on every calendar cell drew a blue box round each empty square before the
+  1st and after the last, which Streamlit keeps transparent. Look at a month that starts and ends mid-week, not only the current one.
 - `config.toml` has one `[theme]` section only. Adding `[theme.light]` or `[theme.dark]` makes native
   widgets follow the viewer's operating system.
 

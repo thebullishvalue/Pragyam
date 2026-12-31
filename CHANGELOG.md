@@ -658,6 +658,11 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
 
+## [14.10.1] - 2026-12-31
+### Fixed
+- **The calendar's empty squares are empty again.** The days before the 1st and after the month's last were each drawn in a
+  blue box, from 29 December. Only the highlighted day has a ring now.
+
 ## [14.10.0] - 2026-12-31
 ### Added
 - **A fifth style, Twin Engine.** Half the money goes to twelve names with a strong trend that move apart, half to the

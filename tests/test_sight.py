@@ -344,3 +344,8 @@ def test_slate_is_the_default_and_an_old_kept_paper_does_not_hide_it():
     entry = (ROOT / "app.py").read_text(encoding="utf-8")
     assert 'APPEARANCES = ("Slate", "Paper")' in entry
     assert theme._KEPT_APPEARANCE == "parivar_look" and theme.kept_appearance(("Slate", "Paper")) == "Slate"
+
+
+def test_an_empty_calendar_square_has_no_ring():
+    """The days outside the month were each drawn in a blue box: only a cell that is a day has a label."""
+    assert '[role="gridcell"][aria-label]::after { border-color' in CSS and '[role="gridcell"]::after { border-color' not in CSS
