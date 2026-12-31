@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ## [Unreleased]
 ### 🔬 Research — Twin Engine, a style learned from 20 years of fund-index data: ahead on the ETF list, not proven
-In the app since 14.10.0. The record is in `research/twin_engine.py` (designed on 2006-16, pre-registered, run once).
+In the app in 14.10.0 only. The record is in `research/twin_engine.py` (designed on 2006-16, pre-registered, run once).
 - **New data:** the total-return index behind each of the 30 ETFs from NSE's index site, most of them from 2005, and 49
   US industries from 1926.
 - **The style:** half in twelve funds with a strong trend that move apart, half in the most diversified mix, re-formed
@@ -657,6 +657,14 @@ Equal Weight the default. The record is in `research/style_search_v14.py` and th
   this correlated within noise of 1/N.
 - **The research panels rebuilt** (2006-2026) reproduce the recorded baselines: Nifty 50 Equal Weight
   20.10 %/yr, ERC −0.49 against it, volatility 22.2 / 20.1 / 18.8.
+
+## [14.11.0] - 2026-12-31
+### 🗑️ Removed: Trend Reversal and Twin Engine
+- The styles are Equal Weight, ERC and HRP again, and their books are unchanged. The two removed styles are gone from the
+  style list, the Style Comparison, the Configuration page and the documentation.
+- A saved choice of either style falls back to Equal Weight. A bookmarked link to one opens the start page.
+- The research is kept. Scripts that rebuild either style through `nco.py` stop with an "unknown method" or missing-name
+  error now; run them from 14.10.1 (commit 889574d).
 
 ## [14.10.1] - 2026-12-31
 ### Fixed

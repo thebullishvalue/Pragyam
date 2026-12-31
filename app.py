@@ -2,11 +2,11 @@
 PRAGYAM — Portfolio Intelligence (Streamlit App)
 ══════════════════════════════════════════════════════════════════════════════
 
-Portfolio curation in five weighting styles, over ETF, index, commodity,
+Portfolio curation in four weighting styles, over ETF, index, commodity,
 currency, crypto or uploaded universes.
 
 Architecture:
-  nco.py            → Equal Weight / ERC / HRP / Trend Reversal / Twin Engine curation
+  nco.py            → Equal Weight / ERC / HRP curation
   regime.py         → MarketRegimeDetector (fixed 8-factor) — context only
   backdata.py       → generate_historical_data(), compute_volume_profile()
   analytics.py      → portfolio-vs-benchmark performance metrics
@@ -32,15 +32,12 @@ nothing: Equal Weight reads nothing, and ERC and HRP allocate from the
 covariance structure, which is estimable where expected returns are not. ERC
 and HRP target RISK, and do not claim excess return: measured across
 two disjoint periods, HRP gives up ~1%/yr against equal weight and buys a ~20%
-cut in volatility and drawdown. Two styles rank names. Twin Engine: strong trends
-that move apart beside the most diversified mix. Trend Reversal: the long-run
-reversal of Anumaan's trend tape after market-wide washouts, which
-beat all three on NSE stocks and did not on the ETF universe (nco.py).
+cut in volatility and drawdown.
 
 Pipeline:
   Phase 1: Data fetching + regime detection (context)
-  Phase 2: Curation — Equal Weight (reads nothing), ERC or HRP (the return
-           covariance), Trend Reversal (Anumaan's trend tape) or Twin Engine (both)
+  Phase 2: Curation — Equal Weight (reads nothing), or ERC or HRP (the return
+           covariance)
 
 Result tabs: Portfolio (holdings + risk profile + cluster structure) ·
 Analytics (book vs benchmark vs equal-weight shadow vs the other styles'
@@ -118,7 +115,7 @@ for attempt in boot.attempts():
         )
         from clock import today_ist
         from nco import (compute_nco_portfolio, METHOD_SPECS, METHOD_ORDER, method_spec, MIN_OBS,
-                         MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP, TREND_WARM)
+                         MIN_COVERAGE, MOMENTUM_LOOKBACK, MOMENTUM_SKIP)
         from logger_config import capture_library_output
 log = get_console()
 
@@ -355,7 +352,7 @@ def _custom_list_digest(symbols: List[str]) -> str:
 
 
 # The one panel a run downloads: ~400 sessions (~19 months) of snapshots, which covers HRP's
-# three staggered 252-day windows and the 253 closes a trend reading needs. The regime reads
+# three staggered 252-day windows. The regime reads
 # its recent end. It used to download its own shorter panel of the same symbols, so every run
 # waited for the same prices twice.
 _PANEL_LOOKBACK = 375
@@ -422,14 +419,13 @@ def _render_header() -> None:
 #: The landing page's three segments, as data: Engines, Inputs & Scope, Run Outputs, in the
 #: order Arthagati reads them. Plain words first; a method's name only where it helps.
 _ENGINES = (
-    ("Portfolio", "The money · five styles",
-     "Builds the book in one of five ways: equal weights, an equal share of the risk for "
-     "every holding, more money to the calmer half each time a list is split in two, the "
-     "holdings trending least, or strong ones that move apart beside a widely spread mix. The first "
-     "three predict nothing; the last two rank names by trend.",
-     (("Weighting", "Equal · equal risk · split in halves · reversal · twin"),
+    ("Portfolio", "The money · three styles",
+     "Builds the book in one of three ways: equal weights, an equal share of the risk for "
+     "every holding, or more money to the calmer half each time a list is split in two. "
+     "None of them predicts returns.",
+     (("Weighting", "Equal · equal risk · split in halves"),
       ("Limit", "10% in one holding"),
-      ("Aim", "Spread risk · two styles rank"))),
+      ("Aim", "Spread risk, not pick winners"))),
     ("Regime", "The market · context",
      "Scores the market on seven weighted factors, from momentum and trend to breadth and "
      "volatility, and tracks how that reading has shifted over six months. It is context "
@@ -488,8 +484,8 @@ def _render_landing_page() -> None:
     render_kpi_strip(
         [
             {"label": "Portfolio Styles", "value": str(len(STYLE_LABELS)),
-             "subtext": "Equal weight, equal risk contribution, hierarchical risk parity and "
-                        "trend reversal, each built through the same steps"},
+             "subtext": "Equal weight, equal risk contribution and hierarchical risk parity, "
+                        "each built through the same steps"},
             {"label": "History Used", "value": "252 sessions",
              "subtext": "Behind each risk estimate, about a year. A name needs "
                         f"{MIN_COVERAGE:.0%} of them to have one"},
@@ -625,17 +621,6 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
             "body": f"Prices for less than {cov_req:.0%} of the sessions this style estimates risk from: "
                     f"{', '.join(sorted(excluded))}.",
         })
-    no_trend = at.get("nco_trend_excluded") or {}
-    if no_trend:
-        _names = sorted(no_trend)
-        out.append({
-            "kind": "info",
-            "title": f"{counted(len(no_trend), 'name')} without a trend reading",
-            "body": (f"Fewer than {at.get('nco_trend_warm', TREND_WARM + 1)} closes, or a price "
-                     "that has stopped moving, so Trend Reversal cannot rank them: "
-                     + ", ".join(_names[:20])
-                     + (f" … (+{len(_names) - 20})" if len(_names) > 20 else "") + "."),
-        })
     _money = _quote_currency_notice(ctx)
     if _money:
         out.append(_money)
@@ -706,17 +691,10 @@ def _book_notices(portfolio: pd.DataFrame, ctx: dict) -> "list[dict]":
                      f"{_failed_names}.")
         elif short_from_universe:
             _body = "The universe has no more names this style can hold."
-        elif at.get("nco_short_cause") == "trend_side":
-            _body = ("Trend Reversal holds only the names trending below the universe's average, "
-                     "and fewer than the positions asked for are below it.")
-        elif at.get("nco_short_cause") == "twin_mix":
-            _body = ("Twin Engine holds its twelve strong names and the most diversified mix, usually about 18 in "
-                     "all. More positions would not change it.")
         else:
             _body = "The style gave the other names no weight."
         out.append({
-            # Twin Engine's book is short by design on nearly every run: a fact, not a fault.
-            "kind": "info" if at.get("nco_short_cause") == "twin_mix" else "warning",
+            "kind": "warning",
             "title": f"{counted(short, 'position')} fewer than you asked for",
             "body": _body,
         })
@@ -1189,10 +1167,9 @@ def _run_analysis(
 
         # PHASE 2: CURATION
         #
-        # Five styles, one pipeline. Equal Weight reads nothing; ERC and HRP
-        # weight from the return covariance; Trend Reversal from Anumaan's
-        # trend tape; Twin Engine from trends and the covariance. There is no conviction
-        # score, no regime passport and no strategy layer — all three were removed after measurement showed the
+        # Three styles, one pipeline. Equal Weight reads nothing; ERC and HRP
+        # weight from the return covariance. There is no conviction score, no regime passport and no
+        # strategy layer — all three were removed after measurement showed the
         # conviction blend had no cross-sectional predictive power on this
         # universe (IC ~0.00-0.04, sign unstable) and the 95-strategy library
         # was 97.2% self-correlated, an effective count of 1.03 independent
@@ -1215,8 +1192,6 @@ def _run_analysis(
                 "EQUAL":  ("Measuring Risk", "The same money in every name"),
                 "ERC":    ("Solving the Weights", "An equal share of the risk for each"),
                 "HRP":    ("Ordering the Names", "Those that move together, side by side"),
-                "REVERSAL": ("Reading Trends", "Over 63, 126 and 252 sessions"),
-                "TWIN":   ("Reading Trends", "And which names move apart"),
             }.get(_method, ("Measuring Risk", _spec["formula"]))
             progress_bar(progress_container, 40, _stage40[0],
                          _stage40[1])
@@ -1245,8 +1220,6 @@ def _run_analysis(
             _curation_error = None
             try:
                 _stage60 = ("Splitting the List in Halves" if _method == "HRP"
-                            else "Weighting the Weakest Trends" if _method == "REVERSAL"
-                            else "Joining the Two Halves" if _method == "TWIN"
                             else "Weighing the Groups" if _spec["uses_clusters"]
                             else "Evening Out the Risk" if _spec["rc_target"] == "equal"
                             else "Sizing Positions")
@@ -1254,9 +1227,7 @@ def _run_analysis(
                              f"{len(_prices)} names · {_spec['label']}")
 
                 with log.task("Allocate", f"{_spec['label']} · {_spec['formula']}") as _t:
-                    _t.item("Eligibility", f"names with a trend reading (≥{TREND_WARM + 1} closes)"
-                            if _method == "REVERSAL"
-                            else "every priced symbol (reads no covariance)"
+                    _t.item("Eligibility", "every priced symbol (reads no covariance)"
                             if not _spec.get("needs_covariance", True)
                             else f"names with ≥{MIN_COVERAGE:.0%} of the estimation window")
                     _t.item("Requested", f"{num_positions} positions · "
@@ -1322,11 +1293,6 @@ def _run_analysis(
                      "days and one per name.",
                      "Choose a later date, a smaller universe, or Equal Weight, which needs no history.")
                     if _needs_cov else
-                    (f"Only {counted(_book.attrs.get('nco_trend_names', 0), 'name')} have the "
-                     f"{_book.attrs.get('nco_trend_warm', TREND_WARM + 1)} closes a trend reading needs, and a "
-                     "ranking needs two.",
-                     "Choose a longer-listed universe, a later date, or another style.")
-                    if _book.attrs.get("nco_trend_names") is not None else
                     ("No name in this universe had a usable price on that date.",
                      "Try another date or universe."))
                 metrics.end_phase("curation", success=False,
@@ -1400,15 +1366,6 @@ def _run_analysis(
                          if _at.get("nco_cov_estimable", True)
                          else "not estimable for this window")
                         + ("" if _spec["uses_clusters"] else " · diagnostic only"))
-                if _at.get("nco_trend_excluded"):
-                    _te = _at["nco_trend_excluded"]
-                    _t.note(f"{counted(len(_te), 'name')} without a trend reading, left out: "
-                            + ", ".join(f"{s} ({k} closes)" for s, k in list(_te.items())[:12])
-                            + (" …" if len(_te) > 12 else ""))
-                if _at.get("nco_trend_names") is not None:
-                    _t.item("Trend tape",
-                            f"{_at['nco_trend_names']} names with a reading; the book holds those "
-                            "trending furthest below the average (these drive the weights)")
                 # Dispersion is the coefficient of variation of the risk
                 # contributions: 0.00 is perfect equal-risk. "—" rather than
                 # "nan" — a book whose holdings have no covariance estimate has
@@ -1467,10 +1424,6 @@ def _run_analysis(
                     _t.warn(f"{len(_book)} of {num_positions} requested — "
                             + ("the eligible universe ran out"
                                if _at.get("nco_short_cause") == "universe"
-                               else "only these trend below the universe's average"
-                               if _at.get("nco_short_cause") == "trend_side"
-                               else "the twelve strong names and the diversified mix are fewer"
-                               if _at.get("nco_short_cause") == "twin_mix"
                                else "the allocator zeroed the remaining names"))
                 else:
                     _t.ok(f"{len(_book)} positions · {int(_book['units'].sum()):,} units"
@@ -1501,8 +1454,6 @@ def _run_analysis(
                         )
                         _why = ("too little shared history to estimate risk"
                                 if _pspec.get("needs_covariance", True)
-                                else "fewer than two names have a trend reading"
-                                if _pb.attrs.get("nco_trend_names") is not None
                                 else "no name had a price")
                     except Exception as _e:
                         log.error(f"{_pspec['label']} comparison book failed: {type(_e).__name__}: {_e}")
@@ -1682,11 +1633,6 @@ def main():
                 "**Equal Risk Contribution**: every holding carries the same share of the risk.\n\n"
                 "**Risk Parity (HRP)**: splits the names into halves, again and again, with more money to the "
                 "calmer half each time.\n\n"
-                "**Trend Reversal**: only names trending below the average, more to the weakest. Meant for a wide "
-                "list of stocks, bought after market-wide falls and held for years. It can hold fewer names than "
-                "you ask for.\n\n"
-                "**Twin Engine**: half in twelve strong names that move apart, half in the most diversified mix. "
-                "Meant for the ETF list and to be rebuilt every month. It usually holds about 18 names.\n\n"
                 "The Configuration page says how each has done."
             ),
             label_visibility="collapsed",

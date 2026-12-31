@@ -30,7 +30,7 @@ book; Trend Reversal stopped reading frozen quotes. What changed is what you can
 
 ## What changed in v13.3
 
-**Trend Reversal**, a fourth style: it holds the names trending least against their universe.
+**Trend Reversal**, a fourth style until v14.11: it holds the names trending least against their universe.
 It beat the other three on NSE stocks bought on washouts and held for years, and did not on
 the ETF universe or over short holds.
 
@@ -38,7 +38,7 @@ the ETF universe or over short holds.
 
 v13 removes the two styles that read the tape — the **Conviction-Value Grid (CVG)**
 and **Managed Momentum (MMOM)** — and everything that existed only to feed them.
-The styles went back to Equal Weight, ERC and HRP (v13.3 added Trend Reversal).
+The styles went back to Equal Weight, ERC and HRP (v13.3 added Trend Reversal, and v14.11 removed it).
 
 - **Gone from the product:** `cvgrid.py`, `pragati.py`, `samanvaya.py` and
   `intraday.py` (the conviction and value tapes, the 3 × 3 state map, the macro

@@ -23,19 +23,14 @@ harness since v12.2's staggered HRP, `research/style_search.py`, where HRP is th
 deeper volatility and drawdown cut). That is a real improvement to the risk
 leg — which the rest of this README has always said is the leg that reproduces.
 
-**Position-count contract.** Equal Weight, ERC and HRP return exactly the number of
-positions you select, if the universe has that many eligible names. Trend Reversal
-holds only names trending below the universe's average, and Twin Engine its twelve strong
-names and the diversified mix (about 18 on the ETF list), so their books can be shorter.
-Max Diversification was evaluated, measured well on
+**Position-count contract.** Every style returns exactly the number of
+positions you select, if the universe has that many eligible names. Max Diversification was evaluated, measured well on
 lump-sum risk metrics, and **withdrawn anyway**: it is a corner-solution
 optimiser that drives most weights to exactly zero, so it returned 10 holdings
 when 15 were requested. A style that silently re-decides how many positions you
 hold is not a weighting method. `nco_positions_short` and `nco_short_cause` now
 record any shortfall and distinguish "the eligible universe ran out" (a data
-condition), "no more names trend below the average" (Trend Reversal's rule), "its two halves hold
-no more" (Twin Engine's) and
-"the allocator zeroed names" (a defect).
+condition) and "the allocator zeroed names" (a defect).
 `nco_positions_unfunded` counts, for any style, the rows whose weight buys less
 than one share at your capital (an expensive name such as MARUTI on a 50-name
 book at ₹10L); a notice names them.

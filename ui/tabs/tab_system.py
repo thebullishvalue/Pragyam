@@ -19,7 +19,7 @@ from ui.components import (
     render_section_header,
 )
 from ui.shared import num, style_spec, unfunded_symbols
-from nco import MIN_COVERAGE, TREND_WARM
+from nco import MIN_COVERAGE
 from ui.theme import VERSION
 
 
@@ -78,10 +78,6 @@ def _render_system_tab(training_window: List):
                else f" · {_at['nco_positions_short']} short ("
                     + ("no more names it could hold"
                        if _at.get("nco_short_cause") == "universe"
-                       else "no more names trend below the average"
-                       if _at.get("nco_short_cause") == "trend_side"
-                       else "its two halves hold no more"
-                       if _at.get("nco_short_cause") == "twin_mix"
                        else "the style gave some no weight") + ")")
             + (f" · {len(unfunded_symbols(_at))} below one share (0 units)"
                if unfunded_symbols(_at) else "")),
@@ -92,9 +88,6 @@ def _render_system_tab(training_window: List):
             + (f" · {len(_at.get('nco_universe_excluded') or {})} left out"
                f" (under {num(_at.get('nco_coverage_required')) or MIN_COVERAGE:.0%} history)"
                if _at.get("nco_universe_excluded") else
-               f" · {len(_at['nco_trend_excluded'])} without a trend reading"
-               if _at.get("nco_trend_excluded") else
-               " · none left out" if _at.get("nco_trend_names") is not None else
                " · none left out" if not _needs_cov else "")
             + (f" · {len(_at.get('nco_degenerate') or {})} with a frozen or barely moving price"
                if _needs_cov and _at.get("nco_degenerate") else "")),
@@ -123,25 +116,10 @@ def _render_system_tab(training_window: List):
         'Every name gets the same amount of money, and nothing is estimated to decide it. The risk figures are worked '
         'out afterwards, so the risk an equal split leaves uneven can be seen.'
         if _m_spec["short"] == "EQUAL" else
-        'The money goes to the names whose trend is furthest below the universe&rsquo;s average. The risk figures are '
-        'worked out afterwards.'
-        if not _m_spec.get("needs_covariance", True) else
-        'Half the money goes to strong names that move apart, half to the mix that spreads risk the widest. The first '
-        'half expects trends to carry on; the second forecasts nothing.'
-        if _m_spec["short"] == "TWIN" else
         'The money is divided by how much the names move and how far they move together. Nothing here forecasts '
         'returns: the aim is to spread risk, not to pick winners.'
     )
-    _ranks = _m_spec["short"] in ("REVERSAL", "TWIN")
-    _bound_label = "The limit on ranking" if _ranks else "Why not forecast"
     _bound_body = (
-        'Few names move on their own: the 30 ETFs behave like about two separate bets, so ranking them can add only '
-        'about 1% a year. Trends also turn: after a sharp fall this style is slow to join the rebound. It is meant for '
-        'the ETF list, rebuilt every month.'
-        if _m_spec["short"] == "TWIN" else
-        'Few names move on their own: the 30 ETFs behave like about two separate bets, so ranking them can add only '
-        'about 1% a year. This style belongs on a wide list of stocks, bought after market-wide falls and held for years.'
-        if _ranks else
         'Few names move on their own: the 30 ETFs behave like about two separate bets, so even a good forecast could add '
         'only about 1% a year. How names move together can be estimated far better than what they will return.'
     )
@@ -180,15 +158,6 @@ def _render_system_tab(training_window: List):
                             "HRP": ('Names are put in a list, the ones that move together side by side. The list is split '
                                     'in halves again and again, and each time the calmer half gets more money. The answer '
                                     'is the average of three estimates, each a month apart.'),
-                            "REVERSAL": (f'It needs {TREND_WARM + 1} closes. A name&rsquo;s trend is the average of its 63-, '
-                                         '126- and 252-session moves, each measured against the name&rsquo;s own usual '
-                                         'swings, as in Anumaan. The further a trend is below the universe&rsquo;s '
-                                         'average, the more it gets; names above the average are not held, so there can '
-                                         'be fewer than you ask for.'),
-                            "TWIN": ('Half: names are ranked on ten readings of trend. The strongest is taken, then '
-                                     'one at a time the strong names least like those already taken, up to twelve, with '
-                                     'the same share of the risk each. Other half: the mix whose own swings are smallest '
-                                     'beside those of its parts. A name can be in both.'),
                           }.get(_m_spec["short"], html_module.escape(str(_m_spec["formula"])))
                     + '</div>'
                 '</div>'
@@ -204,7 +173,7 @@ def _render_system_tab(training_window: List):
                 '</div>'
 
                 '<div class="intel-method-tile">'
-                    f'<div class="tile-label">{_bound_label}</div>'
+                    '<div class="tile-label">Why not forecast</div>'
                     '<div class="tile-body">'
                         + _bound_body
                     + '</div>'

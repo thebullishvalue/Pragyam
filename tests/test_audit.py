@@ -41,45 +41,6 @@ def test_every_style_respects_capital_cap_and_count(method):
     assert b["weightage_pct"].max() <= 10 + 1e-6
 
 
-def test_reversal_reports_names_without_a_trend_reading():
-    px = panel()
-    px.iloc[:200, :10] = np.nan
-    at = book(px, "REVERSAL").attrs
-    assert at["nco_universe_requested"] == 40 and at["nco_universe"] == 30
-    assert at["nco_trend_excluded"] == {f"S{i:02d}": 200 for i in range(10)}
-
-
-def test_reversal_does_not_hold_a_frozen_quote_and_unprices_an_old_one():
-    px = panel()
-    px.iloc[:, 5] = 100 * np.exp(-0.004 * np.arange(400))
-    px.iloc[-60:, 5] = px.iloc[-61, 5]
-    b = book(px, "REVERSAL")
-    assert "S05" in b.attrs["nco_trend_excluded"] and "S05" not in set(b["symbol"])
-    old = panel()
-    old.iloc[100:140, 7] = old.iloc[100, 7]
-    assert "S07" not in book(old, "REVERSAL").attrs["nco_trend_excluded"]
-
-
-def test_twin_engine_is_half_strong_and_apart_and_half_diversified():
-    px = panel(seed=3)
-    px["S00"] = 100 * np.exp(np.cumsum(np.random.default_rng(9).normal(4e-3, 0.012, len(px))))   # strong, on its own
-    px["S01"] = px["S00"] * 1.0001                                                               # the same thing again
-    b = book(px, "TWIN", n=40)
-    w = b.set_index("symbol")["weightage_pct"]
-    assert w["S00"] + w.get("S01", 0) > 5 and w.max() <= 10 + 1e-6
-    assert 12 <= len(b) < 40 and b.attrs["nco_short_cause"] == "twin_mix"
-    pd.testing.assert_frame_equal(b, book(px, "TWIN", n=40))
-
-
-def test_twin_engine_takes_few_names_new_names_and_no_history():
-    px = panel()
-    assert len(book(px.iloc[:, :4], "TWIN", n=4)) == 4
-    px.iloc[:300, 0] = np.nan
-    assert "S00" not in set(book(px, "TWIN")["symbol"])
-    assert not book(px.iloc[:, :8].tail(100), "TWIN").empty
-    assert book(px.tail(30), "TWIN").empty
-
-
 # ── metrics ──────────────────────────────────────────────────────────────────
 def days(values, freq="B"):
     return pd.Series(values, index=pd.date_range("2026-01-01", periods=len(values), freq=freq), dtype=float)
